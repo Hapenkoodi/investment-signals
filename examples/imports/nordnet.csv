@@ -1,0 +1,5 @@
+Id,Trade date,Transaction type,Security name,Symbol,Quantity,Price,Currency,Amount,Charges,Exchange rate
+1001,2026-02-10,Buy,Nokia,NOKIA.HE,50,4.80,EUR,-240.00,2.00,1
+1002,2026-06-01,Sell,Nokia,NOKIA.HE,20,5.20,EUR,104.00,1.00,1
+1003,2026-05-20,Dividend,Nokia,NOKIA.HE,0,,EUR,15.00,0,1
+1004,2026-01-15,Deposit,Cash,,0,,EUR,500.00,0,1

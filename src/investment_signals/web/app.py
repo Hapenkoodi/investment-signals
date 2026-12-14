@@ -16,6 +16,7 @@ from fi_tax import load_transactions
 from fi_tax.errors import TaxInputError
 from investment_signals import __version__
 from investment_signals.core.storage import RunRecord, RunStore
+from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
 from investment_signals.web.format import action_fi, fi_eur
@@ -178,12 +179,15 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     @app.get("/transactions", response_class=HTMLResponse)
     def transactions(request: Request) -> HTMLResponse:
+        imported = request.query_params.get("imported", "")
+        notice = f"Tuotu {imported} tapahtumaa." if imported.isdigit() else ""
         return page(
             request,
             "transactions.html",
             title="Tapahtumat",
             trades=_trades(paths),
             error="",
+            notice=notice,
             action_fi=action_fi,
         )
 
@@ -214,6 +218,33 @@ def create_app(paths: WebPaths) -> FastAPI:
                 action_fi=action_fi,
             )
         return RedirectResponse("/transactions", status_code=303)
+
+    @app.post("/transactions/import")
+    async def import_transactions(request: Request) -> Response:
+        form = await request.form()
+        upload = form.get("file")
+        source = str(form.get("source", "")).strip()
+        raw = await upload.read() if upload is not None and not isinstance(upload, str) else b""
+        try:
+            text = raw.decode("utf-8-sig")
+            result = import_broker_text(
+                source,
+                text,
+                paths.portfolio_path,
+                paths.transactions_path,
+            )
+        except (BrokerImportError, UnicodeDecodeError) as exc:
+            return page(
+                request,
+                "transactions.html",
+                status=400,
+                title="Tapahtumat",
+                trades=_trades(paths),
+                error=str(exc),
+                notice="",
+                action_fi=action_fi,
+            )
+        return RedirectResponse(f"/transactions?imported={result.imported}", status_code=303)
 
     @app.get("/runs/new", response_class=HTMLResponse)
     def new_run(request: Request) -> HTMLResponse:

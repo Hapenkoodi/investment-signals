@@ -135,7 +135,7 @@ def update_cash(path: Path, cash_eur: float) -> Portfolio:
     return updated
 
 
-def append_trade(path: Path, form: TradeForm) -> Transaction:
+def append_trade(path: Path, form: TradeForm, *, notes: str = "") -> Transaction:
     payload: dict[str, object] = {
         "trade_date": form.trade_date,
         "account": form.account,
@@ -148,7 +148,7 @@ def append_trade(path: Path, form: TradeForm) -> Transaction:
         "fee": form.fee,
         "fx_rate_to_eur": form.fx_rate_to_eur,
         "withholding_tax": Decimal("0"),
-        "notes": "",
+        "notes": notes,
         "listed": True,
     }
     try:

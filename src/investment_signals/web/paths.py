@@ -23,20 +23,47 @@ class WebPaths:
     example_transactions: Path
 
 
-def default_paths(root: Path | None = None) -> WebPaths:
-    """Paths for a checkout, resolved from the working directory."""
+def demo_root() -> Path:
+    """Fictional examples, from a checkout or from the installed package."""
 
-    base = root or Path.cwd()
-    private = base / "data" / "private"
+    packaged = Path(__file__).resolve().parent.parent / "demo"
+    if (packaged / "portfolio.yaml").exists():
+        return packaged
+    checkout = Path(__file__).resolve().parents[3] / "examples"
+    if (checkout / "portfolio.yaml").exists():
+        return checkout
+    cwd_examples = Path.cwd() / "examples"
+    if (cwd_examples / "portfolio.yaml").exists():
+        return cwd_examples
+    raise FileNotFoundError(
+        "The demo portfolio is not available. Install the package from the repository, "
+        "or run the command from a checkout that contains examples/."
+    )
+
+
+def default_paths(root: Path | None = None) -> WebPaths:
+    """Paths for a checkout, or for a tool install when the checkout is absent."""
+
+    if root is not None:
+        examples = root / "examples"
+        private = root / "data" / "private"
+    else:
+        cwd = Path.cwd()
+        if (cwd / "examples" / "portfolio.yaml").exists():
+            examples = cwd / "examples"
+            private = cwd / "data" / "private"
+        else:
+            examples = demo_root()
+            private = Path.home() / ".local" / "share" / "investment-signals"
     return WebPaths(
         portfolio_path=private / "portfolio.yaml",
         transactions_path=private / "transactions.csv",
         db_path=private / "signals.db",
-        market_dir=base / "examples" / "market",
-        news_dir=base / "examples" / "news",
-        reports_dir=base / "examples" / "reports",
-        example_portfolio=base / "examples" / "portfolio.yaml",
-        example_transactions=base / "examples" / "transactions.csv",
+        market_dir=examples / "market",
+        news_dir=examples / "news",
+        reports_dir=examples / "reports",
+        example_portfolio=examples / "portfolio.yaml",
+        example_transactions=examples / "transactions.csv",
     )
 
 
