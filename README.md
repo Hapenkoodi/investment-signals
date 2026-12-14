@@ -3,9 +3,13 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.3.0-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![version](https://img.shields.io/badge/version-0.4.0-informational)](https://github.com/Hapenkoodi/investment-signals)
 
-A small multi-agent research platform. The core is domain-agnostic. Version 0.3 adds a local dashboard for a personal portfolio of Finnish, Nordic, and US stocks. The brief and the tax section are still computed in code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
+A small multi-agent research platform. The core is domain-agnostic. Version 0.4 adds a local dashboard, charts, an agent timeline, and a static public demo of a fictional portfolio of Finnish, Nordic, and US stocks. The brief and the tax section are still computed in code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
+
+**[Live demo](https://hapenkoodi.github.io/investment-signals/)** — the fictional example only. GitHub Pages serves it after the owner sets the Pages source to GitHub Actions. The steps are under [Deploy the demo](#deploy-the-demo).
+
+![Dashboard, value chart, and brief timeline](docs/screenshots/demo.gif)
 
 **Not financial advice.** Nothing in this repository is a recommendation to buy, sell, or hold any security. **Not tax advice.** `fi_tax` is a deterministic sketch of selected Finnish rules for tests and personal bookkeeping. Confirm every figure with [vero.fi](https://www.vero.fi) or a tax advisor before you file.
 
@@ -29,19 +33,20 @@ The model writes prose. It does not compute returns, weights, risk, or tax. Thos
 
 AI coding agents developed this repository from written specifications. Each version was delivered as a pull request, and CI ran lint, types, tests, and evals on that pull request. The repository owner acted as product owner and architect: requirements, review, and the decisions in [`docs/adr/`](docs/adr/). Agents also wrote tests and evals, and were used in review.
 
-The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals/pull/1) (merged), [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2), and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3).
+The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals/pull/1) (merged), [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2), [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3), and [PR #5](https://github.com/Hapenkoodi/investment-signals/pull/5). v0.4 is stacked on #5.
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **51** tests: **44** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **69** tests: **62** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 51 (44 in `tests/`, 7 in `evals/`) |
+| Tests collected by `uv run pytest` | 69 (62 in `tests/`, 7 in `evals/`) |
+| Line coverage of `investment_signals` and `fi_tax` | 85%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
-| Cost per brief with a live model | Coming in v0.4 (first live run) |
-| Eval pass rate with a real model | Coming in v0.4 (first live run) |
-| Model comparison | Coming in v0.4 (first live run) |
+| Cost per brief with a live model | Not measured yet. `investment-signals live-eval --provider poe` writes it when `POE_API_KEY` is set. |
+| Eval pass rate with a real model | Not measured yet. The same command records the fake-provider guardrail result today. |
+| Model comparison | Not measured yet. `investment-signals compare-models --provider poe` writes the table. |
 
 The fake provider used in CI is priced at zero in code. That is not a measured live-model cost. Poe amounts in the run log are planning estimates from environment variables.
 
@@ -157,11 +162,20 @@ uv run investment-signals plugins
 
 The web UI listens on localhost only. It is not a public deployment. On first start it copies the fictional examples into `data/private/` if those files are missing. Later edits stay in that gitignored folder.
 
+From a checkout, the same server starts with no subcommand. It opens a browser. `--no-browser` skips that.
+
 ```bash
-uv run investment-signals web
+uv run investment-signals
 ```
 
-Open `http://127.0.0.1:8000`. The interface is in Finnish. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why.
+Installed as a tool, the wheel carries the fictional examples. A private portfolio is created under `~/.local/share/investment-signals` when the current directory has no `examples/` folder.
+
+```bash
+uv tool install "git+https://github.com/Hapenkoodi/investment-signals"
+investment-signals
+```
+
+`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in Finnish. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
 
 ![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
 
@@ -301,9 +315,53 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 ## Roadmap
 
 - **v0.2.** The brief includes the tax section, LanceDB retrieval, and the expanded eval report.
-- **v0.3.** This version. A local dashboard to view the portfolio, edit holdings and transactions, and start a brief. Scheduled runs are still ahead.
-- **v0.4.** AWS CDK deployment and hosted observability, including the first live run: cost per brief, an eval pass rate with a real model, and a model comparison. There is no public deployment in this version. A later public page would be a static demo of the fictional examples, as in [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md).
-- **v0.5.** An MCP server for the portfolio tools, and the forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The forest placeholder is `investment_signals.plugins.forest`.
+- **v0.3.** A local dashboard to view the portfolio, edit holdings and transactions, and start a brief.
+- **v0.4.** This version. Charts, an agent timeline, `investment-signals` with no arguments, Nordnet and OP CSV import, a Poe point cap, coverage in CI, and a static demo of the fictional portfolio. Scheduled runs are still ahead. Live cost, a real-model eval pass rate, and a model comparison are written by the commands above when a Poe key is present. They are not measured in this tree.
+- **v0.5.** An MCP server for the portfolio tools, and the forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The forest placeholder is `investment_signals.plugins.forest`. AWS CDK and hosted observability stay later than this demo.
+
+## Broker CSV import
+
+Nordnet and OP exports were not available to check against a live file. The importer accepts the columns below and names them again when a header does not match. Samples in `examples/imports/` are fictional.
+
+Nordnet is comma-separated: Trade date or Kauppapäivä, Transaction type or Tapahtumatyyppi (`Buy`/`Osto`, `Sell`/`Myynti`, `Dividend`/`Osinko`), Symbol or Tunnus, Security name or Arvopaperi, Quantity or Määrä, Price or Kurssi, Currency or Valuutta, Amount or Summa, Charges or Kokonaiskulut, Exchange rate or Vaihtokurssi. The exchange rate is euros per one unit of the trade currency. Other rows, such as a cash deposit, are skipped.
+
+OP is semicolon-separated and may use a comma as the decimal mark: Päivä, Tapahtuma, Tunnus, Arvopaperi, Määrä, Kurssi, Valuutta, Summa, Kulut, Vaihtokurssi. The same English names work.
+
+Buy fees are added to the euro cost basis. Sell fees stay on the transaction row. Currencies are EUR, USD, and SEK. The account on an imported row is an arvo-osuustili.
+
+```bash
+uv run investment-signals import-csv \
+  --source nordnet \
+  --file examples/imports/nordnet.csv \
+  --portfolio data/private/portfolio.yaml \
+  --transactions data/private/transactions.csv
+```
+
+The transactions page can upload the same file. The result is written only to the gitignored private files.
+
+## Live eval
+
+These commands are ready for a Poe key. Until `POE_API_KEY` is set, use `--provider fake`. A fake report says in its first paragraph that it is not a live measurement.
+
+```bash
+uv run investment-signals live-eval --provider fake --out /tmp/live-eval.md
+uv run investment-signals compare-models --provider fake --out /tmp/model-comparison.md
+```
+
+`compare-models` defaults to the Poe bot names `Claude-Sonnet-4.5`, `Claude-Haiku-4.5`, and `GPT-5.4`. Override them with `--models`. With `--provider poe`, each name is assigned to `POE_MODEL` for that run, and the monthly point cap still applies. Do not treat a fake-provider table as a comparison of those models.
+
+## Deploy the demo
+
+`investment-signals export-demo --out site` writes HTML and CSS for the fictional portfolio. The GitHub Actions workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs that command and deploys `site/` to GitHub Pages on pushes to `main`.
+
+This environment cannot change the repository's Pages setting. The owner turns the workflow on like this:
+
+1. Open the repository on GitHub.
+2. Choose **Settings**, then **Pages**.
+3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+4. After this stack is on `main`, open **Actions**, select **Deploy demo**, and run it if the first push did not publish.
+
+The published URL is [https://hapenkoodi.github.io/investment-signals/](https://hapenkoodi.github.io/investment-signals/). The site has no private portfolio and no API key.
 
 ## Security
 
