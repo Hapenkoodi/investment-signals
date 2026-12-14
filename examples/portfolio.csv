@@ -1,0 +1,8 @@
+kind,ticker,name,shares,currency,cost_basis_eur,account,cash_eur
+holding,NOKIA.HE,Nokia,2000,EUR,7000,arvo-osuustili,
+holding,FORTUM.HE,Fortum,200,EUR,4000,arvo-osuustili,
+holding,NDA-FI.HE,Nordea Bank,150,EUR,1600,arvo-osuustili,
+holding,VOLV-B.ST,Volvo B,70,SEK,1800,arvo-osuustili,
+holding,AAPL,Apple,10,USD,2200,arvo-osuustili,
+holding,MSFT,Microsoft,5,USD,1700,arvo-osuustili,
+cash,,,,,,,2500

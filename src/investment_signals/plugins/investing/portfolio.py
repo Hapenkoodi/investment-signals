@@ -1,0 +1,136 @@
+"""Load a portfolio from YAML or CSV.
+
+YAML is the full document: name, euro cash, and holdings. CSV is the same
+positions with a ``kind`` column. Private files belong in ``data/private/``,
+which is gitignored. The committed examples are fictional.
+"""
+
+import csv
+from pathlib import Path
+
+import yaml
+
+from investment_signals.plugins.investing.models import Holding, Portfolio
+
+
+class PortfolioError(ValueError):
+    """The portfolio file is missing a field or breaks a v0.1 constraint."""
+
+
+def load_portfolio(path: Path) -> Portfolio:
+    """Read a ``.yaml``, ``.yml``, or ``.csv`` portfolio."""
+
+    suffix = path.suffix.lower()
+    if suffix in {".yaml", ".yml"}:
+        return _from_yaml(path)
+    if suffix == ".csv":
+        return _from_csv(path)
+    raise PortfolioError(f"{path.name} must be a .yaml, .yml, or .csv file")
+
+
+def _from_yaml(path: Path) -> Portfolio:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise PortfolioError(f"{path} must contain a mapping")
+    holdings_raw = raw.get("holdings")
+    if not isinstance(holdings_raw, list) or not holdings_raw:
+        raise PortfolioError(f"{path} needs a non-empty holdings list")
+    holdings = [_holding(item, path) for item in holdings_raw]
+    cash = raw.get("cash_eur", 0)
+    return _portfolio(
+        name=str(raw.get("name") or path.stem),
+        base_currency=str(raw.get("base_currency") or "EUR"),
+        cash_eur=_number(cash, "cash_eur"),
+        holdings=holdings,
+    )
+
+
+def _from_csv(path: Path) -> Portfolio:
+    text = path.read_text(encoding="utf-8-sig")
+    reader = csv.DictReader(text.splitlines())
+    if reader.fieldnames is None or "kind" not in reader.fieldnames:
+        raise PortfolioError(f"{path} needs a header with a kind column")
+    holdings: list[Holding] = []
+    cash = 0.0
+    seen_cash = False
+    for raw in reader:
+        if raw is None or not any((value or "").strip() for value in raw.values()):
+            continue
+        kind = (raw.get("kind") or "").strip().lower()
+        if kind == "cash":
+            if seen_cash:
+                raise PortfolioError(f"{path} has more than one cash row")
+            seen_cash = True
+            cash = _number(raw.get("cash_eur") or "0", "cash_eur")
+        elif kind == "holding":
+            holdings.append(_holding(raw, path))
+        else:
+            raise PortfolioError(f"{path} has an unknown kind {kind!r}")
+    if not holdings:
+        raise PortfolioError(f"{path} has no holdings")
+    return _portfolio(
+        name=path.stem,
+        base_currency="EUR",
+        cash_eur=cash,
+        holdings=holdings,
+    )
+
+
+def _holding(raw: object, path: Path) -> Holding:
+    if not isinstance(raw, dict):
+        raise PortfolioError(f"{path} has a holding that is not a mapping")
+    ticker = str(raw.get("ticker") or "").strip().upper()
+    name = str(raw.get("name") or ticker).strip()
+    currency = str(raw.get("currency") or "").strip().upper()
+    account = str(raw.get("account") or "arvo-osuustili").strip()
+    if not ticker or not currency:
+        raise PortfolioError(f"{path} has a holding without a ticker or currency")
+    shares = _number(raw.get("shares"), "shares")
+    cost = _number(raw.get("cost_basis_eur"), "cost_basis_eur")
+    if shares <= 0:
+        raise PortfolioError(f"{ticker} needs a positive share count")
+    if cost < 0:
+        raise PortfolioError(f"{ticker} has a negative cost basis")
+    return Holding(
+        ticker=ticker,
+        name=name,
+        shares=shares,
+        currency=currency,
+        cost_basis_eur=cost,
+        account=account,
+    )
+
+
+def _portfolio(
+    *,
+    name: str,
+    base_currency: str,
+    cash_eur: float,
+    holdings: list[Holding],
+) -> Portfolio:
+    if base_currency.upper() != "EUR":
+        raise PortfolioError("v0.1 reports in EUR. Set base_currency to EUR.")
+    if cash_eur < 0:
+        raise PortfolioError("cash_eur cannot be negative")
+    tickers = [holding.ticker for holding in holdings]
+    if len(tickers) != len(set(tickers)):
+        raise PortfolioError("each ticker can appear only once in v0.1")
+    return Portfolio(
+        name=name,
+        base_currency="EUR",
+        cash_eur=cash_eur,
+        holdings=holdings,
+    )
+
+
+def _number(value: object, label: str) -> float:
+    if isinstance(value, bool) or value is None:
+        raise PortfolioError(f"{label} is missing")
+    if isinstance(value, int | float):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError as exc:
+            raise PortfolioError(f"{label} is not a number") from exc
+    raise PortfolioError(f"{label} is not a number")

@@ -1,0 +1,43 @@
+# Illustrative adapter output for the offline example. Not live fundamentals.
+NOKIA.HE:
+  name: Nokia
+  sector: Technology
+  trailing_pe: 17.4
+  dividend_yield: 0.025
+  market_cap: 28000000000
+  currency: EUR
+FORTUM.HE:
+  name: Fortum
+  sector: Utilities
+  trailing_pe: 12.1
+  dividend_yield: 0.041
+  market_cap: 13000000000
+  currency: EUR
+NDA-FI.HE:
+  name: Nordea Bank
+  sector: Financials
+  trailing_pe: 9.6
+  dividend_yield: 0.068
+  market_cap: 42000000000
+  currency: EUR
+VOLV-B.ST:
+  name: Volvo B
+  sector: Industrials
+  trailing_pe: 13.2
+  dividend_yield: 0.032
+  market_cap: 55000000000
+  currency: SEK
+AAPL:
+  name: Apple
+  sector: Technology
+  trailing_pe: 31.5
+  dividend_yield: 0.005
+  market_cap: 3400000000000
+  currency: USD
+MSFT:
+  name: Microsoft
+  sector: Technology
+  trailing_pe: 34.2
+  dividend_yield: 0.008
+  market_cap: 3100000000000
+  currency: USD

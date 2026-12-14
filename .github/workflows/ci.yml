@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --all-groups --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Type-check
+        run: uv run mypy
+
+      - name: Tests
+        run: uv run pytest tests
+
+      - name: Evals
+        run: uv run pytest evals
+
+      - name: Example brief
+        run: >
+          uv run investment-signals brief
+          --portfolio examples/portfolio.yaml
+          --provider fake
+          --news examples/news
+          --reports examples/reports
+          --out /tmp/example-brief.md
+          --db /tmp/signals.db

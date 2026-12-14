@@ -1,0 +1,42 @@
+# Fictional portfolio for the offline example. Copy it to data/private/
+# before you put real positions in it. data/private/ is gitignored.
+name: Example Nordic and US Portfolio
+base_currency: EUR
+cash_eur: 2500
+holdings:
+  - ticker: NOKIA.HE
+    name: Nokia
+    shares: 2000
+    currency: EUR
+    cost_basis_eur: 7000
+    account: arvo-osuustili
+  - ticker: FORTUM.HE
+    name: Fortum
+    shares: 200
+    currency: EUR
+    cost_basis_eur: 4000
+    account: arvo-osuustili
+  - ticker: NDA-FI.HE
+    name: Nordea Bank
+    shares: 150
+    currency: EUR
+    cost_basis_eur: 1600
+    account: arvo-osuustili
+  - ticker: VOLV-B.ST
+    name: Volvo B
+    shares: 70
+    currency: SEK
+    cost_basis_eur: 1800
+    account: arvo-osuustili
+  - ticker: AAPL
+    name: Apple
+    shares: 10
+    currency: USD
+    cost_basis_eur: 2200
+    account: arvo-osuustili
+  - ticker: MSFT
+    name: Microsoft
+    shares: 5
+    currency: USD
+    cost_basis_eur: 1700
+    account: arvo-osuustili
