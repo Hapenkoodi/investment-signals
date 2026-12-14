@@ -197,7 +197,7 @@ def compare_models_command(
         typer.Option(
             help="Comma-separated Poe bot names. Ignored as labels when provider is fake."
         ),
-    ] = "Claude-Sonnet-4.5,Claude-Haiku-4.5,GPT-5.4",
+    ] = "Claude-Haiku-5.5,Claude-Sonnet-5.5,Gemini-3.8-Flash",
     out: Annotated[Path, typer.Option(help="Markdown table to write.")] = Path(
         "model-comparison.md"
     ),
@@ -279,7 +279,7 @@ def _example_config(provider: str) -> BriefConfig:
 
 def _requested_model(provider: str) -> str:
     if provider == "poe":
-        return os.getenv("POE_MODEL", "Claude-Sonnet-4.5")
+        return os.getenv("POE_MODEL", "Claude-Haiku-5.5")
     return "fake"
 
 

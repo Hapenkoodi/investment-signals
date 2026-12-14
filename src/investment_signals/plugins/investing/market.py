@@ -125,8 +125,20 @@ class YFinanceMarket:
     def fundamentals(self, ticker: str) -> Fundamentals:
         key = ticker.upper()
         if key not in self._fundamentals:
-            info = _ticker_info(ticker)
-            self._fundamentals[key] = fundamentals_from_info(key, info)
+            try:
+                info = _ticker_info(ticker)
+            except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError):
+                self._fundamentals[key] = Fundamentals(
+                    ticker=key,
+                    name=key,
+                    sector="",
+                    trailing_pe=None,
+                    dividend_yield=None,
+                    market_cap=None,
+                    currency="",
+                )
+            else:
+                self._fundamentals[key] = fundamentals_from_info(key, info)
         return self._fundamentals[key]
 
     def fx(self, currency: str) -> list[FxBar]:

@@ -26,6 +26,7 @@ COLUMNS = (
     "net_deposits_eur",
     "notes",
     "listed",
+    "instrument",
 )
 
 _OPTIONAL_DECIMALS = (
@@ -256,6 +257,8 @@ def _payload(raw: dict[str, str | None], row_number: int) -> dict[str, object]:
         payload["listed"] = False
     else:
         raise TaxInputError(f"row {row_number}: listed must be true or false")
+    if "instrument" in raw:
+        payload["instrument"] = cell("instrument")
     return payload
 
 

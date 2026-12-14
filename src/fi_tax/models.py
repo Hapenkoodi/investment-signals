@@ -4,10 +4,24 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 CostMethod = Literal["actual", "deemed"]
 Action = Literal["buy", "sell", "dividend", "osa_withdrawal", "osa_closure"]
+Instrument = Literal["stock", "etf", "fund"]
+
+
+def normalize_instrument(value: object) -> str:
+    """Map a blank or Finnish label onto ``stock``, ``etf``, or ``fund``."""
+
+    text = str(value or "").strip().casefold()
+    if text in {"", "stock", "osake", "share", "equity"}:
+        return "stock"
+    if text in {"etf", "indeksiosuus", "indeksiosuusrahasto"}:
+        return "etf"
+    if text in {"fund", "rahasto", "sijoitusrahasto"}:
+        return "fund"
+    raise ValueError(f"instrument must be stock, etf, or fund, got {value!r}")
 
 
 def is_equity_savings_account(account: str) -> bool:
@@ -53,7 +67,13 @@ class Transaction(BaseModel):
     net_deposits_eur: Decimal | None = None
     notes: str = ""
     listed: bool = True
+    instrument: Instrument = "stock"
     source_row: int = Field(default=0, exclude=True)
+
+    @field_validator("instrument", mode="before")
+    @classmethod
+    def _instrument(cls, value: object) -> str:
+        return normalize_instrument(value)
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -70,7 +90,7 @@ class Transaction(BaseModel):
         elif self.action == "dividend":
             if self.gross_amount is None or self.gross_amount < 0:
                 raise ValueError("a dividend needs gross_amount")
-            if not self.listed:
+            if self.instrument == "stock" and not self.listed:
                 # TODO(v0.2): unlisted dividends. 25 percent is taxable capital
                 # income up to an 8 percent yield on the mathematical value,
                 # with the EUR 150,000 cap, and the rest is mostly earned income.
@@ -207,6 +227,7 @@ class DividendResult:
         withholding_eur: Decimal,
         inside_equity_savings_account: bool,
         credit_eligible: bool,
+        instrument: str = "stock",
     ) -> None:
         self.ticker = ticker
         self.account = account
@@ -216,6 +237,7 @@ class DividendResult:
         self.withholding_eur = withholding_eur
         self.inside_equity_savings_account = inside_equity_savings_account
         self.credit_eligible = credit_eligible
+        self.instrument = instrument
 
 
 class WithdrawalResult:
@@ -326,9 +348,11 @@ class TaxReport:
         withdrawals: list[WithdrawalResult],
         closures: list[ClosureResult],
         years: list[YearResult],
+        account_warnings: list[str] | None = None,
     ) -> None:
         self.sales = sales
         self.dividends = dividends
         self.withdrawals = withdrawals
         self.closures = closures
         self.years = years
+        self.account_warnings = account_warnings or []

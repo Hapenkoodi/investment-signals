@@ -41,6 +41,13 @@ from investment_signals.plugins.investing.agents import (
     script_library,
 )
 from investment_signals.plugins.investing.brief import render_brief
+from investment_signals.plugins.investing.instruments import grouping_sector
+from investment_signals.plugins.investing.manual_prices import (
+    blank_fundamentals,
+    euro_mark,
+    load_manual_prices,
+    manual_prices_path,
+)
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
 from investment_signals.plugins.investing.models import (
     Bar,
@@ -81,6 +88,7 @@ class BriefConfig:
     reports_dir: Path | None = None
     transactions_path: Path | None = None
     db_path: Path = Path("data/private/signals.db")
+    model: str | None = None
 
 
 @dataclass
@@ -135,7 +143,11 @@ async def run_brief(
             raise BriefError(str(exc)) from exc
     market = build_market(config.market, config.market_dir)
     library = scripts if scripts is not None else script_library()
-    completer = build_completer(provider, library if provider == "fake" else None)
+    completer = build_completer(
+        provider,
+        library if provider == "fake" else None,
+        model=config.model,
+    )
     tracer = Tracer()
     cost = CostLog()
     vectors = LanceVectorStore(config.db_path.with_name(config.db_path.stem + ".lance"))
@@ -200,20 +212,46 @@ def _stages(
         fundamentals: list[Fundamentals] = []
         priced: list[Holding] = []
         skipped: list[str] = []
+        euro_marks: dict[str, float] = {}
+        book = load_manual_prices(manual_prices_path(state.config.portfolio_path))
+        mark_as_of = None
         for holding in portfolio.holdings:
+            history = None
+            mark = None
             try:
                 history = _call(tracer, registry, "get_price_history", ticker=holding.ticker)
-                fund = _call(tracer, registry, "get_fundamentals", ticker=holding.ticker)
-                if holding.currency != "EUR" and holding.currency not in fx:
+            except BriefError:
+                marked = euro_mark(holding, book)
+                if marked is None:
+                    mark = None
+                else:
+                    mark_as_of = marked[0]
+                    mark = marked[1]
+            if history is None and mark is None:
+                skipped.append(holding.ticker)
+                continue
+            if holding.currency != "EUR" and history is not None and holding.currency not in fx:
+                try:
                     fx[holding.currency] = _call(
                         tracer, registry, "get_fx_rate", currency=holding.currency
                     )
+                except BriefError:
+                    skipped.append(holding.ticker)
+                    continue
+            try:
+                fund = _call(tracer, registry, "get_fundamentals", ticker=holding.ticker)
             except BriefError:
-                skipped.append(holding.ticker)
-                continue
-            prices[holding.ticker] = history
+                fund = blank_fundamentals(holding.ticker)
+            if holding.instrument in {"etf", "fund"} and (
+                not fund.sector or fund.sector == "Unknown"
+            ):
+                fund = blank_fundamentals(holding.ticker)
             fundamentals.append(fund)
             priced.append(holding)
+            if history is not None:
+                prices[holding.ticker] = history
+            elif mark is not None:
+                euro_marks[holding.ticker] = mark
         policy = _call(tracer, registry, "get_policy_rate")
         if not priced:
             missing = ", ".join(skipped) or "none"
@@ -224,9 +262,19 @@ def _stages(
             cash_eur=portfolio.cash_eur,
             holdings=priced,
         )
-        sectors = {item.ticker: item.sector for item in fundamentals}
+        sectors = {
+            holding.ticker: grouping_sector(holding.instrument, fund.sector)
+            for holding, fund in zip(priced, fundamentals, strict=True)
+        }
         try:
-            state.risk = compute_risk(covered, prices, fx, sectors)
+            state.risk = compute_risk(
+                covered,
+                prices,
+                fx,
+                sectors,
+                euro_marks=euro_marks,
+                mark_as_of=mark_as_of,
+            )
         except RiskError as exc:
             raise BriefError(str(exc)) from exc
         state.fundamentals = fundamentals
@@ -244,7 +292,12 @@ def _stages(
                 report = calculate_taxes(load_transactions(state.config.transactions_path))
             except TaxInputError as exc:
                 raise BriefError(str(exc)) from exc
-        state.tax = build_tax_view(as_of=risk.as_of, holdings=risk.holdings, report=report)
+        state.tax = build_tax_view(
+            as_of=risk.as_of,
+            holdings=risk.holdings,
+            report=report,
+            extra_warnings=_holding_warnings(state.portfolio),
+        )
 
     async def retrieve() -> None:
         portfolio = _require_portfolio(state)
@@ -361,7 +414,8 @@ def _stages(
         if risk is None or not state.markdown:
             raise BriefError("nothing to persist")
         state.run_id = uuid.uuid4().hex
-        state.model_name = cost.events[-1].model if cost.events else state.provider
+        reported = cost.events[-1].model if cost.events else state.provider
+        state.model_name = state.config.model or reported
         record = RunRecord(
             id=state.run_id,
             created_at=datetime.now(UTC).isoformat(),
@@ -551,6 +605,25 @@ def _coordinator_prompt(state: _State) -> str:
     lines.extend(situation_notes(risk))
     lines.append("Write a headline, a short summary, and a reading order.")
     return "\n".join(lines)
+
+
+def _holding_warnings(portfolio: Portfolio | None) -> list[str]:
+    from fi_tax.models import is_equity_savings_account
+
+    if portfolio is None:
+        return []
+    warnings: list[str] = []
+    for holding in portfolio.holdings:
+        if holding.instrument not in {"etf", "fund"}:
+            continue
+        if not is_equity_savings_account(holding.account):
+            continue
+        kind = "ETF" if holding.instrument == "etf" else "fund"
+        warnings.append(
+            f"{holding.ticker} is recorded as a {kind} on an equity savings account. "
+            "That account may hold only listed shares, not fund units or ETFs."
+        )
+    return warnings
 
 
 def _load_documents(directory: Path | None) -> list[tuple[str, str]]:

@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from investment_signals.core.llm import poe_model_choices, poe_request_settings
 from investment_signals.core.poe_usage import PoeCapError, enforce_monthly_point_cap
 from investment_signals.plugins.investing.pipeline import BriefConfig, BriefError, run_brief
 
@@ -14,6 +15,20 @@ ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 6, 15, tzinfo=UTC)
 NOW_US = int(NOW.timestamp() * 1_000_000)
 OLD_US = int(datetime(2026, 5, 31, tzinfo=UTC).timestamp() * 1_000_000)
+
+
+def test_poe_requests_disable_web_search_and_default_reasoning_to_low(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("POE_REASONING_EFFORT", raising=False)
+    body = poe_request_settings()["extra_body"]
+    assert body["web_search"] is False
+    assert body["reasoning_effort"] == "low"
+    monkeypatch.setenv("POE_REASONING_EFFORT", "")
+    assert "reasoning_effort" not in poe_request_settings()["extra_body"]
+    monkeypatch.delenv("POE_MODELS", raising=False)
+    monkeypatch.delenv("POE_MODEL", raising=False)
+    assert poe_model_choices()[0] == "Claude-Haiku-5.5"
 
 
 def test_points_this_month_are_summed_and_older_rows_are_ignored(

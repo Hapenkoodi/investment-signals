@@ -58,8 +58,9 @@ class ScriptLibrary:
 class PydanticAICompleter:
     """Run a PydanticAI agent and return plain text plus token usage."""
 
-    def __init__(self, model: Any) -> None:
+    def __init__(self, model: Any, model_settings: dict[str, Any] | None = None) -> None:
         self.model = model
+        self.model_settings = model_settings
 
     async def complete(self, *, system: str, user: str) -> Completion:
         from pydantic_ai import Agent
@@ -71,7 +72,10 @@ class PydanticAICompleter:
         else:
             kwargs["system_prompt"] = system
         agent = Agent(self.model, **kwargs)
-        result = await agent.run(user)
+        run_kwargs: dict[str, Any] = {}
+        if self.model_settings is not None:
+            run_kwargs["model_settings"] = self.model_settings
+        result = await agent.run(user, **run_kwargs)
         usage = result.usage
         # Older pydantic-ai exposed usage as a method. The current object is a
         # property that is still callable for compatibility, and calling it warns.
@@ -141,7 +145,11 @@ def resolve_provider(name: str) -> str:
     return name
 
 
-def build_completer(provider: str, scripts: ScriptLibrary | None = None) -> TextCompleter:
+def build_completer(
+    provider: str,
+    scripts: ScriptLibrary | None = None,
+    model: str | None = None,
+) -> TextCompleter:
     """Build the completer for a provider name."""
 
     kind = resolve_provider(provider)
@@ -151,10 +159,58 @@ def build_completer(provider: str, scripts: ScriptLibrary | None = None) -> Text
         from pydantic_ai.models.function import FunctionModel
 
         return PydanticAICompleter(FunctionModel(scripts, model_name="fake"))
-    return PydanticAICompleter(build_model(kind))
+    settings = poe_request_settings() if kind == "poe" else None
+    return PydanticAICompleter(build_model(kind, model=model), model_settings=settings)
 
 
-def build_model(provider: str) -> Any:
+DEFAULT_POE_MODELS = (
+    "Claude-Haiku-5.5",
+    "Claude-Sonnet-5.5",
+    "Gemini-4-Hydrogen",
+    "Gemini-3.8-Flash",
+    "GPT-5.4",
+    "Claude-Sonnet-4.5",
+)
+DEFAULT_POE_MODEL = "Claude-Haiku-5.5"
+
+
+def poe_request_settings() -> dict[str, Any]:
+    """Body fields sent with every Poe chat completion.
+
+    ``web_search`` is always false. Poe turns web search on for several Claude
+    and Gemini bots, and a page fetched that way would be untrusted text plus
+    extra points. ``reasoning_effort`` is sent when ``POE_REASONING_EFFORT`` is
+    non-empty. The default is ``low``. An empty value omits the field. These
+    keys were not checked against a live bot in this change. A bot that rejects
+    ``reasoning_effort`` can set the variable empty.
+    """
+
+    extra: dict[str, Any] = {"web_search": False}
+    effort = os.getenv("POE_REASONING_EFFORT", "low").strip()
+    if effort:
+        extra["reasoning_effort"] = effort
+    return {"extra_body": extra}
+
+
+def poe_model_choices() -> list[str]:
+    """Bot names for the dashboard. ``POE_MODELS`` replaces the default list.
+
+    ``POE_MODEL`` is added when it is not already in that list, so a local
+    override stays selectable.
+    """
+
+    raw = os.getenv("POE_MODELS", "").strip()
+    if raw:
+        names = [part.strip() for part in raw.split(",") if part.strip()]
+    else:
+        names = list(DEFAULT_POE_MODELS)
+    extra = os.getenv("POE_MODEL", "").strip()
+    if extra and extra not in names:
+        names.append(extra)
+    return names
+
+
+def build_model(provider: str, model: str | None = None) -> Any:
     """Return a PydanticAI model for a live provider.
 
     ``fake`` is handled by ``build_completer``. The live providers all return
@@ -162,7 +218,7 @@ def build_model(provider: str) -> Any:
     """
 
     if provider == "poe":
-        return _poe_model()
+        return _poe_model(model)
     if provider == "openai":
         return _openai_model()
     if provider == "anthropic":
@@ -174,7 +230,7 @@ def build_model(provider: str) -> Any:
     )
 
 
-def _poe_model() -> Any:
+def _poe_model(model: str | None = None) -> Any:
     key = os.getenv("POE_API_KEY", "").strip()
     if not key:
         raise ProviderError("POE_API_KEY is not set. Export it, or run with --provider fake.")
@@ -182,9 +238,10 @@ def _poe_model() -> Any:
     from pydantic_ai.providers.openai import OpenAIProvider
 
     # Chat Completions, not the OpenAI Responses API. Poe implements
-    # /v1/chat/completions.
+    # /v1/chat/completions. A per-run name wins over POE_MODEL.
+    chosen = (model or "").strip() or os.getenv("POE_MODEL", DEFAULT_POE_MODEL)
     return OpenAIChatModel(
-        os.getenv("POE_MODEL", "Claude-Sonnet-4.5"),
+        chosen,
         provider=OpenAIProvider(
             base_url=os.getenv("POE_BASE_URL", "https://api.poe.com/v1"),
             api_key=key,

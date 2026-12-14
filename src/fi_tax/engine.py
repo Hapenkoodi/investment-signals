@@ -153,7 +153,32 @@ def calculate_taxes(
         withdrawals=withdrawals,
         closures=closures,
         years=years,
+        account_warnings=_account_warnings(transactions),
     )
+
+
+def _account_warnings(rows: list[Transaction]) -> list[str]:
+    """ETF and fund units are not permitted holdings of an equity savings account.
+
+    Selling one that is already on the account is still an internal event.
+    The warning is the validation; the tax math does not invent a second regime.
+    https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/81118/osakesaastotilin-verotus4/
+    """
+
+    seen: set[str] = set()
+    warnings: list[str] = []
+    for row in rows:
+        if row.instrument not in {"etf", "fund"} or not is_equity_savings_account(row.account):
+            continue
+        if row.ticker in seen:
+            continue
+        seen.add(row.ticker)
+        kind = "ETF" if row.instrument == "etf" else "fund"
+        warnings.append(
+            f"{row.ticker} is recorded as a {kind} on an equity savings account. "
+            "That account may hold only listed shares, not fund units or ETFs."
+        )
+    return warnings
 
 
 def _key(row: Transaction) -> tuple[str, str]:
@@ -308,6 +333,16 @@ def _dividend(row: Transaction, rates: CapitalIncomeRates) -> DividendResult:
         # https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/81118/osakesaastotilin-verotus4/
         taxable = Decimal("0.00")
         credit_eligible = False
+    elif row.instrument in {"etf", "fund"}:
+        # A publicly listed ETF distribution is capital income, not a
+        # dividend, whether the fund is contractual or a company.
+        # https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/47901/osinkotulojen-verotus6/
+        # A Finnish fund profit share (tuotto-osuus) is taxed in full as
+        # capital income. The 30 percent withholding on the whole payment
+        # is the payer's prepayment, not an 85 percent dividend fraction.
+        # https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/sijoitusrahastoosuude/
+        taxable = gross
+        credit_eligible = withholding > 0
     else:
         # Listed dividends from Finland, the EU/EEA, or a tax-treaty country
         # are 85 percent taxable capital income. The caller marks the row
@@ -323,6 +358,7 @@ def _dividend(row: Transaction, rates: CapitalIncomeRates) -> DividendResult:
         withholding_eur=withholding,
         inside_equity_savings_account=inside_osa,
         credit_eligible=credit_eligible,
+        instrument=row.instrument,
     )
 
 

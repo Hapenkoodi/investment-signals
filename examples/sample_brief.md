@@ -23,21 +23,23 @@ Reading order:
 
 | Ticker | Name | Shares | Price | Value | Weight | Unrealized |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 44.8% | 3,400.00 EUR (48.6%) |
-| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 12.5% | -1,100.00 EUR (-27.5%) |
-| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.6% | 170.00 EUR (10.6%) |
-| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 7.2% | -136.80 EUR (-7.6%) |
-| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.9% | -130.00 EUR (-5.9%) |
-| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 8.2% | 209.00 EUR (12.3%) |
-| | Cash | | | 2,500.00 EUR | 10.8% | |
-| | **Total** | | | **23,212.20 EUR** | | |
+| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |
+| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |
+| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |
+| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |
+| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |
+| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |
+| NORD.ETF | Nordic Equity ETF | 20 | 50.00 EUR | 1,000.00 EUR | 3.9% | 100.00 EUR (11.1%) |
+| POHJOINEN | Pohjoinen Kasvurahasto | 100 | 12.50 EUR | 1,250.00 EUR | 4.9% | 150.00 EUR (13.6%) |
+| | Cash | | | 2,500.00 EUR | 9.8% | |
+| | **Total** | | | **25,462.20 EUR** | | |
 
 ## Performance
 
-- Holdings value: 20,712.20 EUR
+- Holdings value: 22,962.20 EUR
 - Cash: 2,500.00 EUR
-- Total value: 23,212.20 EUR
-- Window price return (2026-09-01 to 2026-12-11): 6.1%
+- Total value: 25,462.20 EUR
+- Window price return (2026-09-01 to 2026-12-11): 5.8%
 - ECB deposit facility rate: 2.0% as of 2026-01-01 (fixture). Example value, not a live ECB quote.
 
 ### Data notes
@@ -59,24 +61,28 @@ Read the holdings and performance sections for every figure.
 | VOLV-B.ST | Industrials | 13.2 | 3.2% | 55.0 bn SEK |
 | AAPL | Technology | 31.5 | 0.5% | 3.4 tn USD |
 | MSFT | Technology | 34.2 | 0.8% | 3.1 tn USD |
+| NORD.ETF |  |  |  |  |
+| POHJOINEN |  |  |  |  |
 
 Example fixture values, not live quotes.
 
 ## Risk
 
-- Annualized volatility: 9.1%
-- Maximum drawdown: -9.7%
-- Herfindahl-Hirschman index, including cash: 0.254
-- Largest position: NOKIA.HE at 44.8%
+- Annualized volatility: 8.7%
+- Maximum drawdown: -9.3%
+- Herfindahl-Hirschman index, including cash: 0.215
+- Largest position: NOKIA.HE at 40.8%
 
 ### Sector weights
 
 | Sector | Weight of invested capital |
 | --- | ---: |
-| Technology | 69.4% |
-| Utilities | 14.0% |
-| Financials | 8.5% |
-| Industrials | 8.0% |
+| Technology | 62.6% |
+| Utilities | 12.6% |
+| Financials | 7.7% |
+| Industrials | 7.2% |
+| Fund | 5.4% |
+| ETF | 4.4% |
 
 ### Risk notes
 
@@ -93,12 +99,12 @@ Tax year 2026. Not tax advice. fi_tax is a deterministic sketch of selected Finn
 
 - Realized gains: 316.00 EUR
 - Realized losses: 246.82 EUR
-- Taxable capital income after exemptions and loss relief: 294.48 EUR
-- Tax at 30 percent on 294.48 EUR: 88.34 EUR
+- Taxable capital income after exemptions and loss relief: 359.48 EUR
+- Tax at 30 percent on 359.48 EUR: 107.84 EUR
 - Tax at 34 percent on 0.00 EUR: 0.00 EUR
-- Estimated tax before foreign credit: 88.34 EUR
+- Estimated tax before foreign credit: 107.84 EUR
 - Foreign tax credit: 2.70 EUR
-- Estimated tax after credit: 85.64 EUR
+- Estimated tax after credit: 105.14 EUR
 
 ### Cost method by sale lot
 
@@ -123,6 +129,8 @@ The chosen column is the larger deduction. It is the lower taxable gain.
 | VOLV-B.ST | 1,800.00 EUR | 1,663.20 EUR | -136.80 EUR |
 | AAPL | 2,200.00 EUR | 2,070.00 EUR | -130.00 EUR |
 | MSFT | 1,700.00 EUR | 1,909.00 EUR | 209.00 EUR |
+| NORD.ETF | 900.00 EUR | 1,000.00 EUR | 100.00 EUR |
+| POHJOINEN | 1,100.00 EUR | 1,250.00 EUR | 150.00 EUR |
 
 ### Loss-harvest notes
 
@@ -145,6 +153,8 @@ This note does not restate them. It is not tax advice and not a sale recommendat
 - The portfolio and the transaction file are not reconciled. Open lots in the file may not be the positions in this brief.
 - The foreign tax credit is capped at the Finnish tax on the taxable dividend in this file. Tax-treaty withholding ceilings and the overall credit limit are not applied.
 - Unlisted dividends, gift and inheritance acquisition values, and closing an equity savings account while securities remain are not calculated.
+- Fund and ETF profit distributions in this file are taxed in full as capital income. The 85 percent fraction is only for listed-company dividends. The instrument field says which rule applies; the ticker is not interpreted.
+- An ETF or fund on an equity savings account is not a permitted holding. A sale or distribution on that account is still treated as an internal event, because the guidance says selling a forbidden holding there has no immediate tax consequence. Closing the account, or treating the purchase as a withdrawal, is not calculated.
 
 ## News
 
@@ -177,8 +187,8 @@ Use them as background. The holdings table is the source of every figure.
 
 ## Alerts
 
-- **warning** `position_weight`: NOKIA.HE is 44.8% of the portfolio, at or above the 30.0% warning line.
-- **warning** `sector_weight`: Technology is 69.4% of invested capital, at or above the 50.0% warning line.
+- **warning** `position_weight`: NOKIA.HE is 40.8% of the portfolio, at or above the 30.0% warning line.
+- **warning** `sector_weight`: Technology is 62.6% of invested capital, at or above the 50.0% warning line.
 - **watch** `name_loss`: FORTUM.HE is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
 
 ## Method
@@ -189,6 +199,13 @@ the sample standard deviation of daily euro-value changes, annualized with
 a 252-day year. Drawdown is the worst peak-to-trough move of that value.
 The Herfindahl-Hirschman index includes cash. Sector weights do not.
 Tax figures come from fi_tax and from the portfolio mark-to-market.
+Fund and ETF profit distributions are fully taxable capital income.
+The 85 percent listed-dividend fraction is not applied to them.
+A holding with only a manual euro price is included at that price on
+every day of the market window. It is not a traded price history.
+An ETF or fund on an equity savings account is not a permitted holding.
+A sale or distribution there is still an internal account event.
+The library does not model the provider closing that account.
 Commentary was drafted by the model and kept only when it contained no digits.
 Market data source: fixture.
 Generated by investment-signals 0.4.0.
@@ -204,42 +221,52 @@ Window length: 101 calendar days.
   ],
   "as_of": "2026-12-11",
   "cash_eur": 2500.0,
-  "hhi": 0.253613,
+  "hhi": 0.214724,
   "holdings": [
     {
       "market_value_eur": 10400.0,
       "ticker": "NOKIA.HE",
-      "weight": 0.44804
+      "weight": 0.408449
     },
     {
       "market_value_eur": 2900.0,
       "ticker": "FORTUM.HE",
-      "weight": 0.124934
+      "weight": 0.113894
     },
     {
       "market_value_eur": 1770.0,
       "ticker": "NDA-FI.HE",
-      "weight": 0.076253
+      "weight": 0.069515
     },
     {
       "market_value_eur": 1663.2,
       "ticker": "VOLV-B.ST",
-      "weight": 0.071652
+      "weight": 0.06532
     },
     {
       "market_value_eur": 2070.0,
       "ticker": "AAPL",
-      "weight": 0.089177
+      "weight": 0.081297
     },
     {
       "market_value_eur": 1909.0,
       "ticker": "MSFT",
-      "weight": 0.082241
+      "weight": 0.074974
+    },
+    {
+      "market_value_eur": 1000.0,
+      "ticker": "NORD.ETF",
+      "weight": 0.039274
+    },
+    {
+      "market_value_eur": 1250.0,
+      "ticker": "POHJOINEN",
+      "weight": 0.049092
     }
   ],
   "largest_ticker": "NOKIA.HE",
-  "largest_weight": 0.44804,
-  "max_drawdown": -0.097417,
+  "largest_weight": 0.408449,
+  "max_drawdown": -0.092638,
   "tax": {
     "closure_loss_eur": 0.0,
     "foreign_credit_eur": 2.7,
@@ -263,13 +290,13 @@ Window length: 101 calendar days.
     "realized_losses_eur": 246.82,
     "small_sales_exemption": false,
     "small_sales_headroom_eur": 0.0,
-    "tax_after_credit_eur": 85.64,
-    "taxable_income_eur": 294.48,
+    "tax_after_credit_eur": 105.14,
+    "taxable_income_eur": 359.48,
     "year": 2026
   },
-  "total_value_eur": 23212.2,
-  "volatility_annual": 0.091385,
-  "window_return": 0.060986,
+  "total_value_eur": 25462.2,
+  "volatility_annual": 0.086668,
+  "window_return": 0.05837,
   "window_start": "2026-09-01"
 }
 -->

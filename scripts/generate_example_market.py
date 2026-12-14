@@ -23,6 +23,7 @@ END_PRICES = {
     "VOLV-B.ST": 270.0,
     "AAPL": 225.0,
     "MSFT": 415.0,
+    "NORD.ETF": 50.0,
 }
 WOBBLE = {
     "NOKIA.HE": 0.015,
@@ -31,6 +32,7 @@ WOBBLE = {
     "VOLV-B.ST": 0.010,
     "AAPL": 0.012,
     "MSFT": 0.009,
+    "NORD.ETF": 0.008,
 }
 END_FX = {"USD": 0.92, "SEK": 0.088}
 START_FX = {"USD": 0.94, "SEK": 0.090}

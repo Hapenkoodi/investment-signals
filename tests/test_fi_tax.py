@@ -368,6 +368,82 @@ def test_equity_savings_closure_rejects_securities_left_behind() -> None:
         )
 
 
+def test_fund_and_etf_distributions_are_fully_taxable() -> None:
+    report = calculate_taxes(
+        [
+            _row(
+                trade_date=date(2026, 6, 1),
+                action="dividend",
+                quantity=Decimal("0"),
+                unit_price=None,
+                gross_amount=Decimal("100"),
+                instrument="fund",
+            ),
+            _row(
+                trade_date=date(2026, 6, 2),
+                ticker="NORD.ETF",
+                action="dividend",
+                quantity=Decimal("0"),
+                unit_price=None,
+                gross_amount=Decimal("40"),
+                instrument="etf",
+            ),
+        ]
+    )
+    assert [item.taxable_eur for item in report.dividends] == [
+        Decimal("100.00"),
+        Decimal("40.00"),
+    ]
+
+
+def test_a_fund_sale_uses_the_deemed_acquisition_cost() -> None:
+    report = calculate_taxes(
+        [
+            _row(
+                trade_date=date(2010, 1, 15),
+                ticker="POHJOINEN",
+                quantity=Decimal("100"),
+                unit_price=Decimal("0.40"),
+                fee=Decimal("1"),
+                instrument="fund",
+            ),
+            _row(
+                trade_date=date(2026, 11, 20),
+                ticker="POHJOINEN",
+                action="sell",
+                quantity=Decimal("100"),
+                unit_price=Decimal("5"),
+                fee=Decimal("0"),
+                instrument="fund",
+            ),
+        ]
+    )
+    sale = report.sales[0]
+    assert sale.slices[0].method == "deemed"
+    assert sale.slices[0].deemed_deduction_eur == Decimal("200.00")
+    assert sale.calculated_gain_eur == Decimal("300.00")
+
+
+def test_an_etf_on_an_equity_savings_account_is_warned_and_not_taxed_now() -> None:
+    report = calculate_taxes(
+        [
+            _row(
+                account="osakesaastotili",
+                ticker="BAD.ETF",
+                action="dividend",
+                quantity=Decimal("0"),
+                unit_price=None,
+                gross_amount=Decimal("10"),
+                instrument="etf",
+            )
+        ]
+    )
+    assert report.dividends[0].taxable_eur == Decimal("0.00")
+    assert report.account_warnings
+    assert "BAD.ETF" in report.account_warnings[0]
+    assert "listed shares" in report.account_warnings[0]
+
+
 def test_example_transactions_file() -> None:
     report = calculate_taxes(load_transactions(ROOT / "examples" / "transactions.csv"))
     nokia = next(sale for sale in report.sales if sale.ticker == "NOKIA.HE")
@@ -376,18 +452,21 @@ def test_example_transactions_file() -> None:
     assert [slice_.gain_eur for slice_ in nokia.slices] == [Decimal("300.00"), Decimal("16.00")]
     assert apple.calculated_gain_eur == Decimal("-246.82")
     assert report.dividends[0].taxable_eur == Decimal("85.00")
-    assert report.dividends[1].taxable_eur == Decimal("15.30")
+    apple_dividend = next(item for item in report.dividends if item.ticker == "AAPL")
+    assert apple_dividend.taxable_eur == Decimal("15.30")
+    etf_dividend = next(item for item in report.dividends if item.ticker == "NORD.ETF")
+    assert etf_dividend.taxable_eur == Decimal("40.00")
     assert report.withdrawals[0].taxable_eur == Decimal("125.00")
     year = report.years[-1]
     assert year.year == 2026
-    assert year.taxable_capital_income_eur == Decimal("294.48")
-    assert year.tax_before_credit_eur == Decimal("88.34")
+    assert year.taxable_capital_income_eur == Decimal("359.48")
+    assert year.tax_before_credit_eur == Decimal("107.84")
     assert year.foreign_tax_credit_eur == Decimal("2.70")
-    assert year.tax_after_credit_eur == Decimal("85.64")
+    assert year.tax_after_credit_eur == Decimal("105.14")
     text = render_tax_report(report)
     assert NOT_TAX_ADVICE in text
     assert "300.00" in text
-    assert "85.64" in text
+    assert "105.14" in text
 
 
 def _write_unlisted(directory: Path) -> Path:

@@ -97,8 +97,8 @@ def build_report() -> tuple[list[str], bool]:
     assert isinstance(tax, dict)
     check("tax section is present", "## Tax" in brief.markdown, "heading")
     check(
-        "estimated tax after credit is 85.64 EUR",
-        tax["tax_after_credit_eur"] == 85.64,
+        "estimated tax after credit is 105.14 EUR",
+        tax["tax_after_credit_eur"] == 105.14,
         str(tax["tax_after_credit_eur"]),
     )
     check(

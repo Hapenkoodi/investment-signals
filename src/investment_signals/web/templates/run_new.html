@@ -14,6 +14,26 @@
     {% if not poe_ready %}
       <p class="note">Poe on pois käytöstä, koska POE_API_KEY ei ole asetettu.</p>
     {% endif %}
+    <label>Poe-botti
+      <select name="model" id="poe-model">
+        {% for name in poe_models %}
+          <option value="{{ name }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Tai kirjoita botin nimi
+      <input name="model_name" id="model-name" autocomplete="off">
+    </label>
+    <p class="note">Nimi koskee vain tätä ajoa. Fake-ajossa botin valinta ei ole käytössä.</p>
     <button type="submit" {% if busy %}disabled{% endif %}>Käynnistä</button>
   </form>
+  <script>
+    function syncModel() {
+      var poe = document.getElementById("provider") && document.querySelector("[name=provider]").value === "poe";
+      document.getElementById("poe-model").disabled = !poe;
+      document.getElementById("model-name").disabled = !poe;
+    }
+    document.querySelector("[name=provider]").addEventListener("change", syncModel);
+    syncModel();
+  </script>
 {% endblock %}

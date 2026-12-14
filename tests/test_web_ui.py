@@ -56,7 +56,7 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         expect(page.get_by_role("heading", name="Salkun arvo")).to_be_visible()
         expect(page.get_by_role("heading", name="Toimialat")).to_be_visible()
         page.get_by_role("link", name="Salkku", exact=True).click()
-        page.get_by_label("Tunnus").fill("KESKO.HE")
+        page.get_by_label("Tunnus", exact=True).fill("KESKO.HE")
         page.get_by_label("Nimi").fill("Kesko")
         page.get_by_label("Määrä").fill("12")
         page.get_by_label("Hankintameno euroina").fill("240")
@@ -64,6 +64,9 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         expect(page.get_by_text("KESKO.HE")).to_be_visible()
 
         page.get_by_role("link", name="Uusi ajo", exact=True).click()
+        expect(page.locator("#poe-model")).to_be_disabled()
+        expect(page.locator("#poe-model")).to_have_value("Claude-Haiku-5.5")
+        expect(page.get_by_role("option", name="Claude-Sonnet-5.5")).to_have_count(1)
         page.get_by_role("button", name="Käynnistä").click()
         page.get_by_role("link", name="Avaa katsaus").click(timeout=60_000)
         expect(page.get_by_role("heading", name="Weekly portfolio brief")).to_be_visible()

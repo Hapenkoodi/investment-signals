@@ -16,9 +16,13 @@ Sources, all on vero.fi:
   https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osingot/listatusta-yhti%C3%B6st%C3%A4-saadut-osingot/
 - Foreign dividends:
   https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osingot/ulkomailta-saadut-osingot/
-- Equity savings account (osakesäästötili):
+- Equity savings account (osakesäästötili), including the ban on fund units and ETFs:
   https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osakes%C3%A4%C3%A4st%C3%B6tili/
   https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/81118/osakesaastotilin-verotus4/
+- Fund profit shares are capital income, and a sale of fund units is a capital gain:
+  https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/sijoitusrahastoosuude/
+- A listed ETF distribution is capital income, not a dividend (KHO 2021:90):
+  https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/47901/osinkotulojen-verotus6/
 """
 
 from dataclasses import dataclass

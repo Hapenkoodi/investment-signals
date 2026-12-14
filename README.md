@@ -37,11 +37,11 @@ The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **69** tests: **62** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **75** tests: **68** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 69 (62 in `tests/`, 7 in `evals/`) |
+| Tests collected by `uv run pytest` | 75 (68 in `tests/`, 7 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 85%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | Not measured yet. `investment-signals live-eval --provider poe` writes it when `POE_API_KEY` is set. |
@@ -58,6 +58,7 @@ The fake provider used in CI is priced at zero in code. That is not a measured l
 - [0004. Local data and a localhost dashboard](docs/adr/0004-local-data-and-localhost-dashboard.md)
 - [0005. LLM provider behind an interface, defaulting to Poe](docs/adr/0005-llm-provider-interface.md)
 - [0006. Deterministic fi_tax, and no tax advice](docs/adr/0006-deterministic-fi-tax.md)
+- [0007. Stocks, ETFs, and funds are different instruments](docs/adr/0007-instrument-types.md)
 
 ## Architecture
 
@@ -147,7 +148,7 @@ uv run investment-signals brief \
   --news examples/news
 ```
 
-`POE_MODEL` selects the Poe bot name. The default is `Claude-Sonnet-4.5`. The base URL is `https://api.poe.com/v1`. `--market yfinance` also tries the ECB deposit facility rate and continues if that request fails.
+`POE_MODEL` selects the Poe bot name. The default is `Claude-Haiku-5.5`. The base URL is `https://api.poe.com/v1`. Every Poe request sends `extra_body.web_search` set to false, so a bot does not pull web pages into the prompt. `POE_REASONING_EFFORT` defaults to `low` and is sent as `extra_body.reasoning_effort`. Set it empty to omit that field. These two fields were not checked against a live bot in this repository. A bot that rejects `reasoning_effort` can leave the variable empty. `--market yfinance` also tries the ECB deposit facility rate and continues if that request fails.
 
 A private portfolio belongs in `data/private/`. The committed files in `examples/` are fictional.
 
@@ -175,7 +176,7 @@ uv tool install "git+https://github.com/Hapenkoodi/investment-signals"
 investment-signals
 ```
 
-`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in Finnish. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
+`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in Finnish. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
 
 ![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
 
@@ -217,39 +218,41 @@ Reading order:
 
 | Ticker | Name | Shares | Price | Value | Weight | Unrealized |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 44.8% | 3,400.00 EUR (48.6%) |
-| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 12.5% | -1,100.00 EUR (-27.5%) |
-| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.6% | 170.00 EUR (10.6%) |
-| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 7.2% | -136.80 EUR (-7.6%) |
-| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.9% | -130.00 EUR (-5.9%) |
-| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 8.2% | 209.00 EUR (12.3%) |
-| | Cash | | | 2,500.00 EUR | 10.8% | |
-| | **Total** | | | **23,212.20 EUR** | | |
+| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |
+| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |
+| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |
+| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |
+| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |
+| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |
+| NORD.ETF | Nordic Equity ETF | 20 | 50.00 EUR | 1,000.00 EUR | 3.9% | 100.00 EUR (11.1%) |
+| POHJOINEN | Pohjoinen Kasvurahasto | 100 | 12.50 EUR | 1,250.00 EUR | 4.9% | 150.00 EUR (13.6%) |
+| | Cash | | | 2,500.00 EUR | 9.8% | |
+| | **Total** | | | **25,462.20 EUR** | | |
 
 ## Performance
 
-- Holdings value: 20,712.20 EUR
+- Holdings value: 22,962.20 EUR
 - Cash: 2,500.00 EUR
-- Total value: 23,212.20 EUR
-- Window price return (2026-09-01 to 2026-12-11): 6.1%
+- Total value: 25,462.20 EUR
+- Window price return (2026-09-01 to 2026-12-11): 5.8%
 - ECB deposit facility rate: 2.0% as of 2026-01-01 (fixture). Example value, not a live ECB quote.
 
 ## Risk
 
-- Annualized volatility: 9.1%
-- Maximum drawdown: -9.7%
-- Herfindahl-Hirschman index, including cash: 0.254
-- Largest position: NOKIA.HE at 44.8%
+- Annualized volatility: 8.7%
+- Maximum drawdown: -9.3%
+- Herfindahl-Hirschman index, including cash: 0.215
+- Largest position: NOKIA.HE at 40.8%
 
 ## Alerts
 
-- **warning** `position_weight`: NOKIA.HE is 44.8% of the portfolio, at or above the 30.0% warning line.
-- **warning** `sector_weight`: Technology is 69.4% of invested capital, at or above the 50.0% warning line.
+- **warning** `position_weight`: NOKIA.HE is 40.8% of the portfolio, at or above the 30.0% warning line.
+- **warning** `sector_weight`: Technology is 62.6% of invested capital, at or above the 50.0% warning line.
 - **watch** `name_loss`: FORTUM.HE is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
 
 ## Tax
 
-For 2026 the example ledger shows realized gains of 316.00 EUR and realized losses of 246.82 EUR. Taxable capital income is 294.48 EUR. Estimated tax is 88.34 EUR at 30 percent, minus a 2.70 EUR foreign credit, so 85.64 EUR after the credit. Nothing falls in the 34 percent bracket. Selling prices in the file are 1,425.00 EUR, so the 1,000 EUR small-sales headroom is 0.00 EUR.
+For 2026 the example ledger shows realized gains of 316.00 EUR and realized losses of 246.82 EUR. Taxable capital income is 359.48 EUR, including the ETF and fund distributions at 100 percent. Estimated tax is 107.84 EUR at 30 percent, minus a 2.70 EUR foreign credit, so 105.14 EUR after the credit. Nothing falls in the 34 percent bracket. Selling prices in the file are 1,425.00 EUR, so the 1,000 EUR small-sales headroom is 0.00 EUR.
 
 The Nokia lot bought in 2010 uses the 40 percent deemed acquisition cost (200.00 EUR) because it is larger than the actual cost (51.00 EUR). The 2025 Nokia lot and the Apple sale use actual cost. Fortum, Volvo, and Apple are below the portfolio cost basis. A sale at the latest price would not be blocked by the paired 1,000 euro rule, because the year's selling prices are already above that amount. Those notes are not recommendations to sell. The full section, including the limitations, is in the committed file.
 
@@ -273,6 +276,8 @@ YAML is the full portfolio: a name, euro cash, and holdings. CSV is the same pos
 
 An equity savings account (osakesäästötili) is named `osakesaastotili`. Disposals inside it are recorded and not taxed. The taxable part of a withdrawal is the profit's share of the account value. `osa_closure` withdraws the entire cash value. The deductible loss is the net deposits that withdrawal does not return as capital. A closure while securities remain is rejected.
 
+`instrument` is optional and defaults to `stock`. `etf` and `fund` change the distribution rule above. A fund without an exchange ticker can set `price_eur` and `price_date` on the holding, or a row in `manual_prices.csv` next to the portfolio (`ticker,price_eur,price_date`). That euro price is used on every day of the market window. It is not a traded history, and the app does not scrape a bank. `isin` is stored and not used for pricing. Missing ETF or fund fundamentals are left blank. The sector chart groups them as ETF or Fund when no sector is known. The Nordnet and OP importer reads an Instrument, Laji, Tyyppi, or Security type column when present, and otherwise looks for "ETF" or "rahasto" in the security name. Anything else stays a stock. Those columns are assumed, not verified against a live bank file.
+
 Regenerate the example price files with `uv run python scripts/generate_example_market.py`. The last closes and FX rates are fixed round numbers.
 
 ## Finnish tax library
@@ -285,7 +290,7 @@ Regenerate the example price files with `uv run python scripts/generate_example_
 - [Equity savings accounts](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/81118/osakesaastotilin-verotus4/).
 - [Foreign dividends](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osingot/ulkomailta-saadut-osingot/).
 
-The library calculates FIFO gains and chooses the larger of actual cost and the deemed cost on each lot. When selling prices for the year are at most 1,000 euros, gains are not taxed. Share-sale losses are non-deductible only when acquisition costs are also at most 1,000 euros. An exempt gain is not netted against a loss that stays deductible. That paired rule is the one in section 3.2 of the disposal guidance, and the evals reproduce both branches.
+The library calculates FIFO gains and chooses the larger of actual cost and the deemed cost on each lot, including fund and ETF sales. When selling prices for the year are at most 1,000 euros, gains are not taxed. Share-sale losses are non-deductible only when acquisition costs are also at most 1,000 euros. A listed-company dividend is 85 percent taxable. A fund profit share (tuotto-osuus) and a listed ETF distribution are 100 percent taxable capital income. Sources are the [fund-unit page](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/sijoitusrahastoosuude/) and the [dividend guide](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/47901/osinkotulojen-verotus6/) (KHO 2021:90). An equity savings account may hold only listed shares, not fund units or ETFs ([guide section 4.2](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/81118/osakesaastotilin-verotus4/)). The brief and the dashboard warn when one is recorded there. A sale on that account is still an internal event. The library does not model the provider closing the account. An exempt gain is not netted against a loss that stays deductible. That paired rule is the one in section 3.2 of the disposal guidance, and the evals reproduce both branches.
 
 An equity-savings loss is deductible when the account is closed, not on an ordinary withdrawal. The closure loss is outside the 1,000 euro disposal rule. The brief prints that loss when an `osa_closure` row is in the file.
 
@@ -348,7 +353,7 @@ uv run investment-signals live-eval --provider fake --out /tmp/live-eval.md
 uv run investment-signals compare-models --provider fake --out /tmp/model-comparison.md
 ```
 
-`compare-models` defaults to the Poe bot names `Claude-Sonnet-4.5`, `Claude-Haiku-4.5`, and `GPT-5.4`. Override them with `--models`. With `--provider poe`, each name is assigned to `POE_MODEL` for that run, and the monthly point cap still applies. Do not treat a fake-provider table as a comparison of those models.
+`compare-models` defaults to `Claude-Haiku-5.5`, `Claude-Sonnet-5.5`, and `Gemini-3.8-Flash`. Override them with `--models`. With `--provider poe`, each name is assigned to `POE_MODEL` for that run, and the monthly point cap still applies. Do not treat a fake-provider table as a comparison of those models.
 
 ## Deploy the demo
 

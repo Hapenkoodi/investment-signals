@@ -4,9 +4,9 @@ import csv
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from fi_tax.io import COLUMNS
 from fi_tax.models import Transaction
@@ -39,11 +39,21 @@ class HoldingForm(BaseModel):
     currency: Currency
     cost_basis_eur: float = Field(ge=0)
     account: Account
+    instrument: Literal["stock", "etf", "fund"] = "stock"
+    isin: str = ""
+    price_eur: float | None = None
+    price_date: date | None = None
 
     @field_validator("ticker")
     @classmethod
     def _ticker(cls, value: str) -> str:
         return clean_ticker(value)
+
+    @model_validator(mode="after")
+    def _price_pair(self) -> Self:
+        if (self.price_eur is None) != (self.price_date is None):
+            raise ValueError("käteishinta ja päivä annetaan yhdessä")
+        return self
 
     @field_validator("name")
     @classmethod
@@ -67,6 +77,7 @@ class TradeForm(BaseModel):
     currency: Currency
     fee: Decimal = Field(default=Decimal("0"), ge=0)
     fx_rate_to_eur: Decimal = Field(gt=0)
+    instrument: Literal["stock", "etf", "fund"] = "stock"
 
     @field_validator("ticker")
     @classmethod
@@ -150,6 +161,7 @@ def append_trade(path: Path, form: TradeForm, *, notes: str = "") -> Transaction
         "withholding_tax": Decimal("0"),
         "notes": notes,
         "listed": True,
+        "instrument": form.instrument,
     }
     try:
         trade = Transaction.model_validate(payload)
@@ -173,6 +185,10 @@ def _holding(form: HoldingForm) -> Holding:
         currency=form.currency,
         cost_basis_eur=form.cost_basis_eur,
         account=form.account,
+        instrument=form.instrument,
+        isin=form.isin,
+        price_eur=form.price_eur,
+        price_date=form.price_date,
     )
 
 
@@ -207,4 +223,5 @@ def _csv_row(trade: Transaction) -> dict[str, str]:
         "net_deposits_eur": decimal(trade.net_deposits_eur),
         "notes": trade.notes,
         "listed": "true" if trade.listed else "false",
+        "instrument": trade.instrument,
     }
