@@ -9,6 +9,18 @@ from investment_signals.core.observability import CostLog, Tracer
 
 
 @dataclass(frozen=True)
+class SpanRecord:
+    """One stored span, including the attributes the timeline shows."""
+
+    span_id: str
+    parent_span_id: str | None
+    name: str
+    start_ns: int
+    end_ns: int
+    attributes: dict[str, str]
+
+
+@dataclass(frozen=True)
 class RunRecord:
     """One persisted brief."""
 
@@ -171,16 +183,38 @@ class RunStore:
         return [RunRecord(*row) for row in rows]
 
     def spans_for(self, run_id: str) -> list[tuple[str, int, int]]:
+        return [
+            (record.name, record.start_ns, record.end_ns) for record in self.span_records(run_id)
+        ]
+
+    def span_records(self, run_id: str) -> list[SpanRecord]:
+        """Spans in start order, with parent ids and attributes."""
+
         rows = self._conn.execute(
             """
-            SELECT name, start_time_unix_nano, end_time_unix_nano
+            SELECT span_id, parent_span_id, name, start_time_unix_nano,
+                   end_time_unix_nano, attributes_json
             FROM spans
             WHERE run_id = ?
             ORDER BY start_time_unix_nano
             """,
             (run_id,),
         ).fetchall()
-        return [(str(name), int(start), int(end)) for name, start, end in rows]
+        records: list[SpanRecord] = []
+        for span_id, parent, name, start, end, raw_attributes in rows:
+            parsed = json.loads(str(raw_attributes))
+            attributes = parsed if isinstance(parsed, dict) else {}
+            records.append(
+                SpanRecord(
+                    span_id=str(span_id),
+                    parent_span_id=None if parent is None else str(parent),
+                    name=str(name),
+                    start_ns=int(start),
+                    end_ns=int(end),
+                    attributes={str(key): str(value) for key, value in attributes.items()},
+                )
+            )
+        return records
 
     def usage_agents(self, run_id: str) -> list[str]:
         rows = self._conn.execute(

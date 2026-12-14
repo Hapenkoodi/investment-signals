@@ -36,6 +36,17 @@ class RiskError(ValueError):
     """Prices are missing or the histories do not overlap."""
 
 
+def euro_value_series(
+    portfolio: Portfolio,
+    prices: dict[str, list[Bar]],
+    fx_series: dict[str, list[FxBar]],
+) -> list[tuple[date, float]]:
+    """Euro value of the current holdings plus cash on each day of the overlap."""
+
+    _price_maps, _fx_maps, dates, values = _window(portfolio, prices, fx_series)
+    return list(zip(dates, values, strict=True))
+
+
 def compute_risk(
     portfolio: Portfolio,
     prices: dict[str, list[Bar]],
@@ -44,25 +55,7 @@ def compute_risk(
 ) -> RiskReport:
     """Mark the portfolio to the aligned price window and score the rules."""
 
-    price_maps = {
-        holding.ticker: _points([(bar.date, bar.close) for bar in prices.get(holding.ticker, [])])
-        for holding in portfolio.holdings
-    }
-    for holding in portfolio.holdings:
-        if not price_maps[holding.ticker]:
-            raise RiskError(f"no prices for {holding.ticker}")
-    fx_maps: dict[str, list[tuple[date, float]]] = {}
-    for holding in portfolio.holdings:
-        if holding.currency == "EUR" or holding.currency in fx_maps:
-            continue
-        fx_maps[holding.currency] = _points(
-            [(bar.date, bar.eur_per_unit) for bar in fx_series.get(holding.currency, [])]
-        )
-        if not fx_maps[holding.currency]:
-            raise RiskError(f"no euro FX series for {holding.currency}")
-
-    dates = _aligned_dates([*price_maps.values(), *fx_maps.values()])
-    values = [_value_on(portfolio, price_maps, fx_maps, day) for day in dates]
+    price_maps, fx_maps, dates, values = _window(portfolio, prices, fx_series)
     as_of = dates[-1]
     snapshots = _snapshots(portfolio, price_maps, fx_maps, sectors, as_of, values[-1])
     window_return = 0.0 if values[0] == 0 else values[-1] / values[0] - 1.0
@@ -137,6 +130,37 @@ def situation_notes(report: RiskReport) -> list[str]:
     if not notes:
         notes.append("No risk rule is above a watch level.")
     return notes
+
+
+def _window(
+    portfolio: Portfolio,
+    prices: dict[str, list[Bar]],
+    fx_series: dict[str, list[FxBar]],
+) -> tuple[
+    dict[str, list[tuple[date, float]]],
+    dict[str, list[tuple[date, float]]],
+    list[date],
+    list[float],
+]:
+    price_maps = {
+        holding.ticker: _points([(bar.date, bar.close) for bar in prices.get(holding.ticker, [])])
+        for holding in portfolio.holdings
+    }
+    for holding in portfolio.holdings:
+        if not price_maps[holding.ticker]:
+            raise RiskError(f"no prices for {holding.ticker}")
+    fx_maps: dict[str, list[tuple[date, float]]] = {}
+    for holding in portfolio.holdings:
+        if holding.currency == "EUR" or holding.currency in fx_maps:
+            continue
+        fx_maps[holding.currency] = _points(
+            [(bar.date, bar.eur_per_unit) for bar in fx_series.get(holding.currency, [])]
+        )
+        if not fx_maps[holding.currency]:
+            raise RiskError(f"no euro FX series for {holding.currency}")
+    dates = _aligned_dates([*price_maps.values(), *fx_maps.values()])
+    values = [_value_on(portfolio, price_maps, fx_maps, day) for day in dates]
+    return price_maps, fx_maps, dates, values
 
 
 def _snapshots(

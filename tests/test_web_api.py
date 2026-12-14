@@ -33,6 +33,8 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert "Nokia" in response.text
     assert "Pienluovutuksen vara" in response.text
+    assert "<svg" in response.text
+    assert "Toimialat" in response.text
     assert "Ei sijoitusneuvontaa" in response.text
 
 
@@ -129,4 +131,7 @@ def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
     brief = client.get(match.group(1))
     assert brief.status_code == 200
     assert "Weekly portfolio brief" in brief.text
-    assert "cost" in brief.text.lower() or "kustannus" in brief.text.lower()
+    assert "kustannus" in brief.text.lower()
+    assert "Torjuttu syöte" in brief.text
+    assert "prompt_injection.txt" in brief.text
+    assert "rinnakkain" in brief.text

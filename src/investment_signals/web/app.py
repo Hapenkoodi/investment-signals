@@ -19,6 +19,7 @@ from investment_signals.core.storage import RunRecord, RunStore
 from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
+from investment_signals.web.charts import load_charts
 from investment_signals.web.format import action_fi, fi_eur
 from investment_signals.web.jobs import JobBook
 from investment_signals.web.ledger import (
@@ -35,6 +36,7 @@ from investment_signals.web.ledger import (
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
+from investment_signals.web.timeline import build_timeline
 
 _ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(_ROOT / "templates"))
@@ -75,7 +77,9 @@ def create_app(paths: WebPaths) -> FastAPI:
             "dashboard.html",
             title="Katsaus",
             figures=figures,
+            charts=load_charts(paths),
             runs=runs,
+            timeline=_timeline(paths, latest.id if latest else ""),
             latest_html=render_brief_html(latest.brief_markdown) if latest else None,
             latest_id=latest.id if latest else "",
         )
@@ -288,25 +292,34 @@ def create_app(paths: WebPaths) -> FastAPI:
         store = RunStore(paths.db_path)
         try:
             record = store.get(run_id)
-            spans = store.spans_for(run_id)
+            timeline = build_timeline(store.span_records(run_id))
         except KeyError:
             store.close()
             return page(request, "missing.html", status=404, title="Ei löydy")
         store.close()
-        span_rows = [
-            {"name": name, "ms": max(0, (end - start) // 1_000_000)} for name, start, end in spans
-        ]
         return page(
             request,
             "brief.html",
             title="Katsaus",
             record=record,
             brief_html=render_brief_html(record.brief_markdown),
-            spans=span_rows,
+            timeline=timeline,
             cost=record.cost_usd,
         )
 
     return app
+
+
+def _timeline(paths: WebPaths, run_id: str) -> list[object]:
+    if not run_id or not paths.db_path.exists():
+        return []
+    store = RunStore(paths.db_path)
+    try:
+        return list(build_timeline(store.span_records(run_id)))
+    except KeyError:
+        return []
+    finally:
+        store.close()
 
 
 def _history(paths: WebPaths) -> list[RunRecord]:
