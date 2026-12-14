@@ -23,6 +23,7 @@ SECTIONS = (
     "## Holdings",
     "## Performance",
     "## Risk",
+    "## Tax",
     "## News",
     "## Alerts",
     "## Method",
@@ -86,6 +87,15 @@ async def test_hand_computed_prices_survive_the_brief(tmp_path: Path) -> None:
     assert "position_weight" in facts["alerts"]
     assert "99.00 EUR" in result.markdown
     assert "-18.2%" in result.markdown
+    tax = facts["tax"]
+    assert isinstance(tax, dict)
+    assert tax["has_transactions"] is False
+    assert tax["small_sales_headroom_eur"] == 1000
+    harvest = tax["harvest"]
+    assert isinstance(harvest, list)
+    assert harvest[0]["ticker"] == "AAA"
+    assert harvest[0]["deductible"] is False
+    assert "would not be deductible" in result.markdown
 
 
 async def test_example_brief_matches_the_committed_sample(tmp_path: Path) -> None:
@@ -97,6 +107,7 @@ async def test_example_brief_matches_the_committed_sample(tmp_path: Path) -> Non
             market_dir=ROOT / "examples" / "market",
             news_dir=ROOT / "examples" / "news",
             reports_dir=ROOT / "examples" / "reports",
+            transactions_path=ROOT / "examples" / "transactions.csv",
             db_path=tmp_path / "signals.db",
         )
     )

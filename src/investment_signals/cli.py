@@ -38,9 +38,13 @@ def brief(
     reports: Annotated[
         Path | None, typer.Option(help="Folder of report files to retrieve.")
     ] = None,
+    transactions: Annotated[
+        Path | None,
+        typer.Option(help="Transactions CSV for the tax section. Omit to skip realized tax."),
+    ] = None,
     out: Annotated[Path | None, typer.Option(help="Also write the brief to this path.")] = None,
     db: Annotated[
-        Path, typer.Option(help="SQLite file for the run log and the vector store.")
+        Path, typer.Option(help="SQLite file for the run log. LanceDB uses a sibling directory.")
     ] = Path("data/private/signals.db"),
 ) -> None:
     """Write a weekly portfolio brief."""
@@ -53,6 +57,7 @@ def brief(
         market_dir=market_dir,
         news_dir=news,
         reports_dir=reports,
+        transactions_path=transactions,
         db_path=db,
     )
     try:

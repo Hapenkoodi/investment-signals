@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from investment_signals.core.guardrails import accept_or_replace, injection_phrase
-from investment_signals.core.interfaces import TextCompleter
+from investment_signals.core.interfaces import TextCompleter, VectorStore
 from investment_signals.core.llm import (
     OutputError,
     ScriptLibrary,
@@ -23,7 +23,7 @@ from investment_signals.core.llm import (
     interpret,
     resolve_provider,
 )
-from investment_signals.core.memory import SqliteVectorStore, chunk_text, read_text_file
+from investment_signals.core.memory import LanceVectorStore, chunk_text, read_text_file
 from investment_signals.core.observability import CostLog, Tracer, build_exporter
 from investment_signals.core.orchestrator import Orchestrator, Stage
 from investment_signals.core.storage import RunRecord, RunStore
@@ -35,6 +35,7 @@ from investment_signals.plugins.investing.agents import (
     FALLBACK_SECTION,
     NEWS_SYSTEM,
     RISK_SYSTEM,
+    TAX_SYSTEM,
     script_library,
 )
 from investment_signals.plugins.investing.brief import render_brief
@@ -51,6 +52,11 @@ from investment_signals.plugins.investing.models import (
 )
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, situation_notes
+from investment_signals.plugins.investing.tax_view import (
+    TaxView,
+    build_tax_view,
+    tax_situation_notes,
+)
 
 logger = logging.getLogger(__name__)
 _DOCUMENT_SUFFIXES = {".md", ".txt", ".markdown", ".pdf"}
@@ -70,6 +76,7 @@ class BriefConfig:
     market_dir: Path = Path("examples/market")
     news_dir: Path | None = None
     reports_dir: Path | None = None
+    transactions_path: Path | None = None
     db_path: Path = Path("data/private/signals.db")
 
 
@@ -95,11 +102,13 @@ class _State:
     risk: RiskReport | None = None
     fundamentals: list[Fundamentals] = field(default_factory=list)
     policy: PolicyRate | None = None
+    tax: TaxView | None = None
     excerpts: list[tuple[str, str]] = field(default_factory=list)
     rejected: list[str] = field(default_factory=list)
     data_notes: SectionCommentary | None = None
     risk_notes: SectionCommentary | None = None
     news_notes: SectionCommentary | None = None
+    tax_notes: SectionCommentary | None = None
     coordinator: CoordinatorDraft | None = None
     guardrail_notes: list[str] = field(default_factory=list)
     markdown: str = ""
@@ -116,7 +125,7 @@ async def run_brief(config: BriefConfig, scripts: ScriptLibrary | None = None) -
     completer = build_completer(provider, library if provider == "fake" else None)
     tracer = Tracer()
     cost = CostLog()
-    vectors = SqliteVectorStore(config.db_path)
+    vectors = LanceVectorStore(config.db_path.with_name(config.db_path.stem + ".lance"))
     runs = RunStore(config.db_path)
     registry = _registry(market, vectors)
     state = _State(config=config, provider=provider)
@@ -161,7 +170,7 @@ def _stages(
     completer: TextCompleter,
     cost: CostLog,
     registry: ToolRegistry,
-    vectors: SqliteVectorStore,
+    vectors: VectorStore,
     runs: RunStore,
     tracer: Tracer,
 ) -> list[Stage]:
@@ -194,6 +203,19 @@ def _stages(
         state.fundamentals = fundamentals
         state.policy = policy
 
+    async def tax_stage() -> None:
+        from fi_tax import calculate_taxes, load_transactions
+        from fi_tax.errors import TaxInputError
+
+        risk = _require_risk(state)
+        report = None
+        if state.config.transactions_path is not None:
+            try:
+                report = calculate_taxes(load_transactions(state.config.transactions_path))
+            except TaxInputError as exc:
+                raise BriefError(str(exc)) from exc
+        state.tax = build_tax_view(as_of=risk.as_of, holdings=risk.holdings, report=report)
+
     async def retrieve() -> None:
         portfolio = _require_portfolio(state)
         documents = _load_documents(state.config.news_dir) + _load_documents(
@@ -217,7 +239,7 @@ def _stages(
         state.excerpts = [(hit.source, _excerpt(hit.text)) for hit in hits]
 
     async def commentaries() -> None:
-        await asyncio.gather(_data_agent(), _news_agent(), _risk_agent())
+        await asyncio.gather(_data_agent(), _news_agent(), _risk_agent(), _tax_agent())
 
     async def _data_agent() -> None:
         with tracer.span("agent.data_analyst"):
@@ -250,6 +272,16 @@ def _stages(
                 user=_risk_prompt(state),
             )
 
+    async def _tax_agent() -> None:
+        with tracer.span("agent.tax_commentator"):
+            state.tax_notes = await _comment(
+                completer,
+                cost,
+                agent_id="tax_commentator",
+                system=TAX_SYSTEM,
+                user=_tax_prompt(state),
+            )
+
     async def coordinate() -> None:
         with tracer.span("agent.coordinator"):
             state.coordinator = await _coordinate(completer, cost, state)
@@ -263,6 +295,8 @@ def _stages(
             or state.data_notes is None
             or state.risk_notes is None
             or state.news_notes is None
+            or state.tax_notes is None
+            or state.tax is None
             or state.coordinator is None
             or state.portfolio is None
         ):
@@ -277,6 +311,8 @@ def _stages(
             data_notes=state.data_notes,
             risk_notes=state.risk_notes,
             news_notes=state.news_notes,
+            tax_notes=state.tax_notes,
+            tax=state.tax,
             coordinator=state.coordinator,
             excerpts=state.excerpts,
             rejected_documents=state.rejected,
@@ -310,6 +346,7 @@ def _stages(
     return [
         Stage("load_portfolio", load),
         Stage("market_data", market_data),
+        Stage("tax", tax_stage),
         Stage("retrieve", retrieve),
         Stage("commentaries", commentaries),
         Stage("coordinator", coordinate),
@@ -318,7 +355,7 @@ def _stages(
     ]
 
 
-def _registry(market: MarketData, vectors: SqliteVectorStore) -> ToolRegistry:
+def _registry(market: MarketData, vectors: VectorStore) -> ToolRegistry:
     registry = ToolRegistry()
     registry.register(
         Tool(
@@ -439,6 +476,15 @@ def _risk_prompt(state: _State) -> str:
     return "\n".join(lines)
 
 
+def _tax_prompt(state: _State) -> str:
+    if state.tax is None:
+        raise BriefError("tax was not computed")
+    lines = ["Situation:"]
+    lines.extend(tax_situation_notes(state.tax))
+    lines.append("Write a headline and two short paragraphs.")
+    return "\n".join(lines)
+
+
 def _news_prompt(state: _State) -> str:
     if not state.excerpts:
         return "DOCUMENT_STATE: empty\nNo source documents were indexed."
@@ -455,6 +501,7 @@ def _coordinator_prompt(state: _State) -> str:
         state.data_notes.headline if state.data_notes else "",
         state.risk_notes.headline if state.risk_notes else "",
         state.news_notes.headline if state.news_notes else "",
+        state.tax_notes.headline if state.tax_notes else "",
     ]
     alerts = ", ".join(f"{alert.severity} {alert.code}" for alert in risk.alerts) or "none"
     lines = ["Agent headlines:"]

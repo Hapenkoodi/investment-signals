@@ -16,6 +16,7 @@ from decimal import Decimal
 
 from fi_tax.errors import TaxInputError
 from fi_tax.models import (
+    ClosureResult,
     CostMethod,
     DividendResult,
     LossCarry,
@@ -101,6 +102,23 @@ def equity_savings_split(
     return taxable, capital
 
 
+def small_sales_headroom(proceeds_eur: Decimal, rates: CapitalIncomeRates = RATES_2026) -> Decimal:
+    """Euros of selling price still inside the 1,000 euro exemption.
+
+    A year whose selling prices land exactly on 1,000 euros is still exempt,
+    so the headroom is ``max(0, 1,000 - proceeds)``. The statute covers every
+    asset disposed of in the year. This figure only knows the ledger it is
+    given.
+
+    https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48262/arvopaperien-luovutusten-verotus4/
+    section 3.2.
+    """
+
+    if proceeds_eur >= rates.small_disposal_limit_eur:
+        return Decimal("0.00")
+    return money(rates.small_disposal_limit_eur - proceeds_eur)
+
+
 def calculate_taxes(
     transactions: list[Transaction],
     rates: CapitalIncomeRates = RATES_2026,
@@ -112,6 +130,7 @@ def calculate_taxes(
     sales: list[SaleResult] = []
     dividends: list[DividendResult] = []
     withdrawals: list[WithdrawalResult] = []
+    closures: list[ClosureResult] = []
 
     for _, row in ordered:
         if row.action == "buy":
@@ -122,11 +141,19 @@ def calculate_taxes(
             dividends.append(_dividend(row, rates))
         elif row.action == "osa_withdrawal":
             withdrawals.append(_withdrawal(row))
+        elif row.action == "osa_closure":
+            closures.append(_close_account(row))
         else:
             raise TaxInputError(f"unsupported action {row.action}")
 
-    years = _tax_years(sales, dividends, withdrawals, rates)
-    return TaxReport(sales=sales, dividends=dividends, withdrawals=withdrawals, years=years)
+    years = _tax_years(sales, dividends, withdrawals, closures, rates)
+    return TaxReport(
+        sales=sales,
+        dividends=dividends,
+        withdrawals=withdrawals,
+        closures=closures,
+        years=years,
+    )
 
 
 def _key(row: Transaction) -> tuple[str, str]:
@@ -299,6 +326,53 @@ def _dividend(row: Transaction, rates: CapitalIncomeRates) -> DividendResult:
     )
 
 
+def _close_account(row: Transaction) -> ClosureResult:
+    """Recognise a loss only when the equity savings account is closed.
+
+    An ordinary withdrawal does not deduct a negative running profit. On
+    closure the deductible loss is the net deposits that the final withdrawal
+    does not return as capital. The 1,000 euro disposal rules do not apply:
+    an equity-savings result is not a disposal gain.
+
+    The final withdrawal must equal the cash value. A closure while securities
+    remain is rejected. That case is not guessed.
+
+    Sources: TVL 50 § 4 moment; Osakesäästötilin verotus, sections 6 and 6.4
+    and the closure chapter.
+    https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/81118/osakesaastotilin-verotus4/
+    https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osakes%C3%A4%C3%A4st%C3%B6tili/
+    """
+
+    if row.gross_amount is None or row.account_value_eur is None or row.net_deposits_eur is None:
+        raise TaxInputError("equity savings closure is incomplete")
+    fair = money(row.account_value_eur)
+    withdrawal = money(row.gross_amount)
+    deposits = money(row.net_deposits_eur)
+    if fair < 0 or deposits < 0:
+        raise TaxInputError("equity savings closure amounts cannot be negative")
+    if withdrawal != fair:
+        raise TaxInputError(
+            "an equity-savings closure must withdraw the entire cash value "
+            f"({fair} EUR). Sell the securities first. "
+            "A closure with securities still on the account is not modeled."
+        )
+    if withdrawal > 0:
+        taxable, capital = equity_savings_split(withdrawal, fair, deposits)
+    else:
+        taxable, capital = Decimal("0.00"), Decimal("0.00")
+    shortfall = deposits - capital
+    loss = money(shortfall) if shortfall > 0 else Decimal("0.00")
+    return ClosureResult(
+        account=row.account,
+        closed_on=row.trade_date,
+        withdrawal_eur=withdrawal,
+        fair_value_eur=fair,
+        taxable_eur=taxable,
+        capital_eur=capital,
+        deductible_loss_eur=loss,
+    )
+
+
 def _withdrawal(row: Transaction) -> WithdrawalResult:
     if row.gross_amount is None or row.account_value_eur is None or row.net_deposits_eur is None:
         raise TaxInputError("equity savings withdrawal is incomplete")
@@ -321,12 +395,14 @@ def _tax_years(
     sales: list[SaleResult],
     dividends: list[DividendResult],
     withdrawals: list[WithdrawalResult],
+    closures: list[ClosureResult],
     rates: CapitalIncomeRates,
 ) -> list[YearResult]:
     event_years = {
         *(sale.sold_on.year for sale in sales),
         *(dividend.paid_on.year for dividend in dividends),
         *(withdrawal.withdrawn_on.year for withdrawal in withdrawals),
+        *(closure.closed_on.year for closure in closures),
     }
     if not event_years:
         return []
@@ -345,11 +421,18 @@ def _tax_years(
         ]
         year_dividends = [item for item in dividends if item.paid_on.year == year]
         year_withdrawals = [item for item in withdrawals if item.withdrawn_on.year == year]
-        touched = bool(year_sales or year_dividends or year_withdrawals)
+        year_closures = [item for item in closures if item.closed_on.year == year]
+        touched = bool(year_sales or year_dividends or year_withdrawals or year_closures)
         if not touched and not carries:
             continue
         result, carries = _one_year(
-            year, year_sales, year_dividends, year_withdrawals, carries, rates
+            year,
+            year_sales,
+            year_dividends,
+            year_withdrawals,
+            year_closures,
+            carries,
+            rates,
         )
         if touched or result.loss_used_eur > 0:
             results.append(result)
@@ -361,19 +444,28 @@ def _one_year(
     sales: list[SaleResult],
     dividends: list[DividendResult],
     withdrawals: list[WithdrawalResult],
+    closures: list[ClosureResult],
     carries: list[LossCarry],
     rates: CapitalIncomeRates,
 ) -> tuple[YearResult, list[LossCarry]]:
     """Apply the small-disposal rules, then the oldest losses first.
 
     When the year's selling prices are at most 1,000 euros, gains are not
-    taxed. Losses are non-deductible only when both the selling prices and
-    the acquisition costs are at most 1,000 euros. An exempt gain is not
-    netted against a still-deductible loss.
+    taxed. Share-sale losses are non-deductible only when both the selling
+    prices and the acquisition costs are at most 1,000 euros. An exempt gain
+    is not netted against a still-deductible loss. That is the paired rule in
+    section 3.2 of the disposal guidance: a 200 euro gain on 900 euros of
+    sales stays exempt, and a loss stays deductible when acquisition costs
+    exceed 1,000 euros.
+
+    An equity-savings closure loss is added after that test. It is not a
+    disposal, so the 1,000 euro rule does not block it.
 
     A deductible loss is used in the loss year and the following five years.
     Losses from 2016 onward may offset other capital income. Older losses
     offset gains only.
+
+    https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48262/arvopaperien-luovutusten-verotus4/
     """
 
     proceeds = sum((sale.proceeds_eur for sale in sales), Decimal("0"))
@@ -393,10 +485,14 @@ def _one_year(
     exemption = has_disposals and proceeds <= limit
     losses_blocked = has_disposals and proceeds <= limit and acquisition <= limit
     taxable_gains = Decimal("0.00") if exemption else gains
-    same_year_loss = Decimal("0.00") if losses_blocked else losses
+    # Share-sale losses can be blocked. Closure losses cannot.
+    share_loss = Decimal("0.00") if losses_blocked else losses
+    closure_loss = sum((item.deductible_loss_eur for item in closures), Decimal("0"))
+    same_year_loss = share_loss + closure_loss
 
     dividend_income = sum((item.taxable_eur for item in dividends), Decimal("0"))
     withdrawal_income = sum((item.taxable_eur for item in withdrawals), Decimal("0"))
+    withdrawal_income += sum((item.taxable_eur for item in closures), Decimal("0"))
     other_income = dividend_income + withdrawal_income
 
     loss_used = Decimal("0.00")
@@ -440,6 +536,7 @@ def _one_year(
         tax_before_credit_eur=tax,
         foreign_tax_credit_eur=credit,
         tax_after_credit_eur=money(tax - credit),
+        closure_loss_eur=closure_loss,
         remaining_losses=list(updated),
     )
     return result, updated

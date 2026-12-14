@@ -74,6 +74,22 @@ def test_vector_store_retrieves_the_closest_note(tmp_path: Path) -> None:
     assert hits[0].source == "nokia.md"
 
 
+def test_lancedb_ranks_the_nokia_note_first(tmp_path: Path) -> None:
+    from investment_signals.core.memory import HashingEmbedder, LanceVectorStore
+
+    store = LanceVectorStore(tmp_path / "notes.lance", HashingEmbedder())
+    store.add(chunk_text("nokia.md", "Nokia radio networks carrier equipment"))
+    store.add(chunk_text("fortum.md", "Fortum nuclear power prices in the north"))
+    first = store.query("nokia radio networks", k=1)
+    store.add(chunk_text("extra.md", "Another nokia radio networks paragraph"))
+    store.clear()
+    store.add(chunk_text("nokia.md", "Nokia radio networks carrier equipment"))
+    second = store.query("nokia radio networks", k=1)
+    store.close()
+    assert first[0].source == "nokia.md"
+    assert second[0].source == "nokia.md"
+
+
 def test_chunking_packs_paragraphs() -> None:
     text = "alpha\n\nbeta\n\ngamma"
     chunks = chunk_text("note.md", text, size=12)

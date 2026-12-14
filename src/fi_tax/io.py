@@ -108,17 +108,35 @@ def render_tax_report(report: TaxReport) -> str:
             + " |"
         )
     lines.append("")
-    if any(len(sale.slices) > 1 for sale in report.sales):
-        lines.append("### Lots")
-        lines.append("")
-        lines.append("| Sold | Ticker | Acquired | Quantity | Method | Gain EUR |")
-        lines.append("| --- | --- | --- | ---: | --- | ---: |")
+    if report.sales:
+        lines.extend(
+            [
+                "### Cost method by lot",
+                "",
+                "The chosen method is the larger deduction, which gives the lower taxable gain.",
+                "Deemed acquisition cost replaces both the purchase cost and the selling expenses.",
+                "",
+                "| Sold | Ticker | Acquired | Proceeds | Actual | Deemed | Chosen | Gain |",
+                "| --- | --- | --- | ---: | ---: | ---: | --- | ---: |",
+            ]
+        )
         for sale in report.sales:
             for slice_ in sale.slices:
                 lines.append(
-                    f"| {slice_.sold_on.isoformat()} | {slice_.ticker} | "
-                    f"{slice_.acquired_on.isoformat()} | {_qty(slice_.quantity)} | "
-                    f"{slice_.method} | {_eur(slice_.gain_eur)} |"
+                    "| "
+                    + " | ".join(
+                        [
+                            slice_.sold_on.isoformat(),
+                            slice_.ticker,
+                            slice_.acquired_on.isoformat(),
+                            _eur(slice_.proceeds_eur),
+                            _eur(slice_.actual_deduction_eur),
+                            _eur(slice_.deemed_deduction_eur),
+                            slice_.method,
+                            _eur(slice_.gain_eur),
+                        ]
+                    )
+                    + " |"
                 )
         lines.append("")
 
@@ -156,6 +174,28 @@ def render_tax_report(report: TaxReport) -> str:
             )
         lines.append("")
 
+    if report.closures:
+        lines.extend(
+            [
+                "## Equity savings closures",
+                "",
+                "| Date | Account | Withdrawn EUR | Taxable EUR | Deductible loss EUR |",
+                "| --- | --- | ---: | ---: | ---: |",
+            ]
+        )
+        for closure in report.closures:
+            lines.append(
+                f"| {closure.closed_on.isoformat()} | {closure.account} | "
+                f"{_eur(closure.withdrawal_eur)} | {_eur(closure.taxable_eur)} | "
+                f"{_eur(closure.deductible_loss_eur)} |"
+            )
+        lines.append("")
+        lines.append(
+            "The deductible loss is net deposits that the final withdrawal does not "
+            "return as capital. It is outside the 1,000 euro disposal rule."
+        )
+        lines.append("")
+
     lines.extend(
         [
             "## Tax by year",
@@ -175,9 +215,17 @@ def render_tax_report(report: TaxReport) -> str:
             lines.append("")
             lines.extend(f"- {year.year}: {note}" for note in notes)
             lines.append("")
-    lines.append("")
-    lines.append(NOT_TAX_ADVICE)
-    lines.append("")
+    lines.extend(
+        [
+            "",
+            "Foreign tax credit, when shown, is capped at the Finnish tax on that "
+            "taxable dividend. Treaty withholding ceilings and the overall credit "
+            "limit are not applied.",
+            "",
+            NOT_TAX_ADVICE,
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -219,10 +267,25 @@ def _sale_method(sale: SaleResult) -> str:
 
 def _year_notes(year: YearResult) -> list[str]:
     notes: list[str] = []
-    if year.small_disposal_exemption:
-        notes.append("selling prices are within the 1,000 euro exemption, so gains are not taxed")
-    if year.losses_nondeductible:
-        notes.append("losses are non-deductible under the paired 1,000 euro rule")
+    if year.small_disposal_exemption and year.losses_nondeductible:
+        notes.append(
+            "selling prices and acquisition costs are both at most 1,000 euros, "
+            "so gains are not taxed and share-sale losses are not deductible"
+        )
+    elif year.small_disposal_exemption and year.calculated_losses_eur > 0:
+        notes.append(
+            "selling prices are at most 1,000 euros, so gains are not taxed. "
+            "The loss stays deductible because acquisition costs exceed 1,000 euros, "
+            "and it is not netted against the exempt gain"
+        )
+    elif year.small_disposal_exemption:
+        notes.append("selling prices are at most 1,000 euros, so gains are not taxed")
+    if year.closure_loss_eur > 0:
+        notes.append(
+            "equity-savings closure loss "
+            f"{_eur(year.closure_loss_eur)} EUR is deductible and is outside "
+            "the 1,000 euro disposal rule"
+        )
     if year.remaining_losses:
         rendered = ", ".join(
             f"{carry.origin_year} {_eur(carry.amount_eur)} EUR" for carry in year.remaining_losses

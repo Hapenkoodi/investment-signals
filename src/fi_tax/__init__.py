@@ -4,14 +4,15 @@ The model is not involved. Every figure in this package comes from the rules
 implemented in code. This is not tax advice. Confirm the result with
 vero.fi or a tax advisor before filing.
 
-v0.1 implements capital gains with FIFO and the deemed acquisition cost
-(hankintameno-olettama), the small-disposal exemption, loss carryforward,
-the 85 percent taxable share of listed dividends, a capped foreign
-withholding credit, and the taxable share of an equity savings account
-(osakesäästötili) withdrawal.
+The library calculates capital gains with FIFO and the deemed acquisition
+cost (hankintameno-olettama), the small-disposal exemption and the paired
+loss rule, loss carryforward, the 85 percent taxable share of listed
+dividends, a capped foreign withholding credit, the taxable share of an
+equity savings account (osakesäästötili) withdrawal, and the deductible loss
+when that account is closed.
 """
 
-from fi_tax.engine import calculate_taxes
+from fi_tax.engine import calculate_taxes, small_sales_headroom
 from fi_tax.io import load_transactions, render_tax_report
 from fi_tax.rates import NOT_TAX_ADVICE, RATES_2026, CapitalIncomeRates
 
@@ -22,4 +23,5 @@ __all__ = [
     "calculate_taxes",
     "load_transactions",
     "render_tax_report",
+    "small_sales_headroom",
 ]

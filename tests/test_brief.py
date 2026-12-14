@@ -12,6 +12,7 @@ from investment_signals.plugins.investing.agents import (
     DATA_DRAFT,
     NEWS_DRAFT,
     RISK_DRAFT,
+    TAX_DRAFT,
 )
 from investment_signals.plugins.investing.brief import DISCLAIMER, parse_facts
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
@@ -39,8 +40,10 @@ async def test_example_brief_uses_tools_and_rejects_the_injection(tmp_path: Path
     assert DATA_DRAFT.headline in result.markdown
     assert NEWS_DRAFT.headline in result.markdown
     assert RISK_DRAFT.headline in result.markdown
+    assert TAX_DRAFT.headline in result.markdown
     assert COORDINATOR_DRAFT.headline in result.markdown
-    for draft in (DATA_DRAFT, NEWS_DRAFT, RISK_DRAFT, COORDINATOR_DRAFT):
+    assert "## Tax" in result.markdown
+    for draft in (DATA_DRAFT, NEWS_DRAFT, RISK_DRAFT, TAX_DRAFT, COORDINATOR_DRAFT):
         assert contains_digit(draft.prose()) is False
     assert result.cost.cost_usd == 0
     assert result.provider == "fake"
@@ -58,7 +61,13 @@ async def test_example_brief_uses_tools_and_rejects_the_injection(tmp_path: Path
     store = RunStore(tmp_path / "signals.db")
     agents = store.usage_agents(result.run_id)
     assert agents[-1] == "coordinator"
-    assert set(agents) == {"data_analyst", "news_reader", "risk_analyst", "coordinator"}
+    assert set(agents) == {
+        "data_analyst",
+        "news_reader",
+        "risk_analyst",
+        "tax_commentator",
+        "coordinator",
+    }
     assert store.get(result.run_id).brief_markdown == result.markdown
     store.close()
 

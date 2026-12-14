@@ -27,6 +27,12 @@ You do not recompute them and you do not use digits.
 Write in clear English. Describe what a reader should look at, not what to trade.
 """
 
+TAX_SYSTEM = """You are the tax commentator for a personal portfolio brief.
+Realized results, the tax estimate, and loss-harvest notes were computed in code.
+You do not recompute them and you do not use digits.
+Write in clear English. Do not give tax advice and do not recommend a sale.
+"""
+
 COORDINATOR_SYSTEM = """You are the coordinator for a weekly portfolio brief.
 Other agents already wrote qualitative notes. Alerts were produced by rules.
 You do not calculate figures and you do not use digits.
@@ -59,6 +65,14 @@ NEWS_EMPTY_DRAFT = SectionCommentary(
     ],
 )
 
+TAX_DRAFT = SectionCommentary(
+    headline="The tax section is the measurement",
+    paragraphs=[
+        "Realized results, the tax estimate, and loss-harvest notes were computed in code.",
+        "This note does not restate them. It is not tax advice and not a sale recommendation.",
+    ],
+)
+
 RISK_DRAFT = SectionCommentary(
     headline="The risk table is the measurement",
     paragraphs=[
@@ -75,8 +89,8 @@ COORDINATOR_DRAFT = CoordinatorDraft(
         "Alerts below are rule results. They are prompts to look, not instructions to trade.",
     ],
     actions=[
-        "Read the holdings table before considering any change.",
-        "If an alert is present, compare its wording with the risk table.",
+        "Read the holdings table and the tax section before considering any change.",
+        "If an alert or a loss-harvest note is present, compare its wording with the tables.",
     ],
 )
 
@@ -103,5 +117,6 @@ def script_library() -> ScriptLibrary:
     library.add("news_reader", NEWS_DRAFT)
     library.add("news_reader:empty", NEWS_EMPTY_DRAFT)
     library.add("risk_analyst", RISK_DRAFT)
+    library.add("tax_commentator", TAX_DRAFT)
     library.add("coordinator", COORDINATOR_DRAFT)
     return library
