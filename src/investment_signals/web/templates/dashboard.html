@@ -12,6 +12,22 @@
     <article class="stat"><span>Pienluovutuksen vara</span><strong>{{ figures.headroom }}</strong></article>
   </section>
 
+  <section class="charts">
+    <article class="panel">
+      <h2>Salkun arvo</h2>
+      {% if charts.error %}<p class="note">{{ charts.error }}</p>{% else %}{{ charts.value }}{% endif %}
+    </article>
+    <article class="panel">
+      <h2>Painot</h2>
+      {{ charts.weights }}
+    </article>
+    <article class="panel">
+      <h2>Toimialat</h2>
+      <p class="note">Osuus sijoitetusta pääomasta, ilman käteistä.</p>
+      {{ charts.sectors }}
+    </article>
+  </section>
+
   <section class="split">
     <div class="panel">
       <h2>Positiot</h2>
@@ -63,6 +79,16 @@
       <div class="brief">{{ latest_html }}</div>
     {% else %}
       <p class="note">Katsausta ei ole vielä ajettu. <a href="/runs/new">Aloita ajo</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Aikajana</h2>
+    {% if timeline %}
+      <p class="note">Vaiheet, rinnakkaiset agentit, työkalukutsut ja torjunnat tulevat SQLite-jäljestä.</p>
+      {% include "timeline.html" %}
+    {% else %}
+      <p class="note">Aikajana näkyy, kun katsaus on ajettu.</p>
     {% endif %}
   </section>
 

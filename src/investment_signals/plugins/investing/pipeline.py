@@ -256,7 +256,8 @@ def _stages(
             phrase = injection_phrase(text)
             if phrase is not None:
                 state.rejected.append(name)
-                logger.warning("dropped %s because it contained %r", name, phrase)
+                with tracer.span("guardrail.injection", document=name, phrase=phrase):
+                    logger.warning("dropped %s because it contained %r", name, phrase)
                 continue
             kept.append((name, text))
         state.rejected.sort()
@@ -276,6 +277,7 @@ def _stages(
             state.data_notes = await _comment(
                 completer,
                 cost,
+                tracer,
                 agent_id="data_analyst",
                 system=DATA_SYSTEM,
                 user=_data_prompt(state),
@@ -287,6 +289,7 @@ def _stages(
             state.news_notes = await _comment(
                 completer,
                 cost,
+                tracer,
                 agent_id=agent_id,
                 system=NEWS_SYSTEM,
                 user=_news_prompt(state),
@@ -297,6 +300,7 @@ def _stages(
             state.risk_notes = await _comment(
                 completer,
                 cost,
+                tracer,
                 agent_id="risk_analyst",
                 system=RISK_SYSTEM,
                 user=_risk_prompt(state),
@@ -307,6 +311,7 @@ def _stages(
             state.tax_notes = await _comment(
                 completer,
                 cost,
+                tracer,
                 agent_id="tax_commentator",
                 system=TAX_SYSTEM,
                 user=_tax_prompt(state),
@@ -314,7 +319,7 @@ def _stages(
 
     async def coordinate() -> None:
         with tracer.span("agent.coordinator"):
-            state.coordinator = await _coordinate(completer, cost, state)
+            state.coordinator = await _coordinate(completer, cost, tracer, state)
 
     async def assemble() -> None:
         risk = state.risk
@@ -438,6 +443,7 @@ def _call(tracer: Tracer, registry: ToolRegistry, name: str, **kwargs: object) -
 async def _comment(
     completer: TextCompleter,
     cost: CostLog,
+    tracer: Tracer,
     *,
     agent_id: str,
     system: str,
@@ -459,13 +465,15 @@ async def _comment(
 
     draft, status = await accept_or_replace(produce, FALLBACK_SECTION)
     if status == "replaced":
-        logger.warning("replaced %s commentary because it contained a digit", agent_id)
+        with tracer.span("guardrail.digit", agent=agent_id, status=status):
+            logger.warning("replaced %s commentary because it contained a digit", agent_id)
     return draft
 
 
 async def _coordinate(
     completer: TextCompleter,
     cost: CostLog,
+    tracer: Tracer,
     state: _State,
 ) -> CoordinatorDraft:
     async def produce(instruction: str) -> CoordinatorDraft:
@@ -485,6 +493,8 @@ async def _coordinate(
     draft, status = await accept_or_replace(produce, FALLBACK_COORDINATOR)
     if status != "accepted":
         state.guardrail_notes.append(f"coordinator draft status: {status}.")
+        with tracer.span("guardrail.digit", agent="coordinator", status=status):
+            logger.warning("replaced coordinator draft because it contained a digit")
     return draft
 
 

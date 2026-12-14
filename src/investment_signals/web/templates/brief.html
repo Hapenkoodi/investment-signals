@@ -5,13 +5,7 @@
   <article class="panel brief">{{ brief_html }}</article>
   <section class="panel">
     <h2>Vaiheet</h2>
-    <table>
-      <thead><tr><th>Vaihe</th><th class="num">Kesto ms</th></tr></thead>
-      <tbody>
-        {% for span in spans %}
-        <tr><td>{{ span.name }}</td><td class="num">{{ span.ms }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <p class="note">Kustannus {{ cost }} USD. Rinnakkain-merkki tarkoittaa kommenttiagentteja, jotka ajoivat samaan aikaan.</p>
+    {% include "timeline.html" %}
   </section>
 {% endblock %}
