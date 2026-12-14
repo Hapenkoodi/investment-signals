@@ -27,6 +27,7 @@ from investment_signals.core.llm import (
 from investment_signals.core.memory import LanceVectorStore, chunk_text, read_text_file
 from investment_signals.core.observability import CostLog, Tracer, build_exporter
 from investment_signals.core.orchestrator import Orchestrator, Stage
+from investment_signals.core.poe_usage import PoeCapError, enforce_monthly_point_cap
 from investment_signals.core.storage import RunRecord, RunStore
 from investment_signals.core.tools import Tool, ToolError, ToolRegistry
 from investment_signals.plugins.investing.agents import (
@@ -127,6 +128,11 @@ async def run_brief(
     """Run the investing pipeline and persist the run."""
 
     provider = resolve_provider(config.provider)
+    if provider == "poe":
+        try:
+            enforce_monthly_point_cap()
+        except PoeCapError as exc:
+            raise BriefError(str(exc)) from exc
     market = build_market(config.market, config.market_dir)
     library = scripts if scripts is not None else script_library()
     completer = build_completer(provider, library if provider == "fake" else None)

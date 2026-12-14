@@ -28,14 +28,29 @@ jobs:
       - name: Type-check
         run: uv run mypy
 
+      - name: Install gitleaks
+        run: |
+          curl -sSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
+
+      - name: Secret scan
+        run: gitleaks detect --source . --redact --no-banner
+
       - name: Install Chromium for the UI test
         run: uv run playwright install --with-deps chromium
 
       - name: Tests
-        run: uv run pytest tests
+        run: uv run pytest tests --cov=investment_signals --cov=fi_tax --cov-report=xml:coverage-tests.xml
 
       - name: Evals
-        run: uv run pytest evals
+        run: uv run pytest evals --cov=investment_signals --cov=fi_tax --cov-append --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
 
       - name: Eval report
         run: uv run python -m evals.report --out /tmp/eval-report.md

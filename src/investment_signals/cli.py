@@ -2,6 +2,8 @@
 
 import asyncio
 import os
+import threading
+import webbrowser
 from pathlib import Path
 from typing import Annotated
 
@@ -16,12 +18,21 @@ from investment_signals.plugins.investing.pipeline import BriefConfig, BriefErro
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.registry import list_plugins
 
-app = typer.Typer(add_completion=False, no_args_is_help=True)
+app = typer.Typer(add_completion=False, no_args_is_help=False)
 
 
-@app.callback()
-def main() -> None:
-    """Research briefs for a personal portfolio. Figures come from code, not the model."""
+@app.callback(invoke_without_command=True)
+def main(
+    ctx: typer.Context,
+    no_browser: Annotated[
+        bool, typer.Option("--no-browser", help="Do not open a browser when no command is given.")
+    ] = False,
+    port: Annotated[int, typer.Option(help="Port on 127.0.0.1 when no command is given.")] = 8000,
+) -> None:
+    """Research briefs for a personal portfolio. With no command, open the local dashboard."""
+
+    if ctx.invoked_subcommand is None:
+        serve_local(port=port, open_browser=not no_browser)
 
 
 @app.command()
@@ -114,9 +125,46 @@ def plugins() -> None:
         typer.echo(f"{plugin.name:12} {status:8} {plugin.description}")
 
 
+@app.command("import-csv")
+def import_csv(
+    source: Annotated[str, typer.Option(help="nordnet or op.")],
+    file: Annotated[
+        Path, typer.Option(help="Broker CSV. See the importer for the assumed columns.")
+    ],
+    portfolio: Annotated[Path, typer.Option(help="YAML portfolio to update.")] = Path(
+        "data/private/portfolio.yaml"
+    ),
+    transactions: Annotated[Path, typer.Option(help="Transactions CSV to append to.")] = Path(
+        "data/private/transactions.csv"
+    ),
+) -> None:
+    """Import a Nordnet or OP CSV into the local portfolio and transactions."""
+
+    from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_file
+
+    try:
+        result = import_broker_file(source, file, portfolio, transactions)
+    except (BrokerImportError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    skipped = f" skipped={len(result.skipped)}" if result.skipped else ""
+    typer.echo(f"imported={result.imported}{skipped} holdings={','.join(result.holdings)}")
+
+
 @app.command()
-def web(port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000) -> None:
+def web(
+    port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000,
+    no_browser: Annotated[
+        bool, typer.Option("--no-browser", help="Do not open a browser.")
+    ] = False,
+) -> None:
     """Open the local dashboard. It does not listen on the network."""
+
+    serve_local(port=port, open_browser=not no_browser)
+
+
+def serve_local(*, port: int, open_browser: bool) -> None:
+    """Bind the dashboard to localhost and seed the demo portfolio when needed."""
 
     import uvicorn
 
@@ -124,12 +172,19 @@ def web(port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000) ->
     from investment_signals.web.paths import default_paths, ensure_demo_files
 
     _load_env_file()
-    paths = default_paths()
+    try:
+        paths = default_paths()
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
     if not paths.example_portfolio.exists() or not paths.market_dir.exists():
-        typer.echo("Run this from the repository root so examples/ is available.", err=True)
+        typer.echo("The demo market files are missing.", err=True)
         raise typer.Exit(code=1)
     ensure_demo_files(paths)
-    typer.echo(f"http://127.0.0.1:{port}")
+    url = f"http://127.0.0.1:{port}"
+    typer.echo(url)
+    if open_browser:
+        threading.Timer(0.4, lambda: webbrowser.open(url)).start()
     uvicorn.run(create_app(paths), host="127.0.0.1", port=port, log_level="info")
 
 
