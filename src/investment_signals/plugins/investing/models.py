@@ -41,7 +41,11 @@ class CoordinatorDraft(BaseModel):
 
 
 class Holding:
-    """One open position. ``cost_basis_eur`` is the position's euro cost."""
+    """One open position. ``cost_basis_eur`` is the position's euro cost.
+
+    ``instrument`` is ``stock`` when the file omits it. ``price_eur`` is a
+    manual euro unit price for a fund that has no exchange ticker.
+    """
 
     def __init__(
         self,
@@ -52,6 +56,10 @@ class Holding:
         currency: str,
         cost_basis_eur: float,
         account: str,
+        instrument: str = "stock",
+        isin: str = "",
+        price_eur: float | None = None,
+        price_date: date | None = None,
     ) -> None:
         self.ticker = ticker
         self.name = name
@@ -59,6 +67,10 @@ class Holding:
         self.currency = currency
         self.cost_basis_eur = cost_basis_eur
         self.account = account
+        self.instrument = instrument
+        self.isin = isin
+        self.price_eur = price_eur
+        self.price_date = price_date
 
 
 class Portfolio:

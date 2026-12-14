@@ -33,6 +33,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from investment_signals.plugins.investing.instruments import parse_instrument
 from investment_signals.plugins.investing.models import Holding, Portfolio
 from investment_signals.plugins.investing.portfolio import (
     PortfolioError,
@@ -82,6 +83,10 @@ _ALIASES = {
     "kulut": "fee",
     "exchange rate": "fx",
     "vaihtokurssi": "fx",
+    "instrument": "instrument",
+    "laji": "instrument",
+    "tyyppi": "instrument",
+    "security type": "instrument",
 }
 _ACTIONS = {
     "buy": "buy",
@@ -251,6 +256,10 @@ def _trade(broker: str, row: dict[str, str], index: int, action: str, ticker: st
             )
         gross = None
     try:
+        instrument = parse_instrument(_cell(row, "instrument"), name=_cell(row, "name"))
+    except ValueError as exc:
+        raise BrokerImportError(f"row {index}: {exc}") from exc
+    try:
         return TradeForm(
             trade_date=traded_on,
             ticker=ticker,
@@ -262,6 +271,7 @@ def _trade(broker: str, row: dict[str, str], index: int, action: str, ticker: st
             currency=currency,  # type: ignore[arg-type]
             fee=abs(fee),
             fx_rate_to_eur=fx,
+            instrument=instrument,  # type: ignore[arg-type]
         )
     except ValueError as exc:
         raise BrokerImportError(f"row {index}: {exc}") from exc
@@ -283,6 +293,7 @@ def _apply(portfolio: Portfolio, trade: TradeForm, name: str) -> Portfolio:
                     currency=trade.currency,
                     cost_basis_eur=added,
                     account=trade.account,
+                    instrument=trade.instrument,
                 )
             )
         else:

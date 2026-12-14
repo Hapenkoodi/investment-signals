@@ -10,12 +10,12 @@ from __future__ import annotations
 import asyncio
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 
-DEFAULT_MODELS = ("Claude-Sonnet-4.5", "Claude-Haiku-4.5", "GPT-5.4")
+DEFAULT_MODELS = ("Claude-Haiku-5.5", "Claude-Sonnet-5.5", "Gemini-3.8-Flash")
 
 
 @dataclass(frozen=True)
@@ -78,9 +78,11 @@ def compare_models(
 
     rows: list[LiveRow] = []
     for model in models:
+        scoped = config
         if config.provider == "poe":
             os.environ["POE_MODEL"] = model
-        rows.append(run_recorded(config, requested_model=model))
+            scoped = replace(config, model=model)
+        rows.append(run_recorded(scoped, requested_model=model))
     return rows
 
 

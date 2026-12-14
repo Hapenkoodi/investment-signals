@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from investment_signals.plugins.investing.manual_prices import mark_portfolio
 from investment_signals.plugins.investing.market import FixtureMarket
 from investment_signals.plugins.investing.portfolio import load_portfolio
 from investment_signals.plugins.investing.risk import compute_risk, euro_value_series
@@ -14,15 +15,16 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_the_chart_series_ends_on_the_risk_total() -> None:
     portfolio = load_portfolio(ROOT / "examples" / "portfolio.yaml")
     market = FixtureMarket(ROOT / "examples" / "market")
-    prices = {item.ticker: market.history(item.ticker) for item in portfolio.holdings}
-    fx = {
-        item.currency: market.fx(item.currency)
-        for item in portfolio.holdings
-        if item.currency != "EUR"
-    }
-    sectors = {item.ticker: market.fundamentals(item.ticker).sector for item in portfolio.holdings}
-    series = euro_value_series(portfolio, prices, fx)
-    risk = compute_risk(portfolio, prices, fx, sectors)
+    priced, prices, fx, sectors, marks, mark_as_of, skipped = mark_portfolio(portfolio, market, {})
+    assert skipped == []
+    covered = type(portfolio)(
+        name=portfolio.name,
+        base_currency=portfolio.base_currency,
+        cash_eur=portfolio.cash_eur,
+        holdings=priced,
+    )
+    series = euro_value_series(covered, prices, fx, euro_marks=marks, mark_as_of=mark_as_of)
+    risk = compute_risk(covered, prices, fx, sectors, euro_marks=marks, mark_as_of=mark_as_of)
     assert series[-1][1] == risk.total_value_eur
     assert series[0][1] > 0
 

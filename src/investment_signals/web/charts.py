@@ -7,8 +7,13 @@ from html import escape
 
 from markupsafe import Markup
 
+from investment_signals.plugins.investing.manual_prices import (
+    load_manual_prices,
+    manual_prices_path,
+    mark_portfolio,
+)
 from investment_signals.plugins.investing.market import FixtureMarket, MarketDataError
-from investment_signals.plugins.investing.models import Holding, Portfolio
+from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.web.format import fi_eur
@@ -38,13 +43,10 @@ def load_charts(paths: WebPaths) -> Charts:
     except PortfolioError as exc:
         return _empty(str(exc))
     market = FixtureMarket(paths.market_dir)
-    priced: list[Holding] = []
-    for holding in portfolio.holdings:
-        try:
-            market.history(holding.ticker)
-        except MarketDataError:
-            continue
-        priced.append(holding)
+    book = load_manual_prices(manual_prices_path(paths.portfolio_path))
+    priced, prices, fx, sectors, marks, mark_as_of, _skipped = mark_portfolio(
+        portfolio, market, book
+    )
     if not priced:
         return _empty("Ei hinnoiteltuja positioita.")
     covered = Portfolio(
@@ -54,11 +56,8 @@ def load_charts(paths: WebPaths) -> Charts:
         holdings=priced,
     )
     try:
-        prices = {item.ticker: market.history(item.ticker) for item in priced}
-        fx = {item.currency: market.fx(item.currency) for item in priced if item.currency != "EUR"}
-        sectors = {item.ticker: market.fundamentals(item.ticker).sector for item in priced}
-        series = euro_value_series(covered, prices, fx)
-        risk = compute_risk(covered, prices, fx, sectors)
+        series = euro_value_series(covered, prices, fx, euro_marks=marks, mark_as_of=mark_as_of)
+        risk = compute_risk(covered, prices, fx, sectors, euro_marks=marks, mark_as_of=mark_as_of)
     except (MarketDataError, RiskError) as exc:
         return _empty(str(exc))
     weight_rows = [(item.ticker, item.weight) for item in risk.holdings]

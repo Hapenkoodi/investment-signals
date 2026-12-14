@@ -1,4 +1,4 @@
-trade_date,account,ticker,action,quantity,unit_price,gross_amount,currency,fee,fx_rate_to_eur,withholding_tax,account_value_eur,net_deposits_eur,notes,listed
+trade_date,account,ticker,action,quantity,unit_price,gross_amount,currency,fee,fx_rate_to_eur,withholding_tax,account_value_eur,net_deposits_eur,notes,listed,instrument
 2010-01-15,arvo-osuustili,NOKIA.HE,buy,100,0.40,,EUR,1.00,1,0,,,long-held lot,
 2024-05-01,arvo-osuustili,AAPL,buy,5,200,,USD,1.00,0.92,0,,,,
 2025-03-01,arvo-osuustili,NOKIA.HE,buy,50,4.50,,EUR,4.00,1,0,,,,
@@ -6,4 +6,8 @@ trade_date,account,ticker,action,quantity,unit_price,gross_amount,currency,fee,f
 2026-04-10,arvo-osuustili,NOKIA.HE,dividend,0,,100,EUR,0,1,0,,,listed Finnish dividend,true
 2026-08-15,arvo-osuustili,AAPL,dividend,0,,20,USD,0,0.90,3,,,foreign withholding on a listed dividend,true
 2026-11-20,arvo-osuustili,NOKIA.HE,sell,150,5,,EUR,15,1,0,,,FIFO across the two lots,
-2026-12-01,osakesaastotili,FORTUM.HE,osa_withdrawal,0,,500,EUR,0,1,0,8000,6000,equity savings withdrawal,true
+2026-12-01,osakesaastotili,FORTUM.HE,osa_withdrawal,0,,500,EUR,0,1,0,8000,6000,equity savings withdrawal,true,stock
+2024-02-01,arvo-osuustili,NORD.ETF,buy,20,45,,EUR,0,1,0,,,example ETF lot,true,etf
+2025-06-01,arvo-osuustili,POHJOINEN,buy,100,11,,EUR,0,1,0,,,example fund lot,true,fund
+2026-06-15,arvo-osuustili,NORD.ETF,dividend,0,,40,EUR,0,1,0,,,ETF distribution fully taxable,true,etf
+2026-09-01,arvo-osuustili,POHJOINEN,dividend,0,,25,EUR,0,1,0,,,fund profit share fully taxable,true,fund

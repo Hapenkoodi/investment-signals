@@ -32,6 +32,7 @@ class JobView:
     error: str
     run_id: str
     started_at: str
+    model: str = ""
 
 
 class JobBook:
@@ -54,11 +55,14 @@ class JobBook:
         with self._lock:
             return self._jobs.get(job_id)
 
-    def start(self, provider: str) -> JobView:
+    def start(self, provider: str, model: str = "") -> JobView:
         if provider not in {"fake", "poe"}:
             raise ValueError("Tuntematon malli.")
         if provider == "poe" and not self.poe_ready():
             raise ValueError("POE_API_KEY puuttuu, joten Poe-ajo ei ole käytössä.")
+        if provider == "poe" and not model.strip():
+            raise ValueError("Valitse Poe-botti tai kirjoita sen nimi.")
+        chosen = model.strip() if provider == "poe" else ""
         with self._lock:
             if self._busy:
                 raise ValueError("Edellinen ajo on vielä kesken.")
@@ -72,6 +76,7 @@ class JobBook:
                 error="",
                 run_id="",
                 started_at=datetime.now(UTC).isoformat(timespec="seconds"),
+                model=chosen,
             )
             self._jobs[job.id] = job
         threading.Thread(target=self._worker, args=(job.id,), daemon=True).start()
@@ -92,7 +97,11 @@ class JobBook:
             if self.paths.transactions_path.exists()
             else None,
             db_path=self.paths.db_path,
+            model=job.model or None,
         )
+        previous = os.environ.get("POE_MODEL")
+        if job.provider == "poe" and job.model:
+            os.environ["POE_MODEL"] = job.model
 
         def on_stage(name: str) -> None:
             self._update(
@@ -114,6 +123,11 @@ class JobBook:
                 stage_label="Valmis",
             )
         finally:
+            if job.provider == "poe" and job.model:
+                if previous is None:
+                    os.environ.pop("POE_MODEL", None)
+                else:
+                    os.environ["POE_MODEL"] = previous
             with self._lock:
                 self._busy = False
 

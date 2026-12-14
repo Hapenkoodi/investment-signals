@@ -4,6 +4,7 @@ import re
 import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from investment_signals.web.app import create_app
@@ -135,3 +136,61 @@ def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
     assert "Torjuttu syöte" in brief.text
     assert "prompt_injection.txt" in brief.text
     assert "rinnakkain" in brief.text
+    assert "fake" in brief.text
+
+
+def test_the_run_form_lists_poe_bots_and_a_typed_name_wins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("POE_API_KEY", "test-key")
+    monkeypatch.setenv("POE_MONTHLY_POINT_LIMIT", "100")
+    monkeypatch.setenv("POE_MODELS", "Alpha,Beta")
+    monkeypatch.setenv("POE_MODEL", "Gamma")
+    seen: dict[str, str] = {}
+
+    async def fake_run(config: object, scripts: object = None, on_stage: object = None) -> None:
+        del scripts, on_stage
+        seen["model"] = str(getattr(config, "model", ""))
+        seen["env"] = __import__("os").environ.get("POE_MODEL", "")
+        raise RuntimeError("stopped in test")
+
+    monkeypatch.setattr("investment_signals.web.jobs.run_brief", fake_run)
+    client = TestClient(create_app(_paths(tmp_path)))
+    form = client.get("/runs/new")
+    assert "Alpha" in form.text
+    assert "Gamma" in form.text
+    assert "Claude-Sonnet-4.5" not in form.text
+    started = client.post(
+        "/runs",
+        data={"provider": "poe", "model": "Alpha", "model_name": "My-Bot"},
+        follow_redirects=True,
+    )
+    assert started.status_code == 200
+    deadline = time.time() + 5
+    while time.time() < deadline and "model" not in seen:
+        time.sleep(0.05)
+    assert seen["model"] == "My-Bot"
+    assert seen["env"] == "My-Bot"
+
+
+def test_an_etf_on_an_equity_savings_account_is_warned(tmp_path: Path) -> None:
+    client = TestClient(create_app(_paths(tmp_path)))
+    created = client.post(
+        "/holdings",
+        data={
+            "ticker": "BAD.ETF",
+            "name": "Misplaced",
+            "shares": "1",
+            "cost_basis_eur": "10",
+            "currency": "EUR",
+            "account": "osakesaastotili",
+            "instrument": "etf",
+            "price_eur": "10",
+            "price_date": "2026-12-11",
+        },
+        follow_redirects=True,
+    )
+    assert created.status_code == 200
+    assert "ETF" in created.text
+    home = client.get("/")
+    assert "osakesäästötilille" in home.text

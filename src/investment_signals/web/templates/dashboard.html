@@ -5,6 +5,9 @@
   {% if figures.error %}
     <p class="error">{{ figures.error }}</p>
   {% endif %}
+  {% for warning in figures.warnings %}
+    <p class="error">{{ warning }}</p>
+  {% endfor %}
   <section class="stats">
     <article class="stat"><span>Salkun arvo</span><strong>{{ figures.total }}</strong></article>
     <article class="stat"><span>Jakson tuotto</span><strong class="{{ figures.return_class }}">{{ figures.window_return }}</strong></article>
@@ -102,7 +105,7 @@
         {% for run in runs %}
         <tr>
           <td><a href="/runs/{{ run.id }}">{{ run.created_at }}</a></td>
-          <td>{{ run.provider }}</td>
+          <td>{{ run.model }}</td>
           <td>{{ run.status }}</td>
           <td class="num">{{ run.input_tokens }}</td>
           <td class="num">{{ run.output_tokens }}</td>

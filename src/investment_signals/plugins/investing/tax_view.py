@@ -34,6 +34,14 @@ LIMITATIONS = (
     "are not applied.",
     "Unlisted dividends, gift and inheritance acquisition values, and closing an "
     "equity savings account while securities remain are not calculated.",
+    "Fund and ETF profit distributions in this file are taxed in full as capital "
+    "income. The 85 percent fraction is only for listed-company dividends. The "
+    "instrument field says which rule applies; the ticker is not interpreted.",
+    "An ETF or fund on an equity savings account is not a permitted holding. "
+    "A sale or distribution on that account is still treated as an internal "
+    "event, because the guidance says selling a forbidden holding there has no "
+    "immediate tax consequence. Closing the account, or treating the purchase "
+    "as a withdrawal, is not calculated.",
 )
 
 
@@ -96,6 +104,15 @@ class TaxView:
     hints: tuple[HarvestHint, ...]
     limitations: tuple[str, ...]
     disclaimer: str
+    account_warnings: tuple[str, ...] = ()
+
+
+def _warnings(report: TaxReport | None, extra: list[str] | None) -> list[str]:
+    found = list(report.account_warnings) if report is not None else []
+    for item in extra or []:
+        if item not in found:
+            found.append(item)
+    return found
 
 
 def build_tax_view(
@@ -104,6 +121,7 @@ def build_tax_view(
     holdings: list[HoldingSnapshot],
     report: TaxReport | None,
     rates: CapitalIncomeRates = RATES_2026,
+    extra_warnings: list[str] | None = None,
 ) -> TaxView:
     """Build the tax section for ``as_of.year``."""
 
@@ -182,6 +200,7 @@ def build_tax_view(
         hints=hints,
         limitations=LIMITATIONS,
         disclaimer=NOT_TAX_ADVICE,
+        account_warnings=tuple(_warnings(report, extra_warnings)),
     )
 
 

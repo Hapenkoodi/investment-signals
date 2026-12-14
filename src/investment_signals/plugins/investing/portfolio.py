@@ -10,6 +10,8 @@ from pathlib import Path
 
 import yaml
 
+from investment_signals.plugins.investing.instruments import parse_instrument
+from investment_signals.plugins.investing.manual_prices import quote_date
 from investment_signals.plugins.investing.models import Holding, Portfolio
 
 
@@ -24,17 +26,7 @@ def save_portfolio(path: Path, portfolio: Portfolio) -> None:
         "name": portfolio.name,
         "base_currency": portfolio.base_currency,
         "cash_eur": portfolio.cash_eur,
-        "holdings": [
-            {
-                "ticker": holding.ticker,
-                "name": holding.name,
-                "shares": holding.shares,
-                "currency": holding.currency,
-                "cost_basis_eur": holding.cost_basis_eur,
-                "account": holding.account,
-            }
-            for holding in portfolio.holdings
-        ],
+        "holdings": [_holding_payload(holding) for holding in portfolio.holdings],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -117,6 +109,18 @@ def _holding(raw: object, path: Path) -> Holding:
         raise PortfolioError(f"{ticker} needs a positive share count")
     if cost < 0:
         raise PortfolioError(f"{ticker} has a negative cost basis")
+    try:
+        instrument = parse_instrument(raw.get("instrument"), name=name)
+    except ValueError as exc:
+        raise PortfolioError(str(exc)) from exc
+    price_raw = raw.get("price_eur")
+    price = None if price_raw in {None, ""} else _number(price_raw, "price_eur")
+    try:
+        priced_on = quote_date(raw.get("price_date"))
+    except ValueError as exc:
+        raise PortfolioError(f"{ticker} has a price_date that is not a date") from exc
+    if (price is None) != (priced_on is None):
+        raise PortfolioError(f"{ticker} needs both price_eur and price_date, or neither")
     return Holding(
         ticker=ticker,
         name=name,
@@ -124,7 +128,29 @@ def _holding(raw: object, path: Path) -> Holding:
         currency=currency,
         cost_basis_eur=cost,
         account=account,
+        instrument=instrument,
+        isin=str(raw.get("isin") or "").strip(),
+        price_eur=price,
+        price_date=priced_on,
     )
+
+
+def _holding_payload(holding: Holding) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "ticker": holding.ticker,
+        "name": holding.name,
+        "shares": holding.shares,
+        "currency": holding.currency,
+        "cost_basis_eur": holding.cost_basis_eur,
+        "account": holding.account,
+        "instrument": holding.instrument,
+    }
+    if holding.isin:
+        payload["isin"] = holding.isin
+    if holding.price_eur is not None and holding.price_date is not None:
+        payload["price_eur"] = holding.price_eur
+        payload["price_date"] = holding.price_date.isoformat()
+    return payload
 
 
 def _portfolio(

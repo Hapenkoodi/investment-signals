@@ -128,7 +128,7 @@ def test_cli_tax_estimate() -> None:
         ["tax-estimate", "--transactions", str(ROOT / "examples" / "transactions.csv")],
     )
     assert result.exit_code == 0, result.stderr
-    assert "85.64" in result.stdout
+    assert "105.14" in result.stdout
     assert "Not tax advice" in result.stdout
 
 
@@ -156,7 +156,9 @@ def test_example_facts_match_the_risk_report(tmp_path: Path) -> None:
     import asyncio
 
     from investment_signals.plugins.investing.format import money_number, ratio_number
+    from investment_signals.plugins.investing.manual_prices import mark_portfolio
     from investment_signals.plugins.investing.market import FixtureMarket
+    from investment_signals.plugins.investing.models import Portfolio
     from investment_signals.plugins.investing.portfolio import load_portfolio
     from investment_signals.plugins.investing.risk import compute_risk
 
@@ -176,15 +178,21 @@ def test_example_facts_match_the_risk_report(tmp_path: Path) -> None:
     facts = parse_facts(result.markdown)
     portfolio = load_portfolio(ROOT / "examples" / "portfolio.yaml")
     market = FixtureMarket(ROOT / "examples" / "market")
+    priced, prices, fx, sectors, marks, mark_as_of, skipped = mark_portfolio(portfolio, market, {})
+    assert skipped == []
+    covered = Portfolio(
+        name=portfolio.name,
+        base_currency=portfolio.base_currency,
+        cash_eur=portfolio.cash_eur,
+        holdings=priced,
+    )
     report = compute_risk(
-        portfolio,
-        {holding.ticker: market.history(holding.ticker) for holding in portfolio.holdings},
-        {
-            currency: market.fx(currency)
-            for currency in {holding.currency for holding in portfolio.holdings}
-            if currency != "EUR"
-        },
-        {item.ticker: market.fundamentals(item.ticker).sector for item in portfolio.holdings},
+        covered,
+        prices,
+        fx,
+        sectors,
+        euro_marks=marks,
+        mark_as_of=mark_as_of,
     )
     assert facts["total_value_eur"] == money_number(report.total_value_eur)
     assert facts["max_drawdown"] == ratio_number(report.max_drawdown)

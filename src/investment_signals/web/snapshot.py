@@ -5,8 +5,14 @@ from datetime import date
 
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
+from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.manual_prices import (
+    load_manual_prices,
+    manual_prices_path,
+    mark_portfolio,
+)
 from investment_signals.plugins.investing.market import FixtureMarket, MarketDataError
-from investment_signals.plugins.investing.models import Holding, Portfolio
+from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.risk import RiskError, compute_risk
 from investment_signals.plugins.investing.tax_view import build_tax_view
@@ -44,6 +50,7 @@ class Dashboard:
     rows: tuple[HoldingRow, ...]
     unpriced: tuple[str, ...]
     hints: tuple[str, ...]
+    warnings: tuple[str, ...]
     error: str | None
 
 
@@ -55,13 +62,10 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
     except PortfolioError as exc:
         return _empty(str(exc))
     market = FixtureMarket(paths.market_dir)
-    priced: list[Holding] = []
-    unpriced: list[str] = []
-    for holding in portfolio.holdings:
-        if _has_price(market, holding):
-            priced.append(holding)
-        else:
-            unpriced.append(holding.ticker)
+    book = load_manual_prices(manual_prices_path(paths.portfolio_path))
+    priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
+        portfolio, market, book
+    )
     risk = None
     error = None
     if priced:
@@ -72,12 +76,14 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
             holdings=priced,
         )
         try:
-            prices = {item.ticker: market.history(item.ticker) for item in priced}
-            fx = {
-                item.currency: market.fx(item.currency) for item in priced if item.currency != "EUR"
-            }
-            sectors = {item.ticker: market.fundamentals(item.ticker).sector for item in priced}
-            risk = compute_risk(covered, prices, fx, sectors)
+            risk = compute_risk(
+                covered,
+                prices,
+                fx,
+                sectors,
+                euro_marks=marks,
+                mark_as_of=mark_as_of,
+            )
         except (MarketDataError, RiskError) as exc:
             error = str(exc)
     report = None
@@ -149,19 +155,24 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         rows=tuple(rows),
         unpriced=tuple(unpriced),
         hints=tuple(_hint_fi(hint.ticker, hint.deductible, risk) for hint in tax.hints),
+        warnings=tuple(_osa_warnings(portfolio)),
         error=error,
     )
 
 
-def _has_price(market: FixtureMarket, holding: Holding) -> bool:
-    try:
-        if not market.history(holding.ticker):
-            return False
-        if holding.currency != "EUR":
-            market.fx(holding.currency)
-    except MarketDataError:
-        return False
-    return True
+def _osa_warnings(portfolio: Portfolio) -> list[str]:
+    warnings: list[str] = []
+    for holding in portfolio.holdings:
+        if holding.instrument not in {"etf", "fund"}:
+            continue
+        if not is_equity_savings_account(holding.account):
+            continue
+        label = "ETF:ksi" if holding.instrument == "etf" else "rahastoksi"
+        warnings.append(
+            f"{holding.ticker} on merkitty {label} osakesäästötilille. "
+            "Tilille saa ostaa vain pörssiosakkeita, ei rahasto-osuuksia eikä ETF:iä."
+        )
+    return warnings
 
 
 def _empty(message: str) -> Dashboard:
@@ -181,6 +192,7 @@ def _empty(message: str) -> Dashboard:
         rows=(),
         unpriced=(),
         hints=(),
+        warnings=(),
         error=message,
     )
 

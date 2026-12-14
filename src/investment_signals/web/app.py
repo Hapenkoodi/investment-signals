@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from fi_tax import load_transactions
 from fi_tax.errors import TaxInputError
 from investment_signals import __version__
+from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore
 from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
 from investment_signals.plugins.investing.models import Holding
@@ -259,6 +260,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             "run_new.html",
             title="Uusi ajo",
             poe_ready=jobs.poe_ready(),
+            poe_models=poe_model_choices(),
             busy=jobs.busy(),
             error="",
         )
@@ -267,8 +269,11 @@ def create_app(paths: WebPaths) -> FastAPI:
     async def start_run(request: Request) -> Response:
         form = await request.form()
         provider = str(form.get("provider", "fake"))
+        selected = str(form.get("model", "")).strip()
+        typed = str(form.get("model_name", "")).strip()
+        chosen = typed or selected
         try:
-            job = jobs.start(provider)
+            job = jobs.start(provider, chosen)
         except ValueError as exc:
             return page(
                 request,
@@ -276,6 +281,7 @@ def create_app(paths: WebPaths) -> FastAPI:
                 status=400,
                 title="Uusi ajo",
                 poe_ready=jobs.poe_ready(),
+                poe_models=poe_model_choices(),
                 busy=jobs.busy(),
                 error=str(exc),
             )
@@ -373,6 +379,9 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
     try:
         shares = float(str(raw.get("shares", "")).replace(",", ".").replace(" ", ""))
         cost = float(str(raw.get("cost_basis_eur", "")).replace(",", ".").replace(" ", ""))
+        price_text = str(raw.get("price_eur", "")).strip().replace(",", ".").replace(" ", "")
+        price = float(price_text) if price_text else None
+        day_text = str(raw.get("price_date", "")).strip()
         form = HoldingForm.model_validate(
             {
                 "ticker": raw.get("ticker", ""),
@@ -381,6 +390,10 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
                 "currency": raw.get("currency", ""),
                 "cost_basis_eur": cost,
                 "account": raw.get("account", ""),
+                "instrument": raw.get("instrument", "stock"),
+                "isin": raw.get("isin", ""),
+                "price_eur": price,
+                "price_date": day_text or None,
             }
         )
     except (ValidationError, ValueError) as exc:

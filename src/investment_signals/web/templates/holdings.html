@@ -16,7 +16,7 @@
           {% for holding in holdings %}
           <tr>
             <td>{{ holding.ticker }}</td>
-            <td>{{ holding.name }}</td>
+            <td>{{ holding.name }}<br><small>{{ {'stock': 'Osake', 'etf': 'ETF', 'fund': 'Rahasto'}.get(holding.instrument, holding.instrument) }}</small></td>
             <td class="num">{{ holding.shares | whole }} {{ holding.currency }}</td>
             <td class="num">{{ fi_eur(holding.cost_basis_eur) }}</td>
             <td class="row-actions">
@@ -37,7 +37,7 @@
       </form>
     </div>
     <div class="card" style="padding:18px">
-      <h2>Lisää osake</h2>
+      <h2>Lisää positio</h2>
       <form class="stack" method="post" action="/holdings">
         {% include "holding_fields.html" %}
         <button type="submit">Lisää positio</button>

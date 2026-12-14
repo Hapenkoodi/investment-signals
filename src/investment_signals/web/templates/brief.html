@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
   <h1>Katsaus</h1>
-  <p class="lede">{{ record.created_at }} · {{ record.provider }} · syöte {{ record.input_tokens }} · tuotos {{ record.output_tokens }} · kustannus {{ cost }} USD</p>
+  <p class="lede">{{ record.created_at }} · {{ record.provider }} · {{ record.model }} · syöte {{ record.input_tokens }} · tuotos {{ record.output_tokens }} · kustannus {{ cost }} USD</p>
   <article class="panel brief">{{ brief_html }}</article>
   <section class="panel">
     <h2>Vaiheet</h2>

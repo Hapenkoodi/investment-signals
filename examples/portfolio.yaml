@@ -40,3 +40,22 @@ holdings:
     currency: USD
     cost_basis_eur: 1700
     account: arvo-osuustili
+    instrument: stock
+  - ticker: NORD.ETF
+    name: Nordic Equity ETF
+    shares: 20
+    currency: EUR
+    cost_basis_eur: 900
+    account: arvo-osuustili
+    instrument: etf
+    isin: IE0000000001
+  - ticker: POHJOINEN
+    name: Pohjoinen Kasvurahasto
+    shares: 100
+    currency: EUR
+    cost_basis_eur: 1100
+    account: arvo-osuustili
+    instrument: fund
+    isin: FI0000000001
+    price_eur: 12.50
+    price_date: 2026-12-11
