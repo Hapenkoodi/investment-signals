@@ -17,6 +17,32 @@ class PortfolioError(ValueError):
     """The portfolio file is missing a field or breaks a v0.1 constraint."""
 
 
+def save_portfolio(path: Path, portfolio: Portfolio) -> None:
+    """Write a YAML portfolio. Private files belong under ``data/private/``."""
+
+    payload = {
+        "name": portfolio.name,
+        "base_currency": portfolio.base_currency,
+        "cash_eur": portfolio.cash_eur,
+        "holdings": [
+            {
+                "ticker": holding.ticker,
+                "name": holding.name,
+                "shares": holding.shares,
+                "currency": holding.currency,
+                "cost_basis_eur": holding.cost_basis_eur,
+                "account": holding.account,
+            }
+            for holding in portfolio.holdings
+        ],
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        yaml.safe_dump(payload, sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+
+
 def load_portfolio(path: Path) -> Portfolio:
     """Read a ``.yaml``, ``.yml``, or ``.csv`` portfolio."""
 

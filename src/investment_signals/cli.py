@@ -114,6 +114,25 @@ def plugins() -> None:
         typer.echo(f"{plugin.name:12} {status:8} {plugin.description}")
 
 
+@app.command()
+def web(port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000) -> None:
+    """Open the local dashboard. It does not listen on the network."""
+
+    import uvicorn
+
+    from investment_signals.web.app import create_app
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+
+    _load_env_file()
+    paths = default_paths()
+    if not paths.example_portfolio.exists() or not paths.market_dir.exists():
+        typer.echo("Run this from the repository root so examples/ is available.", err=True)
+        raise typer.Exit(code=1)
+    ensure_demo_files(paths)
+    typer.echo(f"http://127.0.0.1:{port}")
+    uvicorn.run(create_app(paths), host="127.0.0.1", port=port, log_level="info")
+
+
 @app.command("version")
 def version() -> None:
     """Print the package version."""

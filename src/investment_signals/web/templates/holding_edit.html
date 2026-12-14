@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block main %}
+  <h1>Muokkaa {{ holding.ticker }}</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form class="grid-form" method="post" action="/holdings/{{ holding.ticker }}">
+    {% include "holding_fields.html" %}
+    <button type="submit">Tallenna</button>
+  </form>
+{% endblock %}

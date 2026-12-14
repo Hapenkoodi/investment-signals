@@ -28,6 +28,9 @@ jobs:
       - name: Type-check
         run: uv run mypy
 
+      - name: Install Chromium for the UI test
+        run: uv run playwright install --with-deps chromium
+
       - name: Tests
         run: uv run pytest tests
 

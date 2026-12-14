@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block main %}
+  <h1>{{ figures.name }}</h1>
+  <p class="lede">Tilanne {{ figures.as_of }}. Hinnat tulevat paikallisesta esimerkkisarjasta, verot tapahtumatiedostosta.</p>
+  {% if figures.error %}
+    <p class="error">{{ figures.error }}</p>
+  {% endif %}
+  <section class="stats">
+    <article class="stat"><span>Salkun arvo</span><strong>{{ figures.total }}</strong></article>
+    <article class="stat"><span>Jakson tuotto</span><strong class="{{ figures.return_class }}">{{ figures.window_return }}</strong></article>
+    <article class="stat"><span>Veroarvio veron jälkeen</span><strong>{{ figures.tax_estimate }}</strong></article>
+    <article class="stat"><span>Pienluovutuksen vara</span><strong>{{ figures.headroom }}</strong></article>
+  </section>
+
+  <section class="split">
+    <div class="panel">
+      <h2>Positiot</h2>
+      {% if figures.unpriced %}
+        <p class="note">Näille tunnuksille ei ole hintaa esimerkkisarjassa: {{ figures.unpriced | join(", ") }}. Ne eivät ole mukana arvoissa.</p>
+      {% endif %}
+      <table>
+        <thead>
+          <tr>
+            <th>Tunnus</th><th>Nimi</th><th class="num">Määrä</th><th class="num">Arvo</th><th class="num">Tulos</th><th class="num">Paino</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in figures.rows %}
+          <tr>
+            <td>{{ row.ticker }}</td>
+            <td>{{ row.name }}<br><small>{{ row.account }}</small></td>
+            <td class="num">{{ row.shares }}</td>
+            <td class="num">{{ row.value }}</td>
+            <td class="num {{ row.pnl_class }}">{{ row.pnl }}</td>
+            <td class="num">{{ row.weight }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6">Ei hinnoiteltuja positioita.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="note">Käteinen {{ figures.cash }}.</p>
+    </div>
+    <div class="panel">
+      <h2>Vero</h2>
+      <p>{{ figures.exemption }}</p>
+      <p>Realisoituneet voitot {{ figures.realized_gains }}. Realisoituneet tappiot {{ figures.realized_losses }}. Verotettava pääomatulo {{ figures.taxable }}.</p>
+      {% if figures.hints %}
+        <h3>Tappioiden korjuu</h3>
+        {% for hint in figures.hints %}
+          <p class="hint">{{ hint }}</p>
+        {% endfor %}
+      {% else %}
+        <p class="note">Yksikään positio ei ole hankintamenon alapuolella.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Viimeisin katsaus</h2>
+    {% if latest_html %}
+      <p><a href="/runs/{{ latest_id }}">Avaa koko katsaus</a></p>
+      <div class="brief">{{ latest_html }}</div>
+    {% else %}
+      <p class="note">Katsausta ei ole vielä ajettu. <a href="/runs/new">Aloita ajo</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Ajot</h2>
+    <table>
+      <thead>
+        <tr><th>Aika</th><th>Malli</th><th>Tila</th><th class="num">Syöte</th><th class="num">Tuotos</th><th class="num">Kustannus USD</th></tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+        <tr>
+          <td><a href="/runs/{{ run.id }}">{{ run.created_at }}</a></td>
+          <td>{{ run.provider }}</td>
+          <td>{{ run.status }}</td>
+          <td class="num">{{ run.input_tokens }}</td>
+          <td class="num">{{ run.output_tokens }}</td>
+          <td class="num">{{ run.cost_usd }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">Ei tallennettuja ajoja.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

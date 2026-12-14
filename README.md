@@ -3,9 +3,9 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.2.0-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![version](https://img.shields.io/badge/version-0.3.0-informational)](https://github.com/Hapenkoodi/investment-signals)
 
-A small multi-agent research platform. The core is domain-agnostic. Version 0.2 writes a weekly brief for a personal portfolio of Finnish, Nordic, and US stocks, including a tax section computed by `fi_tax`. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
+A small multi-agent research platform. The core is domain-agnostic. Version 0.3 adds a local dashboard for a personal portfolio of Finnish, Nordic, and US stocks. The brief and the tax section are still computed in code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
 
 **Not financial advice.** Nothing in this repository is a recommendation to buy, sell, or hold any security. **Not tax advice.** `fi_tax` is a deterministic sketch of selected Finnish rules for tests and personal bookkeeping. Confirm every figure with [vero.fi](https://www.vero.fi) or a tax advisor before you file.
 
@@ -109,6 +109,24 @@ uv run investment-signals plugins
 ```
 
 `plugins` lists `investing` as ready and `forest` as planned.
+
+## Local dashboard
+
+The web UI listens on localhost only. It is not a public deployment. On first start it copies the fictional examples into `data/private/` if those files are missing. Later edits stay in that gitignored folder.
+
+```bash
+uv run investment-signals web
+```
+
+Open `http://127.0.0.1:8000`. The interface is in Finnish. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why.
+
+![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
+
+![Holdings editor](docs/screenshots/holdings.png)
+
+![A finished brief](docs/screenshots/brief.png)
+
+The dashboard shows live values, gain and loss, weights, the tax estimate, small-sales headroom, and harvest notes. The latest brief is rendered underneath, and the run table shows token counts and cost from SQLite. A new run reports the stage it is on, then opens the finished brief and its spans.
 
 ## Sample brief
 
@@ -239,9 +257,9 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 
 ## Roadmap
 
-- **v0.2.** This version. The brief includes the tax section, LanceDB retrieval, and the expanded eval report.
-- **v0.3.** A small dashboard and scheduled runs.
-- **v0.4.** AWS CDK deployment and hosted observability.
+- **v0.2.** The brief includes the tax section, LanceDB retrieval, and the expanded eval report.
+- **v0.3.** This version. A local dashboard to view the portfolio, edit holdings and transactions, and start a brief. Scheduled runs are still ahead.
+- **v0.4.** AWS CDK deployment and hosted observability. There is no public deployment in this version.
 - **v0.5.** Forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 
 ## Security
