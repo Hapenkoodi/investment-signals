@@ -16,8 +16,8 @@ Alerts below are rule results. They are prompts to look, not instructions to tra
 
 Reading order:
 
-- Read the holdings table before considering any change.
-- If an alert is present, compare its wording with the risk table.
+- Read the holdings table and the tax section before considering any change.
+- If an alert or a loss-harvest note is present, compare its wording with the tables.
 
 ## Holdings
 
@@ -87,6 +87,65 @@ Weights, volatility, and drawdown were computed in code. This note only says whe
 A large single-name weight means one earnings report can dominate the weekly result.
 
 
+## Tax
+
+Tax year 2026. Not tax advice. fi_tax is a deterministic sketch of selected Finnish investment-tax rules for tests and personal bookkeeping. Confirm every figure with vero.fi or a tax advisor before you file.
+
+- Realized gains: 316.00 EUR
+- Realized losses: 246.82 EUR
+- Taxable capital income after exemptions and loss relief: 294.48 EUR
+- Tax at 30 percent on 294.48 EUR: 88.34 EUR
+- Tax at 34 percent on 0.00 EUR: 0.00 EUR
+- Estimated tax before foreign credit: 88.34 EUR
+- Foreign tax credit: 2.70 EUR
+- Estimated tax after credit: 85.64 EUR
+
+### Cost method by sale lot
+
+The chosen column is the larger deduction. It is the lower taxable gain.
+
+| Sold | Ticker | Acquired | Proceeds | Actual | Deemed | Chosen | Gain |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: |
+| 2026-04-01 | AAPL | 2024-05-01 | 675.00 EUR | 921.82 EUR | 135.00 EUR | actual | -246.82 EUR |
+| 2026-11-20 | NOKIA.HE | 2010-01-15 | 500.00 EUR | 51.00 EUR | 200.00 EUR | deemed | 300.00 EUR |
+| 2026-11-20 | NOKIA.HE | 2025-03-01 | 250.00 EUR | 234.00 EUR | 50.00 EUR | actual | 16.00 EUR |
+
+- Selling prices in the file: 1,425.00 EUR. Small-sales headroom: 0.00 EUR.
+- The small-sales exemption does not apply. Headroom is used up.
+
+### Unrealized results
+
+| Ticker | Cost basis | Market value | Unrealized |
+| --- | ---: | ---: | ---: |
+| NOKIA.HE | 7,000.00 EUR | 10,400.00 EUR | 3,400.00 EUR |
+| FORTUM.HE | 4,000.00 EUR | 2,900.00 EUR | -1,100.00 EUR |
+| NDA-FI.HE | 1,600.00 EUR | 1,770.00 EUR | 170.00 EUR |
+| VOLV-B.ST | 1,800.00 EUR | 1,663.20 EUR | -136.80 EUR |
+| AAPL | 2,200.00 EUR | 2,070.00 EUR | -130.00 EUR |
+| MSFT | 1,700.00 EUR | 1,909.00 EUR | 209.00 EUR |
+
+### Loss-harvest notes
+
+- FORTUM.HE is -1,100.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
+- VOLV-B.ST is -136.80 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
+- AAPL is -130.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
+
+### Tax notes
+
+**The tax section is the measurement**
+
+Realized results, the tax estimate, and loss-harvest notes were computed in code.
+
+This note does not restate them. It is not tax advice and not a sale recommendation.
+
+### What this section does not settle
+
+- Small-sales headroom counts only disposals in the transaction file. The statute covers every asset disposed of in the year, and it excludes tax-exempt disposals. Disposals missing from the file change the headroom.
+- Loss-harvest notes use the cost basis on the portfolio file. That file has no acquisition date, so the 20 percent and 40 percent deemed acquisition cost is not applied to the hint. Sale rows that come from the transaction file do compare the two methods, lot by lot.
+- The portfolio and the transaction file are not reconciled. Open lots in the file may not be the positions in this brief.
+- The foreign tax credit is capped at the Finnish tax on the taxable dividend in this file. Tax-treaty withholding ceilings and the overall credit limit are not applied.
+- Unlisted dividends, gift and inheritance acquisition values, and closing an equity savings account while securities remain are not calculated.
+
 ## News
 
 ### Retrieved excerpts
@@ -129,9 +188,10 @@ return of the current portfolio, not a time-weighted return. Volatility is
 the sample standard deviation of daily euro-value changes, annualized with
 a 252-day year. Drawdown is the worst peak-to-trough move of that value.
 The Herfindahl-Hirschman index includes cash. Sector weights do not.
+Tax figures come from fi_tax and from the portfolio mark-to-market.
 Commentary was drafted by the model and kept only when it contained no digits.
 Market data source: fixture.
-Generated by investment-signals 0.1.0.
+Generated by investment-signals 0.2.0.
 Fixture prices and the policy rate are example values for offline runs.
 Window length: 101 calendar days.
 
@@ -180,6 +240,33 @@ Window length: 101 calendar days.
   "largest_ticker": "NOKIA.HE",
   "largest_weight": 0.44804,
   "max_drawdown": -0.097417,
+  "tax": {
+    "closure_loss_eur": 0.0,
+    "foreign_credit_eur": 2.7,
+    "harvest": [
+      {
+        "deductible": true,
+        "ticker": "FORTUM.HE"
+      },
+      {
+        "deductible": true,
+        "ticker": "VOLV-B.ST"
+      },
+      {
+        "deductible": true,
+        "ticker": "AAPL"
+      }
+    ],
+    "has_transactions": true,
+    "losses_nondeductible": false,
+    "realized_gains_eur": 316.0,
+    "realized_losses_eur": 246.82,
+    "small_sales_exemption": false,
+    "small_sales_headroom_eur": 0.0,
+    "tax_after_credit_eur": 85.64,
+    "taxable_income_eur": 294.48,
+    "year": 2026
+  },
   "total_value_eur": 23212.2,
   "volatility_annual": 0.091385,
   "window_return": 0.060986,

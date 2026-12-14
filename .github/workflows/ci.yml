@@ -34,6 +34,15 @@ jobs:
       - name: Evals
         run: uv run pytest evals
 
+      - name: Eval report
+        run: uv run python -m evals.report --out /tmp/eval-report.md
+
+      - name: Upload eval report
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: /tmp/eval-report.md
+
       - name: Example brief
         run: >
           uv run investment-signals brief
@@ -41,5 +50,6 @@ jobs:
           --provider fake
           --news examples/news
           --reports examples/reports
+          --transactions examples/transactions.csv
           --out /tmp/example-brief.md
           --db /tmp/signals.db

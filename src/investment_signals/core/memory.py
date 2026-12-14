@@ -1,10 +1,8 @@
-"""Local retrieval over a SQLite vector store.
+"""Local retrieval.
 
-Embeddings are hashed token vectors. They are deterministic and need no API
-key, which is what the tests and CI require. A semantic embedder can replace
-``HashingEmbedder`` without changing the store. LanceDB would be a second
-``VectorStore`` for a larger corpus; v0.1 keeps the index in the same SQLite
-file as the run log.
+``HashingEmbedder`` is the deterministic embedding used in tests and CI. It
+does not call Poe. ``LanceVectorStore`` is what the brief searches. The SQLite
+store implements the same port for small tests.
 """
 
 import hashlib
@@ -14,8 +12,9 @@ import re
 import sqlite3
 import uuid
 from pathlib import Path
+from typing import Any
 
-from investment_signals.core.interfaces import Chunk, SearchHit
+from investment_signals.core.interfaces import Chunk, Embedder, SearchHit
 
 _TOKEN = re.compile(r"[a-z0-9]+")
 
@@ -35,9 +34,9 @@ class HashingEmbedder:
 class SqliteVectorStore:
     """Cosine search over vectors stored as JSON in SQLite."""
 
-    def __init__(self, path: Path, embedder: HashingEmbedder | None = None) -> None:
+    def __init__(self, path: Path, embedder: Embedder | None = None) -> None:
         self.path = path
-        self.embedder = embedder or HashingEmbedder()
+        self.embedder: Embedder = embedder or HashingEmbedder()
         if str(path) != ":memory:":
             path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(path)
@@ -86,6 +85,72 @@ class SqliteVectorStore:
 
     def close(self) -> None:
         self._conn.close()
+
+
+class LanceVectorStore:
+    """LanceDB index over the same embedder port.
+
+    Vectors are unit length, and search uses cosine distance. Ties break on
+    the source name, then the text, so a repeated brief stays stable.
+    """
+
+    def __init__(self, path: Path, embedder: Embedder | None = None) -> None:
+        import lancedb
+
+        self.path = path
+        self.embedder: Embedder = embedder or HashingEmbedder()
+        self._table_name = "documents"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._db: Any = lancedb.connect(str(path))
+
+    def clear(self) -> None:
+        if self._has_table():
+            self._db.drop_table(self._table_name)
+
+    def add(self, chunks: list[Chunk]) -> None:
+        if not chunks:
+            return
+        vectors = self.embedder.embed([chunk.text for chunk in chunks])
+        rows = [
+            {
+                "id": chunk.id,
+                "source": chunk.source,
+                "text": chunk.text,
+                "vector": vector,
+            }
+            for chunk, vector in zip(chunks, vectors, strict=True)
+        ]
+        if self._has_table():
+            self._db.open_table(self._table_name).add(rows)
+        else:
+            self._db.create_table(self._table_name, data=rows)
+
+    def query(self, text: str, k: int) -> list[SearchHit]:
+        if k <= 0 or not self._has_table():
+            return []
+        query = self.embedder.embed([text])[0]
+        table = self._db.open_table(self._table_name)
+        builder: Any = table.search(query)
+        found = builder.distance_type("cosine").limit(table.count_rows()).to_list()
+        ranked = sorted(
+            found,
+            key=lambda row: (float(row["_distance"]), str(row["source"]), str(row["text"])),
+        )
+        return [
+            SearchHit(
+                source=str(row["source"]),
+                text=str(row["text"]),
+                score=-float(row["_distance"]),
+            )
+            for row in ranked[:k]
+        ]
+
+    def close(self) -> None:
+        self._db.close()
+
+    def _has_table(self) -> bool:
+        # LanceDB 0.42 types this argument as a namespace path.
+        return bool(self._db.table_exists([self._table_name]))
 
 
 def chunk_text(source: str, text: str, size: int = 800) -> list[Chunk]:

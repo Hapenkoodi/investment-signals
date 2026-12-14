@@ -6,6 +6,7 @@ list. Those strings have already passed the digit guardrail.
 
 import json
 import re
+from decimal import Decimal
 
 from investment_signals import __version__
 from investment_signals.plugins.investing.format import eur, money_number, pct, ratio_number
@@ -16,6 +17,7 @@ from investment_signals.plugins.investing.models import (
     RiskReport,
     SectionCommentary,
 )
+from investment_signals.plugins.investing.tax_view import TaxView
 
 DISCLAIMER = (
     "Not financial advice. This brief is a research aid for a personal "
@@ -36,6 +38,8 @@ def render_brief(
     data_notes: SectionCommentary,
     risk_notes: SectionCommentary,
     news_notes: SectionCommentary,
+    tax_notes: SectionCommentary,
+    tax: TaxView,
     coordinator: CoordinatorDraft,
     excerpts: list[tuple[str, str]],
     rejected_documents: list[str],
@@ -74,6 +78,8 @@ def render_brief(
     lines.extend(_sector_table(risk))
     lines.extend(["", "### Risk notes", "", f"**{risk_notes.headline}**", ""])
     lines.extend(_paragraphs(risk_notes.paragraphs))
+    lines.extend(["", "## Tax", ""])
+    lines.extend(_tax_section(tax, tax_notes))
     lines.extend(["", "## News", ""])
     lines.extend(_news(excerpts, rejected_documents, news_notes))
     lines.extend(["", "## Alerts", ""])
@@ -84,15 +90,15 @@ def render_brief(
         lines.append("No rule fired on this portfolio.")
     lines.extend(["", "## Method", ""])
     lines.extend(_method(risk, market_source, guardrail_notes))
-    lines.extend(["", embed_facts(facts_payload(risk)), ""])
+    lines.extend(["", embed_facts(facts_payload(risk, tax)), ""])
     return "\n".join(lines)
 
 
-def facts_payload(risk: RiskReport) -> dict[str, object]:
+def facts_payload(risk: RiskReport, tax: TaxView | None = None) -> dict[str, object]:
     """Figures a test can compare with an independent calculation."""
 
     volatility = None if risk.volatility_annual is None else ratio_number(risk.volatility_annual)
-    return {
+    payload: dict[str, object] = {
         "alerts": [alert.code for alert in risk.alerts],
         "as_of": risk.as_of.isoformat(),
         "cash_eur": money_number(risk.cash_eur),
@@ -113,6 +119,24 @@ def facts_payload(risk: RiskReport) -> dict[str, object]:
         "window_return": ratio_number(risk.window_return),
         "window_start": risk.window_start.isoformat(),
     }
+    if tax is not None:
+        payload["tax"] = {
+            "closure_loss_eur": _json_money(tax.closure_loss_eur),
+            "foreign_credit_eur": _json_money(tax.foreign_credit_eur),
+            "harvest": [
+                {"deductible": hint.deductible, "ticker": hint.ticker} for hint in tax.hints
+            ],
+            "has_transactions": tax.has_transactions,
+            "losses_nondeductible": tax.losses_nondeductible,
+            "realized_gains_eur": _json_money(tax.realized_gains_eur),
+            "realized_losses_eur": _json_money(tax.realized_losses_eur),
+            "small_sales_exemption": tax.exemption,
+            "small_sales_headroom_eur": _json_money(tax.headroom_eur),
+            "tax_after_credit_eur": _json_money(tax.tax_after_credit_eur),
+            "taxable_income_eur": _json_money(tax.taxable_income_eur),
+            "year": tax.year,
+        }
+    return payload
 
 
 def embed_facts(payload: dict[str, object]) -> str:
@@ -211,6 +235,116 @@ def _fundamentals_table(fundamentals: list[Fundamentals], market_source: str) ->
     return lines
 
 
+def _tax_section(tax: TaxView, notes: SectionCommentary) -> list[str]:
+    lines = [
+        f"Tax year {tax.year}. {tax.disclaimer}",
+        "",
+    ]
+    if not tax.has_transactions:
+        lines.append(
+            "No transaction file was supplied. Realized gains and the tax estimate "
+            "are omitted. Unrealized results below use the portfolio file."
+        )
+        lines.append("")
+    else:
+        lines.extend(
+            [
+                f"- Realized gains: {_dec(tax.realized_gains_eur)}",
+                f"- Realized losses: {_dec(tax.realized_losses_eur)}",
+                f"- Taxable capital income after exemptions and loss relief: "
+                f"{_dec(tax.taxable_income_eur)}",
+                (
+                    f"- Tax at 30 percent on {_dec(tax.basic_base_eur)}: "
+                    f"{_dec(tax.tax_on_basic_eur)}"
+                ),
+                (
+                    f"- Tax at 34 percent on {_dec(tax.surtax_base_eur)}: "
+                    f"{_dec(tax.tax_on_surtax_eur)}"
+                ),
+                f"- Estimated tax before foreign credit: {_dec(tax.tax_before_credit_eur)}",
+                f"- Foreign tax credit: {_dec(tax.foreign_credit_eur)}",
+                f"- Estimated tax after credit: {_dec(tax.tax_after_credit_eur)}",
+                "",
+            ]
+        )
+        if tax.lots:
+            lines.extend(
+                [
+                    "### Cost method by sale lot",
+                    "",
+                    "The chosen column is the larger deduction. It is the lower taxable gain.",
+                    "",
+                    "| Sold | Ticker | Acquired | Proceeds | Actual | Deemed | Chosen | Gain |",
+                    "| --- | --- | --- | ---: | ---: | ---: | --- | ---: |",
+                ]
+            )
+            for lot in tax.lots:
+                lines.append(
+                    "| "
+                    + " | ".join(
+                        [
+                            lot.sold_on.isoformat(),
+                            lot.ticker,
+                            lot.acquired_on.isoformat(),
+                            _dec(lot.proceeds_eur),
+                            _dec(lot.actual_deduction_eur),
+                            _dec(lot.deemed_deduction_eur),
+                            lot.method,
+                            _dec(lot.gain_eur),
+                        ]
+                    )
+                    + " |"
+                )
+            lines.append("")
+    lines.append(
+        f"- Selling prices in the file: {_dec(tax.proceeds_eur)}. "
+        f"Small-sales headroom: {_dec(tax.headroom_eur)}."
+    )
+    if tax.exemption and tax.losses_nondeductible:
+        lines.append(
+            "- Gains are not taxed, and share-sale losses are not deductible: "
+            "selling prices and acquisition costs are both at most 1,000.00 EUR."
+        )
+    elif tax.exemption and tax.realized_losses_eur > 0:
+        lines.append(
+            "- Gains are not taxed because selling prices are at most 1,000.00 EUR. "
+            "The loss stays deductible because acquisition costs exceed that amount, "
+            "and it is not netted against the exempt gain."
+        )
+    elif tax.exemption:
+        lines.append("- Gains are not taxed because selling prices are at most 1,000.00 EUR.")
+    elif tax.has_transactions:
+        lines.append("- The small-sales exemption does not apply. Headroom is used up.")
+    if tax.closure_loss_eur > 0:
+        lines.append(
+            f"- Equity-savings closure loss: {_dec(tax.closure_loss_eur)}. "
+            "It is outside the 1,000 euro disposal rule."
+        )
+    lines.extend(["", "### Unrealized results", ""])
+    lines.extend(
+        [
+            "| Ticker | Cost basis | Market value | Unrealized |",
+            "| --- | ---: | ---: | ---: |",
+        ]
+    )
+    for line in tax.unrealized:
+        lines.append(
+            f"| {line.ticker} | {eur(line.cost_basis_eur)} | {eur(line.market_value_eur)} | "
+            f"{eur(line.unrealized_eur)} |"
+        )
+    lines.extend(["", "### Loss-harvest notes", ""])
+    if tax.hints:
+        lines.extend(f"- {hint.message}" for hint in tax.hints)
+    else:
+        lines.append("No position is below its cost basis.")
+    lines.extend(["", "### Tax notes", "", f"**{notes.headline}**", ""])
+    lines.extend(_paragraphs(notes.paragraphs))
+    lines.append("### What this section does not settle")
+    lines.append("")
+    lines.extend(f"- {item}" for item in tax.limitations)
+    return lines
+
+
 def _news(
     excerpts: list[tuple[str, str]],
     rejected: list[str],
@@ -244,6 +378,7 @@ def _method(risk: RiskReport, market_source: str, guardrail_notes: list[str]) ->
         "the sample standard deviation of daily euro-value changes, annualized with",
         "a 252-day year. Drawdown is the worst peak-to-trough move of that value.",
         "The Herfindahl-Hirschman index includes cash. Sector weights do not.",
+        "Tax figures come from fi_tax and from the portfolio mark-to-market.",
         "Commentary was drafted by the model and kept only when it contained no digits.",
         f"Market data source: {market_source}.",
         f"Generated by investment-signals {__version__}.",
@@ -275,6 +410,14 @@ def _market_cap(value: float, currency: str) -> str:
     if value >= 1_000_000_000_000:
         return f"{value / 1_000_000_000_000:.1f} tn {currency}"
     return f"{value / 1_000_000_000:.1f} bn {currency}"
+
+
+def _dec(value: Decimal) -> str:
+    return f"{value:,.2f} EUR"
+
+
+def _json_money(value: Decimal) -> float:
+    return float(f"{value:.2f}")
 
 
 def _paragraphs(items: list[str]) -> list[str]:

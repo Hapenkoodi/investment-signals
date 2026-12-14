@@ -7,7 +7,7 @@ from typing import Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 CostMethod = Literal["actual", "deemed"]
-Action = Literal["buy", "sell", "dividend", "osa_withdrawal"]
+Action = Literal["buy", "sell", "dividend", "osa_withdrawal", "osa_closure"]
 
 
 def is_equity_savings_account(account: str) -> bool:
@@ -32,8 +32,8 @@ class Transaction(BaseModel):
     euros and are used only for ``osa_withdrawal``.
 
     ``net_deposits_eur`` means payments into the equity savings account minus
-    the capital portion of earlier withdrawals. v0.2 can roll that balance
-    forward. In v0.1 each withdrawal row states the balance itself.
+    the capital portion of earlier withdrawals. Each withdrawal or closure row
+    states that balance itself. The library does not roll it forward.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -90,6 +90,21 @@ class Transaction(BaseModel):
                 raise ValueError("v0.1 supports equity-savings withdrawals in EUR only")
             if not is_equity_savings_account(self.account):
                 raise ValueError("osa_withdrawal requires an equity savings account")
+        elif self.action == "osa_closure":
+            # A closure while securities remain is rejected rather than guessed.
+            # Sell them first and withdraw the cash. See fi_tax.engine._close_account.
+            if self.account_value_eur is None or self.net_deposits_eur is None:
+                raise ValueError(
+                    "an equity-savings closure needs account_value_eur and net_deposits_eur"
+                )
+            if self.gross_amount is None:
+                self.gross_amount = Decimal("0")
+            if self.gross_amount < 0:
+                raise ValueError("an equity-savings closure cannot withdraw a negative amount")
+            if self.currency != "EUR" or self.fx_rate_to_eur != 1:
+                raise ValueError("an equity-savings closure is modeled in EUR only")
+            if not is_equity_savings_account(self.account):
+                raise ValueError("osa_closure requires an equity savings account")
         return self
 
     def euros(self, amount: Decimal) -> Decimal:
@@ -224,6 +239,33 @@ class WithdrawalResult:
         self.capital_eur = capital_eur
 
 
+class ClosureResult:
+    """Deductible loss, if any, when an equity savings account is closed.
+
+    ``deductible_loss_eur`` is net deposits that the final withdrawal does not
+    return as capital. The 1,000 euro disposal rules do not apply.
+    """
+
+    def __init__(
+        self,
+        *,
+        account: str,
+        closed_on: date,
+        withdrawal_eur: Decimal,
+        fair_value_eur: Decimal,
+        taxable_eur: Decimal,
+        capital_eur: Decimal,
+        deductible_loss_eur: Decimal,
+    ) -> None:
+        self.account = account
+        self.closed_on = closed_on
+        self.withdrawal_eur = withdrawal_eur
+        self.fair_value_eur = fair_value_eur
+        self.taxable_eur = taxable_eur
+        self.capital_eur = capital_eur
+        self.deductible_loss_eur = deductible_loss_eur
+
+
 class LossCarry:
     """A deductible loss that can still be used in a later year."""
 
@@ -252,6 +294,7 @@ class YearResult:
         tax_before_credit_eur: Decimal,
         foreign_tax_credit_eur: Decimal,
         tax_after_credit_eur: Decimal,
+        closure_loss_eur: Decimal,
         remaining_losses: list[LossCarry],
     ) -> None:
         self.year = year
@@ -268,6 +311,7 @@ class YearResult:
         self.tax_before_credit_eur = tax_before_credit_eur
         self.foreign_tax_credit_eur = foreign_tax_credit_eur
         self.tax_after_credit_eur = tax_after_credit_eur
+        self.closure_loss_eur = closure_loss_eur
         self.remaining_losses = remaining_losses
 
 
@@ -280,9 +324,11 @@ class TaxReport:
         sales: list[SaleResult],
         dividends: list[DividendResult],
         withdrawals: list[WithdrawalResult],
+        closures: list[ClosureResult],
         years: list[YearResult],
     ) -> None:
         self.sales = sales
         self.dividends = dividends
         self.withdrawals = withdrawals
+        self.closures = closures
         self.years = years

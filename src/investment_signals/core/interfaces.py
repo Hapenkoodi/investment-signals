@@ -57,13 +57,19 @@ class Embedder(Protocol):
 
 
 class VectorStore(Protocol):
-    """Minimal retrieval port. SQLite is the default; LanceDB can implement this."""
+    """Retrieval port. LanceDB is the brief's store. SQLite is the small reference."""
+
+    def clear(self) -> None:
+        """Drop every stored chunk."""
 
     def add(self, chunks: list[Chunk]) -> None:
         """Store chunks."""
 
     def query(self, text: str, k: int) -> list[SearchHit]:
-        """Return the ``k`` nearest chunks."""
+        """Return the ``k`` nearest chunks, best first."""
+
+    def close(self) -> None:
+        """Release the store."""
 
 
 class SpanExporter(Protocol):

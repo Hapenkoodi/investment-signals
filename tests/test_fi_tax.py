@@ -297,6 +297,77 @@ def test_equity_savings_withdrawal_and_internal_sale() -> None:
     assert report.years[0].taxable_withdrawals_eur == Decimal("2000.00")
 
 
+def _closure(**overrides: object) -> Transaction:
+    payload: dict[str, object] = {
+        "trade_date": date(2026, 12, 1),
+        "account": "osakesaastotili",
+        "ticker": "OSA",
+        "action": "osa_closure",
+        "quantity": Decimal("0"),
+        "gross_amount": Decimal("800"),
+        "currency": "EUR",
+        "fee": Decimal("0"),
+        "fx_rate_to_eur": Decimal("1"),
+        "account_value_eur": Decimal("800"),
+        "net_deposits_eur": Decimal("1000"),
+    }
+    payload.update(overrides)
+    return Transaction.model_validate(payload)
+
+
+def test_equity_savings_closure_loss_is_outside_the_small_sales_rule() -> None:
+    # Value 800, deposits 1,000, withdraw all 800. The 200 that is not returned
+    # is the deductible loss. TVL 50 § 4 and the equity-savings guidance, section 6.4.
+    # A tiny share sale in the same year does not block that loss.
+    report = calculate_taxes(
+        [
+            _row(trade_date=date(2026, 1, 1), unit_price=Decimal("40")),
+            _row(trade_date=date(2026, 6, 1), action="sell", unit_price=Decimal("30")),
+            _closure(),
+        ]
+    )
+    closure = report.closures[0]
+    assert closure.taxable_eur == Decimal("0.00")
+    assert closure.capital_eur == Decimal("800.00")
+    assert closure.deductible_loss_eur == Decimal("200.00")
+    year = report.years[0]
+    assert year.closure_loss_eur == Decimal("200.00")
+    assert year.losses_nondeductible
+    assert year.taxable_capital_income_eur == Decimal("0.00")
+    assert year.remaining_losses[0].amount_eur == Decimal("200.00")
+    text = render_tax_report(report)
+    assert "outside the 1,000 euro disposal rule" in text
+
+
+def test_equity_savings_closure_at_a_profit_has_no_loss() -> None:
+    report = calculate_taxes(
+        [
+            _closure(
+                gross_amount=Decimal("8000"),
+                account_value_eur=Decimal("8000"),
+                net_deposits_eur=Decimal("6000"),
+            )
+        ]
+    )
+    assert report.closures[0].taxable_eur == Decimal("2000.00")
+    assert report.closures[0].deductible_loss_eur == Decimal("0.00")
+    assert report.years[0].taxable_capital_income_eur == Decimal("2000.00")
+    assert report.years[0].tax_after_credit_eur == Decimal("600.00")
+
+
+def test_equity_savings_closure_rejects_securities_left_behind() -> None:
+    with pytest.raises(TaxInputError, match="entire cash value"):
+        calculate_taxes(
+            [
+                _closure(
+                    gross_amount=Decimal("100"),
+                    account_value_eur=Decimal("800"),
+                    net_deposits_eur=Decimal("1000"),
+                )
+            ]
+        )
+
+
 def test_example_transactions_file() -> None:
     report = calculate_taxes(load_transactions(ROOT / "examples" / "transactions.csv"))
     nokia = next(sale for sale in report.sales if sale.ticker == "NOKIA.HE")
