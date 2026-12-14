@@ -1,0 +1,5 @@
+# Example value for offline runs. Not a live ECB quote.
+name: ECB deposit facility rate
+rate: 0.02
+as_of: 2026-01-01
+source: fixture

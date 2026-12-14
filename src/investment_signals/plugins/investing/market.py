@@ -1,0 +1,401 @@
+"""Market data ports.
+
+``FixtureMarket`` reads the committed example files and is the default, so the
+brief and the tests run offline. ``YFinanceMarket`` is the first live adapter.
+ECB policy-rate retrieval is optional and never blocks the brief.
+"""
+
+import csv
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any, Protocol
+
+import httpx
+import yaml
+
+from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
+
+# Deposit facility rate, last observation, SDMX CSV.
+# https://data.ecb.europa.eu/data/data-categories
+ECB_DEPOSIT_FACILITY_URL = (
+    "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV"
+    "?lastNObservations=1&format=csvdata"
+)
+
+
+class MarketDataError(RuntimeError):
+    """A market-data request could not be satisfied."""
+
+
+class MarketData(Protocol):
+    """Prices, fundamentals, FX, and one policy rate."""
+
+    source: str
+
+    def history(self, ticker: str) -> list[Bar]:
+        """Daily closes in the listing currency."""
+
+    def fundamentals(self, ticker: str) -> Fundamentals:
+        """Point-in-time fundamentals. Missing fields are None."""
+
+    def fx(self, currency: str) -> list[FxBar]:
+        """Euros per one unit of ``currency``. EUR does not need a series."""
+
+    def policy_rate(self) -> PolicyRate:
+        """A reference rate, or an unavailable rate when the source fails."""
+
+
+class FixtureMarket:
+    """Read ``prices.csv``, ``fx.csv``, ``fundamentals.yaml``, and ``policy_rate.yaml``."""
+
+    source = "fixture"
+
+    def __init__(self, directory: Path) -> None:
+        self.directory = directory
+        self._prices = _read_prices(directory / "prices.csv")
+        self._fx = _read_fx(directory / "fx.csv") if (directory / "fx.csv").exists() else {}
+        self._fundamentals = (
+            _read_fundamentals(directory / "fundamentals.yaml")
+            if (directory / "fundamentals.yaml").exists()
+            else {}
+        )
+        policy_path = directory / "policy_rate.yaml"
+        self._policy = (
+            _read_policy(policy_path) if policy_path.exists() else _unavailable("fixture")
+        )
+
+    def history(self, ticker: str) -> list[Bar]:
+        bars = self._prices.get(ticker.upper())
+        if not bars:
+            raise MarketDataError(f"fixture has no prices for {ticker}")
+        return list(bars)
+
+    def fundamentals(self, ticker: str) -> Fundamentals:
+        found = self._fundamentals.get(ticker.upper())
+        if found is not None:
+            return found
+        return Fundamentals(
+            ticker=ticker.upper(),
+            name=ticker.upper(),
+            sector="Unknown",
+            trailing_pe=None,
+            dividend_yield=None,
+            market_cap=None,
+            currency="EUR",
+        )
+
+    def fx(self, currency: str) -> list[FxBar]:
+        code = currency.upper()
+        if code == "EUR":
+            return []
+        bars = self._fx.get(code)
+        if not bars:
+            raise MarketDataError(f"fixture has no euro FX series for {code}")
+        return list(bars)
+
+    def policy_rate(self) -> PolicyRate:
+        return self._policy
+
+
+class YFinanceMarket:
+    """Live prices and fundamentals through yfinance, plus an optional ECB rate."""
+
+    source = "yfinance"
+
+    def __init__(self, start: date, end: date) -> None:
+        if start >= end:
+            raise MarketDataError("the yfinance window is empty")
+        self.start = start
+        self.end = end
+        self._history: dict[str, list[Bar]] = {}
+        self._fx: dict[str, list[FxBar]] = {}
+        self._fundamentals: dict[str, Fundamentals] = {}
+        self._policy: PolicyRate | None = None
+
+    def history(self, ticker: str) -> list[Bar]:
+        key = ticker.upper()
+        if key not in self._history:
+            frame = _download(ticker, self.start, self.end)
+            bars = [Bar(day, close) for day, close in closes_from_frame(frame)]
+            if not bars:
+                raise MarketDataError(f"yfinance returned no closes for {ticker}")
+            self._history[key] = bars
+        return list(self._history[key])
+
+    def fundamentals(self, ticker: str) -> Fundamentals:
+        key = ticker.upper()
+        if key not in self._fundamentals:
+            info = _ticker_info(ticker)
+            self._fundamentals[key] = fundamentals_from_info(key, info)
+        return self._fundamentals[key]
+
+    def fx(self, currency: str) -> list[FxBar]:
+        code = currency.upper()
+        if code == "EUR":
+            return []
+        if code not in self._fx:
+            # EURXXX=X is units of the foreign currency per one euro.
+            pair = f"EUR{code}=X"
+            frame = _download(pair, self.start, self.end)
+            closes = closes_from_frame(frame)
+            self._fx[code] = eur_per_unit_from_euro_pair(closes)
+            if not self._fx[code]:
+                raise MarketDataError(f"yfinance returned no FX closes for {pair}")
+        return list(self._fx[code])
+
+    def policy_rate(self) -> PolicyRate:
+        if self._policy is None:
+            try:
+                self._policy = fetch_ecb_deposit_rate()
+            except (MarketDataError, httpx.HTTPError, OSError):
+                self._policy = _unavailable("ecb")
+        return self._policy
+
+
+def build_market(kind: str, market_dir: Path, today: date | None = None) -> MarketData:
+    """Construct the fixture or yfinance adapter."""
+
+    if kind == "fixture":
+        if not market_dir.exists():
+            raise MarketDataError(f"market fixture directory does not exist: {market_dir}")
+        return FixtureMarket(market_dir)
+    if kind == "yfinance":
+        end = today or date.today()
+        return YFinanceMarket(end - timedelta(days=200), end)
+    raise MarketDataError("market must be fixture or yfinance")
+
+
+def closes_from_frame(frame: Any) -> list[tuple[date, float]]:
+    """Pull a close series out of a yfinance download frame.
+
+    Recent yfinance builds use a flat ``Close`` column or a MultiIndex whose
+    first level is ``Close``. NaN rows are skipped.
+    """
+
+    columns = list(getattr(frame, "columns", []))
+    if not columns:
+        raise MarketDataError("price frame has no columns")
+    close = None
+    if isinstance(columns[0], tuple):
+        for column in columns:
+            if str(column[0]).lower() == "close":
+                close = frame[column]
+                break
+    else:
+        for column in columns:
+            if str(column).lower() == "close":
+                close = frame[column]
+                break
+    if close is None:
+        raise MarketDataError("price frame has no close column")
+    rows: list[tuple[date, float]] = []
+    for index, value in close.items():
+        number = _float_or_none(value)
+        if number is None or number <= 0:
+            continue
+        rows.append((_as_date(index), number))
+    rows.sort(key=lambda item: item[0])
+    return rows
+
+
+def eur_per_unit_from_euro_pair(closes: list[tuple[date, float]]) -> list[FxBar]:
+    """Invert a 'foreign units per euro' series into euros per foreign unit."""
+
+    bars: list[FxBar] = []
+    for day, foreign_per_euro in closes:
+        if foreign_per_euro <= 0:
+            continue
+        bars.append(FxBar(day, 1.0 / foreign_per_euro))
+    return bars
+
+
+def fundamentals_from_info(ticker: str, info: dict[str, Any]) -> Fundamentals:
+    """Map a yfinance ``info`` dict. A dividend yield above 1 is treated as a percent."""
+
+    dividend = _optional_float(info.get("dividendYield"))
+    if dividend is not None and dividend > 1:
+        dividend = dividend / 100.0
+    currency = str(info.get("currency") or "USD").upper()
+    name = str(info.get("shortName") or info.get("longName") or ticker)
+    sector = str(info.get("sector") or "Unknown")
+    return Fundamentals(
+        ticker=ticker,
+        name=name,
+        sector=sector,
+        trailing_pe=_optional_float(info.get("trailingPE")),
+        dividend_yield=dividend,
+        market_cap=_optional_float(info.get("marketCap")),
+        currency=currency,
+    )
+
+
+def parse_ecb_csv(text: str) -> PolicyRate:
+    """Parse an ECB SDMX CSV. Observations are quoted in percent, not as a fraction."""
+
+    reader = csv.DictReader(text.splitlines())
+    last: dict[str, str] | None = None
+    for row in reader:
+        value = (row.get("OBS_VALUE") or "").strip()
+        if value:
+            last = row
+    if last is None:
+        raise MarketDataError("ECB response did not contain an observation")
+    percent = float(last["OBS_VALUE"])
+    raw_period = last.get("TIME_PERIOD") or ""
+    as_of = date.fromisoformat(raw_period[:10])
+    return PolicyRate(
+        name="ECB deposit facility rate",
+        rate=percent / 100.0,
+        as_of=as_of,
+        source="ecb",
+    )
+
+
+def fetch_ecb_deposit_rate(client: httpx.Client | None = None) -> PolicyRate:
+    """Download the latest ECB deposit facility rate."""
+
+    if client is None:
+        with httpx.Client(timeout=10.0) as owned:
+            response = owned.get(ECB_DEPOSIT_FACILITY_URL)
+            response.raise_for_status()
+            return parse_ecb_csv(response.text)
+    response = client.get(ECB_DEPOSIT_FACILITY_URL)
+    response.raise_for_status()
+    return parse_ecb_csv(response.text)
+
+
+def _download(ticker: str, start: date, end: date) -> Any:
+    try:
+        import yfinance as yf
+    except ImportError as exc:
+        raise MarketDataError("yfinance is not installed") from exc
+    # yfinance treats ``end`` as exclusive.
+    frame = yf.download(
+        ticker,
+        start=start.isoformat(),
+        end=(end + timedelta(days=1)).isoformat(),
+        progress=False,
+        auto_adjust=True,
+    )
+    return frame
+
+
+def _ticker_info(ticker: str) -> dict[str, Any]:
+    try:
+        import yfinance as yf
+    except ImportError as exc:
+        raise MarketDataError("yfinance is not installed") from exc
+    info = yf.Ticker(ticker).info
+    if not isinstance(info, dict):
+        return {}
+    return info
+
+
+def _read_prices(path: Path) -> dict[str, list[Bar]]:
+    if not path.exists():
+        raise MarketDataError(f"missing {path}")
+    grouped: dict[str, list[Bar]] = {}
+    for row in _csv_rows(path):
+        ticker = row["ticker"].strip().upper()
+        grouped.setdefault(ticker, []).append(
+            Bar(date.fromisoformat(row["date"]), float(row["close"]))
+        )
+    for bars in grouped.values():
+        bars.sort(key=lambda bar: bar.date)
+    return grouped
+
+
+def _read_fx(path: Path) -> dict[str, list[FxBar]]:
+    grouped: dict[str, list[FxBar]] = {}
+    for row in _csv_rows(path):
+        currency = row["currency"].strip().upper()
+        grouped.setdefault(currency, []).append(
+            FxBar(date.fromisoformat(row["date"]), float(row["eur_per_unit"]))
+        )
+    for bars in grouped.values():
+        bars.sort(key=lambda bar: bar.date)
+    return grouped
+
+
+def _read_fundamentals(path: Path) -> dict[str, Fundamentals]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise MarketDataError(f"{path} must be a mapping of tickers")
+    parsed: dict[str, Fundamentals] = {}
+    for ticker, body in raw.items():
+        if not isinstance(body, dict):
+            raise MarketDataError(f"fundamentals for {ticker} must be a mapping")
+        key = str(ticker).upper()
+        parsed[key] = Fundamentals(
+            ticker=key,
+            name=str(body.get("name") or key),
+            sector=str(body.get("sector") or "Unknown"),
+            trailing_pe=_optional_float(body.get("trailing_pe")),
+            dividend_yield=_optional_float(body.get("dividend_yield")),
+            market_cap=_optional_float(body.get("market_cap")),
+            currency=str(body.get("currency") or "EUR").upper(),
+        )
+    return parsed
+
+
+def _read_policy(path: Path) -> PolicyRate:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise MarketDataError(f"{path} must be a mapping")
+    as_of_raw = raw.get("as_of")
+    as_of = date.fromisoformat(str(as_of_raw)) if as_of_raw else None
+    return PolicyRate(
+        name=str(raw.get("name") or "Policy rate"),
+        rate=_optional_float(raw.get("rate")),
+        as_of=as_of,
+        source=str(raw.get("source") or "fixture"),
+    )
+
+
+def _csv_rows(path: Path) -> list[dict[str, str]]:
+    reader = csv.DictReader(path.read_text(encoding="utf-8").splitlines())
+    if reader.fieldnames is None:
+        raise MarketDataError(f"{path} has no header")
+    rows: list[dict[str, str]] = []
+    for row in reader:
+        if row is None:
+            continue
+        cleaned = {key: (value or "").strip() for key, value in row.items() if key}
+        if any(cleaned.values()):
+            rows.append(cleaned)
+    return rows
+
+
+def _unavailable(source: str) -> PolicyRate:
+    return PolicyRate(name="Policy rate", rate=None, as_of=None, source=source)
+
+
+def _as_date(value: object) -> date:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    iso = getattr(value, "date", None)
+    if callable(iso):
+        converted = iso()
+        if isinstance(converted, datetime):
+            return converted.date()
+        if isinstance(converted, date):
+            return converted
+    return date.fromisoformat(str(value)[:10])
+
+
+def _float_or_none(value: object) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if number != number:  # NaN
+        return None
+    return number
+
+
+def _optional_float(value: object) -> float | None:
+    return _float_or_none(value)

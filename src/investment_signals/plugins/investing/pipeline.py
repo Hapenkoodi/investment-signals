@@ -1,0 +1,504 @@
+"""The weekly brief, as orchestrator stages.
+
+Market data and risk run in code, through the tool registry. Three commentary
+agents then run concurrently, and the coordinator writes the summary. The
+assembler stitches the markdown. The model never supplies a figure.
+"""
+
+import asyncio
+import logging
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from investment_signals.core.guardrails import accept_or_replace, injection_phrase
+from investment_signals.core.interfaces import TextCompleter
+from investment_signals.core.llm import (
+    OutputError,
+    ScriptLibrary,
+    build_completer,
+    interpret,
+    resolve_provider,
+)
+from investment_signals.core.memory import SqliteVectorStore, chunk_text, read_text_file
+from investment_signals.core.observability import CostLog, Tracer, build_exporter
+from investment_signals.core.orchestrator import Orchestrator, Stage
+from investment_signals.core.storage import RunRecord, RunStore
+from investment_signals.core.tools import Tool, ToolError, ToolRegistry
+from investment_signals.plugins.investing.agents import (
+    COORDINATOR_SYSTEM,
+    DATA_SYSTEM,
+    FALLBACK_COORDINATOR,
+    FALLBACK_SECTION,
+    NEWS_SYSTEM,
+    RISK_SYSTEM,
+    script_library,
+)
+from investment_signals.plugins.investing.brief import render_brief
+from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
+from investment_signals.plugins.investing.models import (
+    Bar,
+    CoordinatorDraft,
+    Fundamentals,
+    FxBar,
+    PolicyRate,
+    Portfolio,
+    RiskReport,
+    SectionCommentary,
+)
+from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.risk import RiskError, compute_risk, situation_notes
+
+logger = logging.getLogger(__name__)
+_DOCUMENT_SUFFIXES = {".md", ".txt", ".markdown", ".pdf"}
+
+
+class BriefError(RuntimeError):
+    """The brief could not be assembled."""
+
+
+@dataclass(frozen=True)
+class BriefConfig:
+    """Inputs for one brief. Paths are explicit so tests stay off the network."""
+
+    portfolio_path: Path
+    provider: str = "fake"
+    market: str = "fixture"
+    market_dir: Path = Path("examples/market")
+    news_dir: Path | None = None
+    reports_dir: Path | None = None
+    db_path: Path = Path("data/private/signals.db")
+
+
+@dataclass
+class BriefResult:
+    """The markdown brief plus the run's cost and trace."""
+
+    markdown: str
+    run_id: str
+    provider: str
+    model: str
+    cost: CostLog
+    trace: dict[str, object]
+    rejected_documents: list[str]
+    guardrail_notes: list[str]
+
+
+@dataclass
+class _State:
+    config: BriefConfig
+    provider: str
+    portfolio: Portfolio | None = None
+    risk: RiskReport | None = None
+    fundamentals: list[Fundamentals] = field(default_factory=list)
+    policy: PolicyRate | None = None
+    excerpts: list[tuple[str, str]] = field(default_factory=list)
+    rejected: list[str] = field(default_factory=list)
+    data_notes: SectionCommentary | None = None
+    risk_notes: SectionCommentary | None = None
+    news_notes: SectionCommentary | None = None
+    coordinator: CoordinatorDraft | None = None
+    guardrail_notes: list[str] = field(default_factory=list)
+    markdown: str = ""
+    run_id: str = ""
+    model_name: str = ""
+
+
+async def run_brief(config: BriefConfig, scripts: ScriptLibrary | None = None) -> BriefResult:
+    """Run the investing pipeline and persist the run."""
+
+    provider = resolve_provider(config.provider)
+    market = build_market(config.market, config.market_dir)
+    library = scripts if scripts is not None else script_library()
+    completer = build_completer(provider, library if provider == "fake" else None)
+    tracer = Tracer()
+    cost = CostLog()
+    vectors = SqliteVectorStore(config.db_path)
+    runs = RunStore(config.db_path)
+    registry = _registry(market, vectors)
+    state = _State(config=config, provider=provider)
+    try:
+        stages = _stages(
+            state=state,
+            market=market,
+            completer=completer,
+            cost=cost,
+            registry=registry,
+            vectors=vectors,
+            runs=runs,
+            tracer=tracer,
+        )
+        await Orchestrator(tracer).run(stages)
+    finally:
+        vectors.close()
+        runs.close()
+    if not state.markdown or not state.run_id:
+        raise BriefError("the pipeline finished without a brief")
+    trace = tracer.to_dict()
+    try:
+        build_exporter().export(trace)
+    except Exception:
+        logger.warning("trace export failed", exc_info=True)
+    return BriefResult(
+        markdown=state.markdown,
+        run_id=state.run_id,
+        provider=provider,
+        model=state.model_name or provider,
+        cost=cost,
+        trace=trace,
+        rejected_documents=list(state.rejected),
+        guardrail_notes=list(state.guardrail_notes),
+    )
+
+
+def _stages(
+    *,
+    state: _State,
+    market: MarketData,
+    completer: TextCompleter,
+    cost: CostLog,
+    registry: ToolRegistry,
+    vectors: SqliteVectorStore,
+    runs: RunStore,
+    tracer: Tracer,
+) -> list[Stage]:
+    async def load() -> None:
+        try:
+            state.portfolio = load_portfolio(state.config.portfolio_path)
+        except PortfolioError as exc:
+            raise BriefError(str(exc)) from exc
+
+    async def market_data() -> None:
+        portfolio = _require_portfolio(state)
+        prices: dict[str, list[Bar]] = {}
+        fx: dict[str, list[FxBar]] = {}
+        fundamentals: list[Fundamentals] = []
+        for holding in portfolio.holdings:
+            prices[holding.ticker] = _call(
+                tracer, registry, "get_price_history", ticker=holding.ticker
+            )
+            fundamentals.append(_call(tracer, registry, "get_fundamentals", ticker=holding.ticker))
+            if holding.currency != "EUR" and holding.currency not in fx:
+                fx[holding.currency] = _call(
+                    tracer, registry, "get_fx_rate", currency=holding.currency
+                )
+        policy = _call(tracer, registry, "get_policy_rate")
+        sectors = {item.ticker: item.sector for item in fundamentals}
+        try:
+            state.risk = compute_risk(portfolio, prices, fx, sectors)
+        except RiskError as exc:
+            raise BriefError(str(exc)) from exc
+        state.fundamentals = fundamentals
+        state.policy = policy
+
+    async def retrieve() -> None:
+        portfolio = _require_portfolio(state)
+        documents = _load_documents(state.config.news_dir) + _load_documents(
+            state.config.reports_dir
+        )
+        kept: list[tuple[str, str]] = []
+        for name, text in documents:
+            phrase = injection_phrase(text)
+            if phrase is not None:
+                state.rejected.append(name)
+                logger.warning("dropped %s because it contained %r", name, phrase)
+                continue
+            kept.append((name, text))
+        state.rejected.sort()
+        chunks = [chunk for name, text in kept for chunk in chunk_text(name, text)]
+        with tracer.span("memory.index", documents=str(len(kept))):
+            vectors.clear()
+            vectors.add(chunks)
+        query = " ".join(holding.name for holding in portfolio.holdings) + " portfolio weekly"
+        hits = _call(tracer, registry, "search_documents", query=query, k=4)
+        state.excerpts = [(hit.source, _excerpt(hit.text)) for hit in hits]
+
+    async def commentaries() -> None:
+        await asyncio.gather(_data_agent(), _news_agent(), _risk_agent())
+
+    async def _data_agent() -> None:
+        with tracer.span("agent.data_analyst"):
+            state.data_notes = await _comment(
+                completer,
+                cost,
+                agent_id="data_analyst",
+                system=DATA_SYSTEM,
+                user=_data_prompt(state),
+            )
+
+    async def _news_agent() -> None:
+        agent_id = "news_reader:empty" if not state.excerpts else "news_reader"
+        with tracer.span("agent.news_reader"):
+            state.news_notes = await _comment(
+                completer,
+                cost,
+                agent_id=agent_id,
+                system=NEWS_SYSTEM,
+                user=_news_prompt(state),
+            )
+
+    async def _risk_agent() -> None:
+        with tracer.span("agent.risk_analyst"):
+            state.risk_notes = await _comment(
+                completer,
+                cost,
+                agent_id="risk_analyst",
+                system=RISK_SYSTEM,
+                user=_risk_prompt(state),
+            )
+
+    async def coordinate() -> None:
+        with tracer.span("agent.coordinator"):
+            state.coordinator = await _coordinate(completer, cost, state)
+
+    async def assemble() -> None:
+        risk = state.risk
+        policy = state.policy
+        if (
+            risk is None
+            or policy is None
+            or state.data_notes is None
+            or state.risk_notes is None
+            or state.news_notes is None
+            or state.coordinator is None
+            or state.portfolio is None
+        ):
+            raise BriefError("a stage finished without its output")
+        state.markdown = render_brief(
+            portfolio_name=state.portfolio.name,
+            provider=state.provider,
+            market_source=market.source,
+            risk=risk,
+            fundamentals=state.fundamentals,
+            policy=policy,
+            data_notes=state.data_notes,
+            risk_notes=state.risk_notes,
+            news_notes=state.news_notes,
+            coordinator=state.coordinator,
+            excerpts=state.excerpts,
+            rejected_documents=state.rejected,
+            guardrail_notes=state.guardrail_notes,
+        )
+
+    async def persist() -> None:
+        portfolio = _require_portfolio(state)
+        risk = state.risk
+        if risk is None or not state.markdown:
+            raise BriefError("nothing to persist")
+        state.run_id = uuid.uuid4().hex
+        state.model_name = cost.events[-1].model if cost.events else state.provider
+        record = RunRecord(
+            id=state.run_id,
+            created_at=datetime.now(UTC).isoformat(),
+            plugin="investing",
+            provider=state.provider,
+            model=state.model_name,
+            portfolio_name=portfolio.name,
+            as_of=risk.as_of.isoformat(),
+            status="ok",
+            input_tokens=cost.input_tokens,
+            output_tokens=cost.output_tokens,
+            cost_usd=str(cost.cost_usd),
+            brief_markdown=state.markdown,
+        )
+        with tracer.span("storage.save"):
+            runs.save(record, tracer, cost)
+
+    return [
+        Stage("load_portfolio", load),
+        Stage("market_data", market_data),
+        Stage("retrieve", retrieve),
+        Stage("commentaries", commentaries),
+        Stage("coordinator", coordinate),
+        Stage("assemble", assemble),
+        Stage("persist", persist),
+    ]
+
+
+def _registry(market: MarketData, vectors: SqliteVectorStore) -> ToolRegistry:
+    registry = ToolRegistry()
+    registry.register(
+        Tool(
+            "get_price_history",
+            "Daily closes for one ticker from the market adapter.",
+            lambda ticker: market.history(str(ticker)),
+        )
+    )
+    registry.register(
+        Tool(
+            "get_fundamentals",
+            "Fundamentals for one ticker from the market adapter.",
+            lambda ticker: market.fundamentals(str(ticker)),
+        )
+    )
+    registry.register(
+        Tool(
+            "get_fx_rate",
+            "Euros per unit of a foreign currency.",
+            lambda currency: market.fx(str(currency)),
+        )
+    )
+    registry.register(
+        Tool(
+            "get_policy_rate",
+            "The reference policy rate, or an unavailable rate.",
+            lambda: market.policy_rate(),
+        )
+    )
+    registry.register(
+        Tool(
+            "search_documents",
+            "Nearest stored chunks for a query.",
+            lambda query, k: vectors.query(str(query), int(k)),
+        )
+    )
+    return registry
+
+
+def _call(tracer: Tracer, registry: ToolRegistry, name: str, **kwargs: object) -> Any:
+    attributes = {key: str(value) for key, value in kwargs.items()}
+    with tracer.span(f"tool.{name}", **attributes):
+        try:
+            return registry.invoke(name, **kwargs)
+        except (MarketDataError, ToolError) as exc:
+            raise BriefError(str(exc)) from exc
+
+
+async def _comment(
+    completer: TextCompleter,
+    cost: CostLog,
+    *,
+    agent_id: str,
+    system: str,
+    user: str,
+) -> SectionCommentary:
+    async def produce(instruction: str) -> SectionCommentary:
+        try:
+            draft, event = await interpret(
+                completer,
+                agent_id=agent_id,
+                system=system,
+                user=f"{user}\n{instruction}",
+                output_type=SectionCommentary,
+            )
+        except OutputError as exc:
+            raise BriefError(f"{agent_id} did not return valid commentary: {exc}") from exc
+        cost.add(event)
+        return draft
+
+    draft, status = await accept_or_replace(produce, FALLBACK_SECTION)
+    if status == "replaced":
+        logger.warning("replaced %s commentary because it contained a digit", agent_id)
+    return draft
+
+
+async def _coordinate(
+    completer: TextCompleter,
+    cost: CostLog,
+    state: _State,
+) -> CoordinatorDraft:
+    async def produce(instruction: str) -> CoordinatorDraft:
+        try:
+            draft, event = await interpret(
+                completer,
+                agent_id="coordinator",
+                system=COORDINATOR_SYSTEM,
+                user=f"{_coordinator_prompt(state)}\n{instruction}",
+                output_type=CoordinatorDraft,
+            )
+        except OutputError as exc:
+            raise BriefError(f"coordinator did not return a valid draft: {exc}") from exc
+        cost.add(event)
+        return draft
+
+    draft, status = await accept_or_replace(produce, FALLBACK_COORDINATOR)
+    if status != "accepted":
+        state.guardrail_notes.append(f"coordinator draft status: {status}.")
+    return draft
+
+
+def _data_prompt(state: _State) -> str:
+    portfolio = _require_portfolio(state)
+    risk = _require_risk(state)
+    names = ", ".join(holding.name for holding in portfolio.holdings)
+    lines = [f"Companies: {names}", "Situation:"]
+    lines.extend(situation_notes(risk))
+    lines.append("Write a headline and two short paragraphs.")
+    return "\n".join(lines)
+
+
+def _risk_prompt(state: _State) -> str:
+    risk = _require_risk(state)
+    lines = ["Situation:"]
+    lines.extend(situation_notes(risk))
+    lines.append("Alert codes: " + ", ".join(alert.code for alert in risk.alerts))
+    lines.append("Write a headline and two short paragraphs.")
+    return "\n".join(lines)
+
+
+def _news_prompt(state: _State) -> str:
+    if not state.excerpts:
+        return "DOCUMENT_STATE: empty\nNo source documents were indexed."
+    lines = ["DOCUMENT_STATE: ready", "Sources:"]
+    for source, text in state.excerpts:
+        lines.append(f"- {source}: {_without_digits(text)}")
+    lines.append("Write a headline and two short paragraphs about the background only.")
+    return "\n".join(lines)
+
+
+def _coordinator_prompt(state: _State) -> str:
+    risk = _require_risk(state)
+    notes = [
+        state.data_notes.headline if state.data_notes else "",
+        state.risk_notes.headline if state.risk_notes else "",
+        state.news_notes.headline if state.news_notes else "",
+    ]
+    alerts = ", ".join(f"{alert.severity} {alert.code}" for alert in risk.alerts) or "none"
+    lines = ["Agent headlines:"]
+    lines.extend(f"- {note}" for note in notes if note)
+    lines.append(f"Alert codes: {alerts}")
+    lines.extend(situation_notes(risk))
+    lines.append("Write a headline, a short summary, and a reading order.")
+    return "\n".join(lines)
+
+
+def _load_documents(directory: Path | None) -> list[tuple[str, str]]:
+    if directory is None:
+        return []
+    if not directory.exists():
+        raise BriefError(f"document directory does not exist: {directory}")
+    documents: list[tuple[str, str]] = []
+    paths = [
+        path
+        for path in directory.iterdir()
+        if path.is_file() and path.suffix.lower() in _DOCUMENT_SUFFIXES
+    ]
+    for path in sorted(paths, key=lambda item: item.name):
+        documents.append((path.name, read_text_file(path)))
+    return documents
+
+
+def _excerpt(text: str) -> str:
+    collapsed = re.sub(r"\s+", " ", text).strip()
+    if len(collapsed) <= 400:
+        return collapsed
+    return collapsed[:397].rstrip() + "..."
+
+
+def _without_digits(text: str) -> str:
+    return re.sub(r"\d+", " ", text)
+
+
+def _require_portfolio(state: _State) -> Portfolio:
+    if state.portfolio is None:
+        raise BriefError("portfolio was not loaded")
+    return state.portfolio
+
+
+def _require_risk(state: _State) -> RiskReport:
+    if state.risk is None:
+        raise BriefError("risk was not computed")
+    return state.risk
