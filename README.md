@@ -11,6 +11,49 @@ A small multi-agent research platform. The core is domain-agnostic. Version 0.3 
 
 The model writes prose. It does not compute returns, weights, risk, or tax. Those figures come from ordinary Python, and a guardrail drops any draft that contains a digit.
 
+## What this project demonstrates
+
+| Skill | Where it shows up |
+| --- | --- |
+| Agent orchestration | [`core/orchestrator.py`](src/investment_signals/core/orchestrator.py) runs named stages. Commentary runs concurrently under one parent span. [`tests/test_core.py`](tests/test_core.py) checks that nesting. Introduced in [PR #1](https://github.com/Hapenkoodi/investment-signals/pull/1). |
+| Evals | [`evals/test_golden_brief.py`](evals/test_golden_brief.py) locks a hand-built price path and `examples/sample_brief.md`. [`evals/test_vero_examples.py`](evals/test_vero_examples.py) locks the Vero.fi examples. CI uploads `python -m evals.report`. Expanded in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
+| Guardrails (no-digits rule) | [`core/guardrails.py`](src/investment_signals/core/guardrails.py) retries a draft that contains a digit, then replaces it. Covered by `test_a_digit_in_the_draft_is_replaced` in [`evals/test_guardrails.py`](evals/test_guardrails.py) and by `test_digit_guardrail_retries_then_replaces` in [`tests/test_core.py`](tests/test_core.py). |
+| Prompt-injection defence | The same module drops a document that tries to override the instructions. [`examples/news/prompt_injection.txt`](examples/news/prompt_injection.txt) is named in the brief and not quoted. `test_example_brief_uses_tools_and_rejects_the_injection` in [`tests/test_brief.py`](tests/test_brief.py) and `test_injection_samples_are_caught_and_ordinary_notes_are_not` in [`evals/test_guardrails.py`](evals/test_guardrails.py). |
+| Cost tracking | [`core/observability.py`](src/investment_signals/core/observability.py) records tokens and a USD cost on each run. [`core/storage.py`](src/investment_signals/core/storage.py) keeps the spans and the usage rows in SQLite. The dashboard lists them. The fake provider is priced at zero. Poe prices in the log are planning estimates, not an invoice. |
+| Testing and CI (unit, golden, end to end) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, format, mypy, `pytest tests`, `pytest evals`, the eval report, and the example brief. [`tests/test_web_api.py`](tests/test_web_api.py) covers the dashboard API. [`tests/test_web_ui.py`](tests/test_web_ui.py) is the Playwright walk-through with the fake provider, added in [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
+| Plugin architecture | [`plugins/base.py`](src/investment_signals/plugins/base.py) is the port. [`plugins/registry.py`](src/investment_signals/plugins/registry.py) lists `investing` as ready and `forest` as planned. The CLI command `investment-signals plugins` prints that list. |
+| Deterministic Finnish tax logic | [`src/fi_tax/`](src/fi_tax/) does not call a model. [`tests/test_fi_tax.py`](tests/test_fi_tax.py) and [`evals/test_vero_examples.py`](evals/test_vero_examples.py) cover FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, and equity-savings closure. Wired into the brief in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
+| Local-first privacy | `data/private/` is gitignored. The example files are fiction. `investment-signals web` binds to `127.0.0.1` only. See [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md) and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
+
+## How this was built
+
+AI coding agents developed this repository from written specifications. Each version was delivered as a pull request, and CI ran lint, types, tests, and evals on that pull request. The repository owner acted as product owner and architect: requirements, review, and the decisions in [`docs/adr/`](docs/adr/). Agents also wrote tests and evals, and were used in review.
+
+The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals/pull/1) (merged), [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2), and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3).
+
+## Metrics
+
+Counts below are from this tree. `uv run pytest --collect-only` collects **51** tests: **44** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+| Metric | Status |
+| --- | --- |
+| Tests collected by `uv run pytest` | 51 (44 in `tests/`, 7 in `evals/`) |
+| CI | The badge above |
+| Cost per brief with a live model | Coming in v0.4 (first live run) |
+| Eval pass rate with a real model | Coming in v0.4 (first live run) |
+| Model comparison | Coming in v0.4 (first live run) |
+
+The fake provider used in CI is priced at zero in code. That is not a measured live-model cost. Poe amounts in the run log are planning estimates from environment variables.
+
+## Decisions
+
+- [0001. The LLM never computes numbers](docs/adr/0001-llm-never-computes-numbers.md)
+- [0002. Domain-agnostic core plus plugins](docs/adr/0002-core-plus-plugins.md)
+- [0003. PydanticAI plus a thin asyncio orchestrator](docs/adr/0003-pydanticai-and-asyncio.md)
+- [0004. Local data and a localhost dashboard](docs/adr/0004-local-data-and-localhost-dashboard.md)
+- [0005. LLM provider behind an interface, defaulting to Poe](docs/adr/0005-llm-provider-interface.md)
+- [0006. Deterministic fi_tax, and no tax advice](docs/adr/0006-deterministic-fi-tax.md)
+
 ## Architecture
 
 ```mermaid
@@ -259,8 +302,8 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 
 - **v0.2.** The brief includes the tax section, LanceDB retrieval, and the expanded eval report.
 - **v0.3.** This version. A local dashboard to view the portfolio, edit holdings and transactions, and start a brief. Scheduled runs are still ahead.
-- **v0.4.** AWS CDK deployment and hosted observability. There is no public deployment in this version.
-- **v0.5.** Forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
+- **v0.4.** AWS CDK deployment and hosted observability, including the first live run: cost per brief, an eval pass rate with a real model, and a model comparison. There is no public deployment in this version. A later public page would be a static demo of the fictional examples, as in [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md).
+- **v0.5.** An MCP server for the portfolio tools, and the forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The forest placeholder is `investment_signals.plugins.forest`.
 
 ## Security
 
