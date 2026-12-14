@@ -25,7 +25,13 @@ class Orchestrator:
     def __init__(self, tracer: Tracer) -> None:
         self.tracer = tracer
 
-    async def run(self, stages: Sequence[Stage]) -> None:
+    async def run(
+        self,
+        stages: Sequence[Stage],
+        on_stage: Callable[[str], None] | None = None,
+    ) -> None:
         for stage in stages:
+            if on_stage is not None:
+                on_stage(stage.name)
             with self.tracer.span(f"stage.{stage.name}"):
                 await stage.run()

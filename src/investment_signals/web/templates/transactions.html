@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block main %}
+  <h1>Tapahtumat</h1>
+  <p class="lede">Ostot, myynnit ja osingot lisätään paikalliseen CSV-tiedostoon. Vero lasketaan siitä, ei mallista.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <section class="split">
+    <div class="panel">
+      <h2>Kirjatut tapahtumat</h2>
+      <table>
+        <thead>
+          <tr><th>Päivä</th><th>Tunnus</th><th>Laji</th><th class="num">Määrä</th><th class="num">Hinta tai brutto</th></tr>
+        </thead>
+        <tbody>
+          {% for trade in trades %}
+          <tr>
+            <td>{{ trade.trade_date.isoformat() }}</td>
+            <td>{{ trade.ticker }}</td>
+            <td>{{ action_fi(trade.action) }}</td>
+            <td class="num">{{ trade.quantity }}</td>
+            <td class="num">{{ trade.unit_price if trade.unit_price is not none else trade.gross_amount }} {{ trade.currency }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5">Ei tapahtumia.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="padding:18px">
+      <h2>Lisää tapahtuma</h2>
+      <form class="stack" method="post" action="/transactions">
+        <label>Päivä <input type="date" name="trade_date" required></label>
+        <label>Tunnus <input name="ticker" required></label>
+        <label>Laji
+          <select name="action">
+            <option value="buy">Osto</option>
+            <option value="sell">Myynti</option>
+            <option value="dividend">Osinko</option>
+          </select>
+        </label>
+        <label>Tili
+          <select name="account">
+            <option value="arvo-osuustili">Arvo-osuustili</option>
+            <option value="osakesaastotili">Osakesäästötili</option>
+          </select>
+        </label>
+        <label>Määrä <input name="quantity" value="0" inputmode="decimal"></label>
+        <label>Yksikköhinta <input name="unit_price" inputmode="decimal"></label>
+        <label>Bruttosumma osingolle <input name="gross_amount" inputmode="decimal"></label>
+        <label>Valuutta
+          <select name="currency">
+            <option>EUR</option><option>USD</option><option>SEK</option>
+          </select>
+        </label>
+        <label>Kulu <input name="fee" value="0" inputmode="decimal"></label>
+        <label>Euroa per valuuttayksikkö <input name="fx_rate_to_eur" value="1" inputmode="decimal" required></label>
+        <button type="submit">Lisää tapahtuma</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}

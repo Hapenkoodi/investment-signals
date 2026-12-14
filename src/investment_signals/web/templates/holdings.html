@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block main %}
+  <h1>Salkku</h1>
+  <p class="lede">Positiot tallennetaan paikalliseen tiedostoon, jota git ei seuraa.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if request.query_params.get('error') %}<p class="error">Muutosta ei voitu tallentaa.</p>{% endif %}
+
+  <section class="split">
+    <div class="panel">
+      <h2>Positiot</h2>
+      <table>
+        <thead>
+          <tr><th>Tunnus</th><th>Nimi</th><th class="num">Määrä</th><th class="num">Hankintameno</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for holding in holdings %}
+          <tr>
+            <td>{{ holding.ticker }}</td>
+            <td>{{ holding.name }}</td>
+            <td class="num">{{ holding.shares | whole }} {{ holding.currency }}</td>
+            <td class="num">{{ fi_eur(holding.cost_basis_eur) }}</td>
+            <td class="row-actions">
+              <a class="button" href="/holdings/{{ holding.ticker }}">Muokkaa</a>
+              <form method="post" action="/holdings/{{ holding.ticker }}/delete" onsubmit="return confirm('Poistetaanko positio?')">
+                <button class="quiet" type="submit">Poista</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form class="stack" method="post" action="/cash">
+        <label>Käteinen euroina
+          <input name="cash_eur" value="{{ cash | whole }}" inputmode="decimal" required>
+        </label>
+        <button type="submit">Tallenna käteinen</button>
+      </form>
+    </div>
+    <div class="card" style="padding:18px">
+      <h2>Lisää osake</h2>
+      <form class="stack" method="post" action="/holdings">
+        {% include "holding_fields.html" %}
+        <button type="submit">Lisää positio</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}

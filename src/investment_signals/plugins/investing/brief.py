@@ -44,6 +44,7 @@ def render_brief(
     excerpts: list[tuple[str, str]],
     rejected_documents: list[str],
     guardrail_notes: list[str],
+    skipped_tickers: list[str] | None = None,
 ) -> str:
     """Build the markdown brief, including a machine-readable facts block."""
 
@@ -89,7 +90,7 @@ def render_brief(
     else:
         lines.append("No rule fired on this portfolio.")
     lines.extend(["", "## Method", ""])
-    lines.extend(_method(risk, market_source, guardrail_notes))
+    lines.extend(_method(risk, market_source, guardrail_notes, skipped_tickers or []))
     lines.extend(["", embed_facts(facts_payload(risk, tax)), ""])
     return "\n".join(lines)
 
@@ -371,7 +372,12 @@ def _news(
     return lines
 
 
-def _method(risk: RiskReport, market_source: str, guardrail_notes: list[str]) -> list[str]:
+def _method(
+    risk: RiskReport,
+    market_source: str,
+    guardrail_notes: list[str],
+    skipped_tickers: list[str],
+) -> list[str]:
     lines = [
         "Share counts are held constant across the window, so the return is a price",
         "return of the current portfolio, not a time-weighted return. Volatility is",
@@ -385,6 +391,9 @@ def _method(risk: RiskReport, market_source: str, guardrail_notes: list[str]) ->
     ]
     if market_source == "fixture":
         lines.append("Fixture prices and the policy rate are example values for offline runs.")
+    if skipped_tickers:
+        names = ", ".join(skipped_tickers)
+        lines.append(f"No market price for: {names}. Those positions are left out of the figures.")
     if guardrail_notes:
         lines.append("Guardrail: " + " ".join(guardrail_notes))
     lines.append(f"Window length: {(risk.as_of - risk.window_start).days} calendar days.")

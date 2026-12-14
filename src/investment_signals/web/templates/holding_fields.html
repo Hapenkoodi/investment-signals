@@ -1,0 +1,25 @@
+<label>Tunnus
+  <input name="ticker" value="{{ holding.ticker if holding else '' }}" required maxlength="16">
+</label>
+<label>Nimi
+  <input name="name" value="{{ holding.name if holding else '' }}" required maxlength="80">
+</label>
+<label>Määrä
+  <input name="shares" value="{{ holding.shares if holding else '' }}" inputmode="decimal" required>
+</label>
+<label>Hankintameno euroina
+  <input name="cost_basis_eur" value="{{ holding.cost_basis_eur if holding else '' }}" inputmode="decimal" required>
+</label>
+<label>Valuutta
+  <select name="currency">
+    {% for code in ['EUR', 'USD', 'SEK'] %}
+      <option value="{{ code }}" {% if holding and holding.currency == code %}selected{% endif %}>{{ code }}</option>
+    {% endfor %}
+  </select>
+</label>
+<label>Tili
+  <select name="account">
+    <option value="arvo-osuustili" {% if holding and holding.account == 'arvo-osuustili' %}selected{% endif %}>Arvo-osuustili</option>
+    <option value="osakesaastotili" {% if holding and holding.account == 'osakesaastotili' %}selected{% endif %}>Osakesäästötili</option>
+  </select>
+</label>

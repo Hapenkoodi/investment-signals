@@ -1,0 +1,210 @@
+"""Read and write the private portfolio and transaction files."""
+
+import csv
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from fi_tax.io import COLUMNS
+from fi_tax.models import Transaction
+from investment_signals.plugins.investing.models import Holding, Portfolio
+from investment_signals.plugins.investing.portfolio import load_portfolio, save_portfolio
+
+Account = Literal["arvo-osuustili", "osakesaastotili"]
+Currency = Literal["EUR", "USD", "SEK"]
+TradeAction = Literal["buy", "sell", "dividend"]
+
+
+def clean_ticker(value: str) -> str:
+    token = value.strip().upper()
+    allowed = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")
+    if not token or any(char not in allowed for char in token):
+        raise ValueError("tunnus saa sisältää vain kirjaimia, numeroita, pisteen ja viivan")
+    return token
+
+
+class FormError(ValueError):
+    """A form the user can correct."""
+
+
+class HoldingForm(BaseModel):
+    """One position edited in the browser."""
+
+    ticker: str = Field(min_length=1, max_length=16)
+    name: str = Field(min_length=1, max_length=80)
+    shares: float = Field(gt=0)
+    currency: Currency
+    cost_basis_eur: float = Field(ge=0)
+    account: Account
+
+    @field_validator("ticker")
+    @classmethod
+    def _ticker(cls, value: str) -> str:
+        return clean_ticker(value)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        text = " ".join(value.split())
+        if not text:
+            raise ValueError("nimi puuttuu")
+        return text
+
+
+class TradeForm(BaseModel):
+    """A buy, sell, or dividend appended to the local CSV."""
+
+    trade_date: date
+    ticker: str = Field(min_length=1, max_length=16)
+    action: TradeAction
+    account: Account
+    quantity: Decimal = Field(ge=0)
+    unit_price: Decimal | None = None
+    gross_amount: Decimal | None = None
+    currency: Currency
+    fee: Decimal = Field(default=Decimal("0"), ge=0)
+    fx_rate_to_eur: Decimal = Field(gt=0)
+
+    @field_validator("ticker")
+    @classmethod
+    def _ticker(cls, value: str) -> str:
+        return clean_ticker(value)
+
+
+def explain(exc: ValidationError) -> str:
+    """First validation message, for the form."""
+
+    errors = exc.errors()
+    if not errors:
+        return "Tarkista lomake."
+    message = errors[0].get("msg", "Tarkista lomake.")
+    return str(message).removeprefix("Value error, ")
+
+
+def add_holding(path: Path, form: HoldingForm, *, cash_eur: float | None = None) -> Portfolio:
+    portfolio = load_portfolio(path)
+    if any(item.ticker == form.ticker for item in portfolio.holdings):
+        raise FormError(f"{form.ticker} on jo salkussa.")
+    holdings = [*portfolio.holdings, _holding(form)]
+    updated = _with(portfolio, holdings, cash_eur)
+    save_portfolio(path, updated)
+    return updated
+
+
+def update_holding(
+    path: Path,
+    ticker: str,
+    form: HoldingForm,
+    *,
+    cash_eur: float | None = None,
+) -> Portfolio:
+    portfolio = load_portfolio(path)
+    key = ticker.strip().upper()
+    if not any(item.ticker == key for item in portfolio.holdings):
+        raise FormError(f"{key} ei ole salkussa.")
+    if form.ticker != key and any(item.ticker == form.ticker for item in portfolio.holdings):
+        raise FormError(f"{form.ticker} on jo salkussa.")
+    holdings = [_holding(form) if item.ticker == key else item for item in portfolio.holdings]
+    updated = _with(portfolio, holdings, cash_eur)
+    save_portfolio(path, updated)
+    return updated
+
+
+def delete_holding(path: Path, ticker: str) -> Portfolio:
+    portfolio = load_portfolio(path)
+    key = ticker.strip().upper()
+    holdings = [item for item in portfolio.holdings if item.ticker != key]
+    if len(holdings) == len(portfolio.holdings):
+        raise FormError(f"{key} ei ole salkussa.")
+    if not holdings:
+        raise FormError("Salkussa on oltava vähintään yksi positio.")
+    updated = _with(portfolio, holdings, None)
+    save_portfolio(path, updated)
+    return updated
+
+
+def update_cash(path: Path, cash_eur: float) -> Portfolio:
+    if cash_eur < 0:
+        raise FormError("Käteinen ei voi olla negatiivinen.")
+    portfolio = load_portfolio(path)
+    updated = _with(portfolio, list(portfolio.holdings), cash_eur)
+    save_portfolio(path, updated)
+    return updated
+
+
+def append_trade(path: Path, form: TradeForm) -> Transaction:
+    payload: dict[str, object] = {
+        "trade_date": form.trade_date,
+        "account": form.account,
+        "ticker": form.ticker,
+        "action": form.action,
+        "quantity": form.quantity,
+        "unit_price": form.unit_price,
+        "gross_amount": form.gross_amount,
+        "currency": form.currency,
+        "fee": form.fee,
+        "fx_rate_to_eur": form.fx_rate_to_eur,
+        "withholding_tax": Decimal("0"),
+        "notes": "",
+        "listed": True,
+    }
+    try:
+        trade = Transaction.model_validate(payload)
+    except ValidationError as exc:
+        raise FormError(explain(exc)) from exc
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_header = not path.exists() or path.stat().st_size == 0
+    with path.open("a", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        if write_header:
+            writer.writeheader()
+        writer.writerow(_csv_row(trade))
+    return trade
+
+
+def _holding(form: HoldingForm) -> Holding:
+    return Holding(
+        ticker=form.ticker,
+        name=form.name,
+        shares=form.shares,
+        currency=form.currency,
+        cost_basis_eur=form.cost_basis_eur,
+        account=form.account,
+    )
+
+
+def _with(portfolio: Portfolio, holdings: list[Holding], cash_eur: float | None) -> Portfolio:
+    return Portfolio(
+        name=portfolio.name,
+        base_currency=portfolio.base_currency,
+        cash_eur=portfolio.cash_eur if cash_eur is None else cash_eur,
+        holdings=holdings,
+    )
+
+
+def _csv_row(trade: Transaction) -> dict[str, str]:
+    def decimal(value: Decimal | None) -> str:
+        if value is None:
+            return ""
+        return format(value, "f")
+
+    return {
+        "trade_date": trade.trade_date.isoformat(),
+        "account": trade.account,
+        "ticker": trade.ticker,
+        "action": trade.action,
+        "quantity": decimal(trade.quantity),
+        "unit_price": decimal(trade.unit_price),
+        "gross_amount": decimal(trade.gross_amount),
+        "currency": trade.currency,
+        "fee": decimal(trade.fee),
+        "fx_rate_to_eur": decimal(trade.fx_rate_to_eur),
+        "withholding_tax": decimal(trade.withholding_tax),
+        "account_value_eur": decimal(trade.account_value_eur),
+        "net_deposits_eur": decimal(trade.net_deposits_eur),
+        "notes": trade.notes,
+        "listed": "true" if trade.listed else "false",
+    }

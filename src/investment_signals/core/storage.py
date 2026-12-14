@@ -157,6 +157,31 @@ class RunStore:
             raise KeyError(run_id)
         return RunRecord(*row)
 
+    def list_runs(self) -> list[RunRecord]:
+        """Newest runs first. The markdown is included so a page can render it."""
+
+        rows = self._conn.execute(
+            """
+            SELECT id, created_at, plugin, provider, model, portfolio_name, as_of,
+                   status, input_tokens, output_tokens, cost_usd, brief_markdown
+            FROM runs
+            ORDER BY created_at DESC
+            """
+        ).fetchall()
+        return [RunRecord(*row) for row in rows]
+
+    def spans_for(self, run_id: str) -> list[tuple[str, int, int]]:
+        rows = self._conn.execute(
+            """
+            SELECT name, start_time_unix_nano, end_time_unix_nano
+            FROM spans
+            WHERE run_id = ?
+            ORDER BY start_time_unix_nano
+            """,
+            (run_id,),
+        ).fetchall()
+        return [(str(name), int(start), int(end)) for name, start, end in rows]
+
     def usage_agents(self, run_id: str) -> list[str]:
         rows = self._conn.execute(
             "SELECT agent FROM usage_events WHERE run_id = ? ORDER BY rowid",

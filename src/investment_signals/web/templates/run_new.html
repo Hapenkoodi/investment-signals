@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block main %}
+  <h1>Uusi ajo</h1>
+  <p class="lede">Malli kirjoittaa tekstin. Tuotot, painot ja verot lasketaan ennen sitä.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if busy %}<p class="note">Edellinen ajo on vielä kesken.</p>{% endif %}
+  <form class="stack" method="post" action="/runs" style="max-width: 420px">
+    <label>Malli
+      <select name="provider">
+        <option value="fake">Fake, ei avainta eikä kustannusta</option>
+        <option value="poe" {% if not poe_ready %}disabled{% endif %}>Poe</option>
+      </select>
+    </label>
+    {% if not poe_ready %}
+      <p class="note">Poe on pois käytöstä, koska POE_API_KEY ei ole asetettu.</p>
+    {% endif %}
+    <button type="submit" {% if busy %}disabled{% endif %}>Käynnistä</button>
+  </form>
+{% endblock %}

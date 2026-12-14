@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block main %}
+  <h1>Katsaus</h1>
+  <p class="lede">{{ record.created_at }} · {{ record.provider }} · syöte {{ record.input_tokens }} · tuotos {{ record.output_tokens }} · kustannus {{ cost }} USD</p>
+  <article class="panel brief">{{ brief_html }}</article>
+  <section class="panel">
+    <h2>Vaiheet</h2>
+    <table>
+      <thead><tr><th>Vaihe</th><th class="num">Kesto ms</th></tr></thead>
+      <tbody>
+        {% for span in spans %}
+        <tr><td>{{ span.name }}</td><td class="num">{{ span.ms }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

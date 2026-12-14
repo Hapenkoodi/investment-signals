@@ -9,6 +9,7 @@ import asyncio
 import logging
 import re
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -45,6 +46,7 @@ from investment_signals.plugins.investing.models import (
     CoordinatorDraft,
     Fundamentals,
     FxBar,
+    Holding,
     PolicyRate,
     Portfolio,
     RiskReport,
@@ -111,12 +113,17 @@ class _State:
     tax_notes: SectionCommentary | None = None
     coordinator: CoordinatorDraft | None = None
     guardrail_notes: list[str] = field(default_factory=list)
+    skipped_tickers: list[str] = field(default_factory=list)
     markdown: str = ""
     run_id: str = ""
     model_name: str = ""
 
 
-async def run_brief(config: BriefConfig, scripts: ScriptLibrary | None = None) -> BriefResult:
+async def run_brief(
+    config: BriefConfig,
+    scripts: ScriptLibrary | None = None,
+    on_stage: Callable[[str], None] | None = None,
+) -> BriefResult:
     """Run the investing pipeline and persist the run."""
 
     provider = resolve_provider(config.provider)
@@ -140,7 +147,7 @@ async def run_brief(config: BriefConfig, scripts: ScriptLibrary | None = None) -
             runs=runs,
             tracer=tracer,
         )
-        await Orchestrator(tracer).run(stages)
+        await Orchestrator(tracer).run(stages, on_stage=on_stage)
     finally:
         vectors.close()
         runs.close()
@@ -185,23 +192,40 @@ def _stages(
         prices: dict[str, list[Bar]] = {}
         fx: dict[str, list[FxBar]] = {}
         fundamentals: list[Fundamentals] = []
+        priced: list[Holding] = []
+        skipped: list[str] = []
         for holding in portfolio.holdings:
-            prices[holding.ticker] = _call(
-                tracer, registry, "get_price_history", ticker=holding.ticker
-            )
-            fundamentals.append(_call(tracer, registry, "get_fundamentals", ticker=holding.ticker))
-            if holding.currency != "EUR" and holding.currency not in fx:
-                fx[holding.currency] = _call(
-                    tracer, registry, "get_fx_rate", currency=holding.currency
-                )
+            try:
+                history = _call(tracer, registry, "get_price_history", ticker=holding.ticker)
+                fund = _call(tracer, registry, "get_fundamentals", ticker=holding.ticker)
+                if holding.currency != "EUR" and holding.currency not in fx:
+                    fx[holding.currency] = _call(
+                        tracer, registry, "get_fx_rate", currency=holding.currency
+                    )
+            except BriefError:
+                skipped.append(holding.ticker)
+                continue
+            prices[holding.ticker] = history
+            fundamentals.append(fund)
+            priced.append(holding)
         policy = _call(tracer, registry, "get_policy_rate")
+        if not priced:
+            missing = ", ".join(skipped) or "none"
+            raise BriefError(f"no priced holdings in the market adapter ({missing})")
+        covered = Portfolio(
+            name=portfolio.name,
+            base_currency=portfolio.base_currency,
+            cash_eur=portfolio.cash_eur,
+            holdings=priced,
+        )
         sectors = {item.ticker: item.sector for item in fundamentals}
         try:
-            state.risk = compute_risk(portfolio, prices, fx, sectors)
+            state.risk = compute_risk(covered, prices, fx, sectors)
         except RiskError as exc:
             raise BriefError(str(exc)) from exc
         state.fundamentals = fundamentals
         state.policy = policy
+        state.skipped_tickers = skipped
 
     async def tax_stage() -> None:
         from fi_tax import calculate_taxes, load_transactions
@@ -315,6 +339,7 @@ def _stages(
             tax=state.tax,
             coordinator=state.coordinator,
             excerpts=state.excerpts,
+            skipped_tickers=state.skipped_tickers,
             rejected_documents=state.rejected,
             guardrail_notes=state.guardrail_notes,
         )
