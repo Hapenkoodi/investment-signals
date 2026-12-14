@@ -65,6 +65,7 @@ def create_app(paths: WebPaths) -> FastAPI:
     def page(request: Request, name: str, **context: Any) -> HTMLResponse:
         status = int(context.pop("status", 200))
         context.setdefault("version", __version__)
+        context.setdefault("static_mode", False)
         return templates.TemplateResponse(request, name, context, status_code=status)
 
     @app.get("/", response_class=HTMLResponse)
@@ -82,6 +83,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             timeline=_timeline(paths, latest.id if latest else ""),
             latest_html=render_brief_html(latest.brief_markdown) if latest else None,
             latest_id=latest.id if latest else "",
+            brief_href=f"/runs/{latest.id}" if latest else "",
         )
 
     @app.get("/holdings", response_class=HTMLResponse)

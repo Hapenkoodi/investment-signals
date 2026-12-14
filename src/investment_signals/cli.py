@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import tempfile
 import threading
 import webbrowser
 from pathlib import Path
@@ -151,6 +152,68 @@ def import_csv(
     typer.echo(f"imported={result.imported}{skipped} holdings={','.join(result.holdings)}")
 
 
+@app.command("export-demo")
+def export_demo_command(
+    out: Annotated[Path, typer.Option(help="Directory for the static fictional demo.")] = Path(
+        "site"
+    ),
+) -> None:
+    """Write a static dashboard and brief for the fictional example portfolio."""
+
+    from investment_signals.web.export_demo import export_demo
+
+    try:
+        export_demo(out)
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"wrote {out}")
+
+
+@app.command("live-eval")
+def live_eval_command(
+    provider: Annotated[str, typer.Option(help="fake or poe.")] = "fake",
+    out: Annotated[Path, typer.Option(help="Markdown report to write.")] = Path("live-eval.md"),
+) -> None:
+    """Run the example brief and record cost, time, and guardrail rejections."""
+
+    from investment_signals.live_eval import render_live_report, run_recorded, write_report
+
+    _load_env_file()
+
+    row = run_recorded(_example_config(provider), requested_model=_requested_model(provider))
+    write_report(out, render_live_report(row))
+    typer.echo(f"wrote {out}")
+    if row.status != "ok":
+        typer.echo(row.status, err=True)
+        raise typer.Exit(code=1)
+
+
+@app.command("compare-models")
+def compare_models_command(
+    provider: Annotated[str, typer.Option(help="fake or poe.")] = "fake",
+    models: Annotated[
+        str,
+        typer.Option(
+            help="Comma-separated Poe bot names. Ignored as labels when provider is fake."
+        ),
+    ] = "Claude-Sonnet-4.5,Claude-Haiku-4.5,GPT-5.4",
+    out: Annotated[Path, typer.Option(help="Markdown table to write.")] = Path(
+        "model-comparison.md"
+    ),
+) -> None:
+    """Run the example brief once per model and write a markdown table."""
+
+    from investment_signals.live_eval import compare_models, render_comparison, write_report
+
+    _load_env_file()
+
+    names = tuple(part.strip() for part in models.split(",") if part.strip())
+    rows = compare_models(_example_config(provider), names)
+    write_report(out, render_comparison(rows))
+    typer.echo(f"wrote {out}")
+
+
 @app.command()
 def web(
     port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000,
@@ -193,6 +256,31 @@ def version() -> None:
     """Print the package version."""
 
     typer.echo(__version__)
+
+
+def _example_config(provider: str) -> BriefConfig:
+    """The fictional example, with a throwaway run log."""
+
+    from investment_signals.web.paths import demo_root
+
+    examples = demo_root()
+    directory = Path(tempfile.mkdtemp(prefix="investment-signals-"))
+    return BriefConfig(
+        portfolio_path=examples / "portfolio.yaml",
+        provider=provider,
+        market="fixture",
+        market_dir=examples / "market",
+        news_dir=examples / "news",
+        reports_dir=examples / "reports",
+        transactions_path=examples / "transactions.csv",
+        db_path=directory / "signals.db",
+    )
+
+
+def _requested_model(provider: str) -> str:
+    if provider == "poe":
+        return os.getenv("POE_MODEL", "Claude-Sonnet-4.5")
+    return "fake"
 
 
 def _load_env_file(path: Path = Path(".env")) -> None:

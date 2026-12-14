@@ -14,4 +14,4 @@ Portfolio and transaction files live in gitignored `data/private/`. The first `w
 
 ## Consequences
 
-This version has no public deployment. API and Playwright tests use temporary files. The screenshots in `docs/screenshots/` are from the demo data. A static public demo is not built yet.
+The interactive app has no public deployment. API and Playwright tests use temporary files. The screenshots in `docs/screenshots/` are from the demo data. `investment-signals export-demo` writes a static site from the fictional examples, and the GitHub Pages workflow publishes that site only.

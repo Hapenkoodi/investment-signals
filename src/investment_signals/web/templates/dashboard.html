@@ -75,7 +75,7 @@
   <section class="panel">
     <h2>Viimeisin katsaus</h2>
     {% if latest_html %}
-      <p><a href="/runs/{{ latest_id }}">Avaa koko katsaus</a></p>
+      <p><a href="{{ brief_href }}">Avaa koko katsaus</a></p>
       <div class="brief">{{ latest_html }}</div>
     {% else %}
       <p class="note">Katsausta ei ole vielä ajettu. <a href="/runs/new">Aloita ajo</a>.</p>
