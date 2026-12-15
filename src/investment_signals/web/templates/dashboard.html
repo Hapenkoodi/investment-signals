@@ -111,7 +111,7 @@
       {% if not static_mode %}<a class="button" href="/runs/new">New run</a>{% endif %}
     </div>
     {% if latest %}
-      <p class="meta">{{ latest.created_at }} · {{ latest.model or latest.provider }} · {{ latest.status }}</p>
+      <p class="meta">{{ latest.created_at | when }} · {{ latest.model or latest.provider }} · {{ latest.status }}</p>
       <p><a href="{{ brief_href }}">Open brief</a></p>
     {% else %}
       <p class="empty">No brief yet.{% if not static_mode %} <a href="/runs/new">Start a run</a>.{% endif %}</p>

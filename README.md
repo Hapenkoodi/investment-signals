@@ -37,18 +37,20 @@ The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **81** tests: **74** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **92** tests: **85** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 81 (74 in `tests/`, 7 in `evals/`) |
-| Line coverage of `investment_signals` and `fi_tax` | 84%, from `pytest tests --cov` then `pytest evals --cov-append` |
+| Tests collected by `uv run pytest` | 92 (85 in `tests/`, 7 in `evals/`) |
+| Line coverage of `investment_signals` and `fi_tax` | 84% before PR #12, from `pytest tests --cov` then `pytest evals --cov-append`. CI prints the current figure. |
 | CI | The badge above |
-| Cost per brief with a live model | Not measured yet. `investment-signals live-eval --provider poe` writes it when `POE_API_KEY` is set. |
-| Eval pass rate with a real model | Not measured yet. The same command records the fake-provider guardrail result today. |
-| Model comparison | Not measured yet. `investment-signals compare-models --provider poe` writes the table. |
+| Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
+| Guardrails with a real model | Haiku, Sonnet, and Gemini Flash each kept the figure rule on the first draft, and the planted injection was dropped. One run per model. |
+| Model comparison | Haiku about 0.002 USD, Gemini 3.8 Flash 0.004 USD, Sonnet 5.5 0.021 USD per brief, from Poe's usage history. |
 
-The fake provider used in CI is priced at zero in code. That is not a measured live-model cost. Poe amounts in the run log are planning estimates from environment variables.
+The fake provider used in CI is priced at zero in code. Poe amounts in the run log are estimates from `POE_INPUT_USD_PER_MILLION` and `POE_OUTPUT_USD_PER_MILLION`. The live figures above come from Poe's usage history.
+
+The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/demo_run.json`](examples/live/demo_run.json). CI has no API key, so `export-demo` reuses that recording while it matches the example portfolio and date, and falls back to the fake provider otherwise. Re-record it with `investment-signals live-eval --provider poe --record examples/live/demo_run.json`.
 
 ## Decisions
 

@@ -31,6 +31,7 @@ class LiveRow:
     output_tokens: int
     guardrail_rejections: tuple[str, ...]
     status: str
+    run_id: str = ""
 
 
 def run_recorded(config: BriefConfig, *, requested_model: str) -> LiveRow:
@@ -63,6 +64,7 @@ def run_recorded(config: BriefConfig, *, requested_model: str) -> LiveRow:
         output_tokens=result.cost.output_tokens,
         guardrail_rejections=tuple(rejections),
         status="ok",
+        run_id=result.run_id,
     )
 
 
@@ -117,6 +119,13 @@ def render_comparison(rows: list[LiveRow]) -> str:
     if any(row.provider != "poe" for row in rows):
         lines.append(
             "These rows used the fake provider. They are not a comparison of live Poe models."
+        )
+        lines.append("")
+    else:
+        lines.append(
+            "Cost USD applies `POE_INPUT_USD_PER_MILLION` and `POE_OUTPUT_USD_PER_MILLION` "
+            "to every row, so it compares token use, not each model's price. "
+            "Poe's usage history has the cost per model."
         )
         lines.append("")
     header = (

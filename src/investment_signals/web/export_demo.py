@@ -2,6 +2,11 @@
 
 The output is HTML and CSS. It does not include ``data/private/`` or any
 API key. GitHub Pages publishes this directory.
+
+The dashboard figures always come from code. The brief, its timeline, and its
+cost come from ``examples/live/demo_run.json`` when that file was recorded for
+the same example portfolio and date. Otherwise the fake provider writes them,
+and :func:`export_demo` says so.
 """
 
 import asyncio
@@ -12,6 +17,7 @@ from pathlib import Path
 from investment_signals import __version__
 from investment_signals.core.storage import RunStore
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
+from investment_signals.recorded_run import load_recorded_run
 from investment_signals.settings import StoredSettings
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
@@ -24,10 +30,15 @@ from investment_signals.web.watch import load_watch_rows
 _STATIC = Path(__file__).resolve().parent / "static"
 
 
-def export_demo(out: Path) -> None:
-    """Render the example dashboard and brief into ``out``."""
+def export_demo(out: Path, recorded: Path | None = None) -> str:
+    """Render the example dashboard and brief into ``out``.
+
+    Returns the provider of the brief that was published: ``poe`` for a
+    recorded live run, ``fake`` when there is none or it is out of date.
+    """
 
     examples = demo_root()
+    recorded = recorded if recorded is not None else examples / "live" / "demo_run.json"
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as raw:
         root = Path(raw)
@@ -62,9 +73,14 @@ def export_demo(out: Path) -> None:
         store = RunStore(paths.db_path)
         try:
             record = store.get(result.run_id)
-            timeline = build_timeline(store.span_records(result.run_id))
+            spans = store.span_records(result.run_id)
         finally:
             store.close()
+        if recorded.exists():
+            live, live_spans = load_recorded_run(recorded)
+            if (live.portfolio_name, live.as_of) == (record.portfolio_name, record.as_of):
+                record, spans = live, live_spans
+        timeline = build_timeline(spans)
         shared: dict[str, object] = {"version": __version__, "static_mode": True, "sub": ""}
         figures = load_dashboard(paths)
         charts = load_charts(paths)
@@ -128,3 +144,4 @@ def export_demo(out: Path) -> None:
     styles.mkdir(exist_ok=True)
     shutil.copyfile(_STATIC / "app.css", styles / "app.css")
     shutil.copyfile(_STATIC / "theme.js", styles / "theme.js")
+    return record.provider
