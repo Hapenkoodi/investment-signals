@@ -38,12 +38,14 @@
 
   {% if summary %}
   <section class="panel ai-summary">
-    <p class="panel-kicker">AI summary</p>
+    <div class="panel-head">
+      <p class="panel-kicker">AI summary</p>
+      <span class="badge">figures from code</span>
+    </div>
     <h2>{{ summary.headline }}</h2>
     {% for sentence in summary.sentences %}
     <p>{{ sentence }}</p>
     {% endfor %}
-    <p class="note">figures from code</p>
     <p class="meta">{{ latest.created_at | when }} · {{ latest.model or latest.provider }}</p>
     <p class="meta">{{ summary.status }}</p>
     <p><a href="{{ brief_href }}">Open brief</a></p>

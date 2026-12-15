@@ -53,8 +53,12 @@ def test_dashboard_charts_name_the_largest_holding(tmp_path: Path) -> None:
     assert "Cash, separate from holdings" in str(charts.weights)
     assert "bar-fill accent" in str(charts.weights)
     assert "bar-fill accent" in str(charts.sectors)
-    assert ">0</span>" in str(charts.value)
-    assert 'preserveAspectRatio="none"' in str(charts.value)
+    assert "0 EUR" in str(charts.value)
+    assert "30,000 EUR" in str(charts.value)
+    assert "15,000 EUR" in str(charts.value)
+    assert 'stroke="var(--accent)"' in str(charts.value)
+    assert 'vector-effect="non-scaling-stroke"' in str(charts.value)
+    assert "preserveAspectRatio" not in str(charts.value)
 
 
 def test_the_summary_counts_agents_and_skips_table_figures() -> None:

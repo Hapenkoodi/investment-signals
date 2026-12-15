@@ -20,7 +20,7 @@ Spacing follows an 8 pixel step. Cards have room around the number, not a heavy 
 
 ## Charts
 
-Charts are drawn by the app, so the page does not load a chart library. The value chart uses straight segments, a zero baseline, labelled axes, and a hover value. Weight and sector labels are at least 12 pixels. Strokes and fills use the same CSS variables as the rest of the theme, so a theme change recolours them. A missing price series is an empty state, not a broken image.
+Charts are drawn by the app, so the page does not load a chart library. The value chart uses straight segments on a zero baseline. Axis ticks are round amounts in euros, such as 0, 15,000, and 30,000. The line is a 2 px accent stroke that is not stretched by the plot. Hover shows the value. Weight and sector labels are at least 12 pixels. Strokes and fills use the same CSS variables as the rest of the theme, so a theme change recolours them. A missing price series is an empty state, not a broken image.
 
 ## States and contrast
 
