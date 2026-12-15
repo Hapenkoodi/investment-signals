@@ -5,6 +5,7 @@ The process binds to 127.0.0.1. Portfolio files stay in the private folder.
 
 import contextlib
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -71,7 +72,20 @@ def _whole(value: object) -> object:
     return value
 
 
+def _when(value: object) -> object:
+    """``2026-12-15T14:59:48.814212+00:00`` becomes ``15 Dec 2026, 14:59 UTC``."""
+
+    try:
+        moment = datetime.fromisoformat(str(value))
+    except ValueError:
+        return value
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(UTC)
+    return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
+
+
 templates.env.filters["whole"] = _whole
+templates.env.filters["when"] = _when
 
 
 def create_app(paths: WebPaths) -> FastAPI:

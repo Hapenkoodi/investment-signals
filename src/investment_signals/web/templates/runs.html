@@ -16,7 +16,7 @@
         <tbody>
           {% for run in runs %}
           <tr>
-            <td><a href="{% if static_mode %}brief.html{% else %}/runs/{{ run.id }}{% endif %}">{{ run.created_at }}</a></td>
+            <td><a href="{% if static_mode %}brief.html{% else %}/runs/{{ run.id }}{% endif %}">{{ run.created_at | when }}</a></td>
             <td>{{ run.model or run.provider }}</td>
             <td>{{ run.status }}</td>
             <td class="num">{{ run.input_tokens }}</td>

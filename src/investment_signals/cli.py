@@ -194,30 +194,48 @@ def export_demo_command(
     from investment_signals.web.export_demo import export_demo
 
     try:
-        export_demo(out)
+        provider = export_demo(out)
     except FileNotFoundError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(code=1) from exc
     typer.echo(f"wrote {out}")
+    if provider != "poe":
+        typer.echo(
+            "The demo brief uses the fake provider. Record a live one with "
+            "live-eval --provider poe --record examples/live/demo_run.json.",
+            err=True,
+        )
 
 
 @app.command("live-eval")
 def live_eval_command(
     provider: Annotated[str, typer.Option(help="fake or poe.")] = "fake",
     out: Annotated[Path, typer.Option(help="Markdown report to write.")] = Path("live-eval.md"),
+    record: Annotated[
+        Path | None,
+        typer.Option(help="Also save the brief and its spans for the static demo."),
+    ] = None,
 ) -> None:
     """Run the example brief and record cost, time, and guardrail rejections."""
 
     from investment_signals.live_eval import render_live_report, run_recorded, write_report
+    from investment_signals.recorded_run import record_run
 
     _load_env_file()
 
-    row = run_recorded(_example_config(provider), requested_model=_requested_model(provider))
+    if record is not None and provider != "poe":
+        typer.echo("--record needs --provider poe. A fake brief is not a live recording.", err=True)
+        raise typer.Exit(code=1)
+    config = _example_config(provider)
+    row = run_recorded(config, requested_model=_requested_model(provider))
     write_report(out, render_live_report(row))
     typer.echo(f"wrote {out}")
     if row.status != "ok":
         typer.echo(row.status, err=True)
         raise typer.Exit(code=1)
+    if record is not None:
+        record_run(config.db_path, row.run_id, record)
+        typer.echo(f"wrote {record}")
 
 
 @app.command("compare-models")
