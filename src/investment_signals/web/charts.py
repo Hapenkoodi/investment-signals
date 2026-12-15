@@ -12,12 +12,13 @@ from investment_signals.plugins.investing.manual_prices import (
     manual_prices_path,
     mark_portfolio,
 )
-from investment_signals.plugins.investing.market import FixtureMarket, MarketDataError
+from investment_signals.plugins.investing.market import MarketDataError, build_market
 from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.web.format import money
 from investment_signals.web.paths import WebPaths
+from investment_signals.web.snapshot import dashboard_market
 
 _COLORS = (
     "var(--chart-1)",
@@ -47,7 +48,7 @@ def load_charts(paths: WebPaths) -> Charts:
         portfolio = load_portfolio(paths.portfolio_path)
     except PortfolioError as exc:
         return _empty(str(exc))
-    market = FixtureMarket(paths.market_dir)
+    market = build_market(dashboard_market(paths), paths.market_dir)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     priced, prices, fx, sectors, marks, mark_as_of, _skipped = mark_portfolio(
         portfolio, market, book

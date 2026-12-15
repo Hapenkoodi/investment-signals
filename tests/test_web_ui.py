@@ -33,6 +33,9 @@ def app_url(tmp_path: Path) -> Iterator[str]:
         reports_dir=ROOT / "examples" / "reports",
         example_portfolio=ROOT / "examples" / "portfolio.yaml",
         example_transactions=ROOT / "examples" / "transactions.csv",
+        watchlist_path=tmp_path / "watchlist.yaml",
+        settings_path=tmp_path / "settings.yaml",
+        example_watchlist=ROOT / "examples" / "watchlist.yaml",
     )
     ensure_demo_files(paths)
     port = _free_port()
@@ -80,5 +83,10 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         expect(page.get_by_text("Rejected input")).to_be_visible()
         expect(page.get_by_text("parallel").first).to_be_visible()
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Watchlist").click()
-        expect(page.get_by_role("heading", name="Nothing here yet")).to_be_visible()
+        expect(page.get_by_role("heading", name="Watchlist")).to_be_visible()
+        expect(page.get_by_text("KESKO.HE").first).to_be_visible()
+        expect(page.get_by_text("21.40 EUR").first).to_be_visible()
+        page.get_by_role("navigation", name="Primary").get_by_role("link", name="Settings").click()
+        expect(page.get_by_text("Not set.")).to_be_visible()
+        expect(page.get_by_label("Theme default")).to_be_visible()
         browser.close()

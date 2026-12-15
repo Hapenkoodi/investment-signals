@@ -149,6 +149,8 @@ def build_completer(
     provider: str,
     scripts: ScriptLibrary | None = None,
     model: str | None = None,
+    web_search: bool | None = None,
+    reasoning_effort: str | None = None,
 ) -> TextCompleter:
     """Build the completer for a provider name."""
 
@@ -159,7 +161,11 @@ def build_completer(
         from pydantic_ai.models.function import FunctionModel
 
         return PydanticAICompleter(FunctionModel(scripts, model_name="fake"))
-    settings = poe_request_settings() if kind == "poe" else None
+    settings = (
+        poe_request_settings(web_search=web_search, reasoning_effort=reasoning_effort)
+        if kind == "poe"
+        else None
+    )
     return PydanticAICompleter(build_model(kind, model=model), model_settings=settings)
 
 
@@ -174,40 +180,64 @@ DEFAULT_POE_MODELS = (
 DEFAULT_POE_MODEL = "Claude-Haiku-5.5"
 
 
-def poe_request_settings() -> dict[str, Any]:
+def poe_request_settings(
+    *,
+    web_search: bool | None = None,
+    reasoning_effort: str | None = None,
+) -> dict[str, Any]:
     """Body fields sent with every Poe chat completion.
 
-    ``web_search`` is always false. Poe turns web search on for several Claude
-    and Gemini bots, and a page fetched that way would be untrusted text plus
-    extra points. ``reasoning_effort`` is sent when ``POE_REASONING_EFFORT`` is
-    non-empty. The default is ``low``. An empty value omits the field. These
-    keys were not checked against a live bot in this change. A bot that rejects
-    ``reasoning_effort`` can set the variable empty.
+    ``POE_WEB_SEARCH`` wins over the settings file. When neither is set, web
+    search stays off. Poe turns web search on for several Claude and Gemini
+    bots, and a page fetched that way would be untrusted text plus extra
+    points. ``POE_REASONING_EFFORT``, including an empty value, wins over the
+    file. The default is ``low``. An empty value omits the field. These keys
+    were not checked against a live bot. A bot that rejects ``reasoning_effort``
+    can set the variable empty.
     """
 
-    extra: dict[str, Any] = {"web_search": False}
-    effort = os.getenv("POE_REASONING_EFFORT", "low").strip()
+    extra: dict[str, Any] = {"web_search": _web_search(web_search)}
+    effort = _reasoning(reasoning_effort)
     if effort:
         extra["reasoning_effort"] = effort
     return {"extra_body": extra}
 
 
-def poe_model_choices() -> list[str]:
-    """Bot names for the dashboard. ``POE_MODELS`` replaces the default list.
+def poe_model_choices(*, stored_models: str = "", stored_model: str = "") -> list[str]:
+    """Bot names for the dashboard. ``POE_MODELS`` replaces the file and the default.
 
-    ``POE_MODEL`` is added when it is not already in that list, so a local
-    override stays selectable.
+    ``POE_MODEL`` is added when it is not already in that list. A non-empty
+    settings-file model is used only when the environment variable is empty.
     """
 
-    raw = os.getenv("POE_MODELS", "").strip()
+    raw = os.getenv("POE_MODELS", "").strip() or stored_models.strip()
     if raw:
         names = [part.strip() for part in raw.split(",") if part.strip()]
     else:
         names = list(DEFAULT_POE_MODELS)
-    extra = os.getenv("POE_MODEL", "").strip()
+    extra = os.getenv("POE_MODEL", "").strip() or stored_model.strip()
     if extra and extra not in names:
         names.append(extra)
+    if extra and extra in names:
+        names = [extra, *[name for name in names if name != extra]]
     return names
+
+
+def _web_search(file_value: bool | None) -> bool:
+    raw = os.getenv("POE_WEB_SEARCH", "").strip().lower()
+    if raw:
+        return raw in {"1", "true", "yes", "on"}
+    if file_value is not None:
+        return file_value
+    return False
+
+
+def _reasoning(file_value: str | None) -> str:
+    if "POE_REASONING_EFFORT" in os.environ:
+        return os.environ["POE_REASONING_EFFORT"].strip()
+    if file_value is not None:
+        return file_value.strip()
+    return "low"
 
 
 def build_model(provider: str, model: str | None = None) -> Any:

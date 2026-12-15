@@ -38,6 +38,7 @@ from investment_signals.plugins.investing.agents import (
     NEWS_SYSTEM,
     RISK_SYSTEM,
     TAX_SYSTEM,
+    WATCHLIST_SYSTEM,
     script_library,
 )
 from investment_signals.plugins.investing.brief import render_brief
@@ -67,6 +68,12 @@ from investment_signals.plugins.investing.tax_view import (
     build_tax_view,
     tax_situation_notes,
 )
+from investment_signals.plugins.investing.watchlist import (
+    WatchlistError,
+    WatchSnapshot,
+    load_watchlist,
+    quote_watchlist,
+)
 
 logger = logging.getLogger(__name__)
 _DOCUMENT_SUFFIXES = {".md", ".txt", ".markdown", ".pdf"}
@@ -89,6 +96,11 @@ class BriefConfig:
     transactions_path: Path | None = None
     db_path: Path = Path("data/private/signals.db")
     model: str | None = None
+    include_watchlist: bool = False
+    watchlist_path: Path | None = None
+    web_search: bool | None = None
+    reasoning_effort: str | None = None
+    point_limit: int | None = None
 
 
 @dataclass
@@ -123,6 +135,8 @@ class _State:
     coordinator: CoordinatorDraft | None = None
     guardrail_notes: list[str] = field(default_factory=list)
     skipped_tickers: list[str] = field(default_factory=list)
+    watch_rows: list[WatchSnapshot] = field(default_factory=list)
+    watch_notes: SectionCommentary | None = None
     markdown: str = ""
     run_id: str = ""
     model_name: str = ""
@@ -138,7 +152,7 @@ async def run_brief(
     provider = resolve_provider(config.provider)
     if provider == "poe":
         try:
-            enforce_monthly_point_cap()
+            enforce_monthly_point_cap(file_limit=config.point_limit)
         except PoeCapError as exc:
             raise BriefError(str(exc)) from exc
     market = build_market(config.market, config.market_dir)
@@ -147,6 +161,8 @@ async def run_brief(
         provider,
         library if provider == "fake" else None,
         model=config.model,
+        web_search=config.web_search,
+        reasoning_effort=config.reasoning_effort,
     )
     tracer = Tracer()
     cost = CostLog()
@@ -323,7 +339,29 @@ def _stages(
         state.excerpts = [(hit.source, _excerpt(hit.text)) for hit in hits]
 
     async def commentaries() -> None:
-        await asyncio.gather(_data_agent(), _news_agent(), _risk_agent(), _tax_agent())
+        agents = [_data_agent(), _news_agent(), _risk_agent(), _tax_agent()]
+        if state.config.include_watchlist:
+            path = state.config.watchlist_path or (
+                state.config.portfolio_path.parent / "watchlist.yaml"
+            )
+            try:
+                items = load_watchlist(path)
+            except WatchlistError as exc:
+                raise BriefError(str(exc)) from exc
+            state.watch_rows = quote_watchlist(items, market)
+            agents.append(_watch_agent())
+        await asyncio.gather(*agents)
+
+    async def _watch_agent() -> None:
+        with tracer.span("agent.watchlist_reader"):
+            state.watch_notes = await _comment(
+                completer,
+                cost,
+                tracer,
+                agent_id="watchlist_reader",
+                system=WATCHLIST_SYSTEM,
+                user=_watch_prompt(state),
+            )
 
     async def _data_agent() -> None:
         with tracer.span("agent.data_analyst"):
@@ -406,6 +444,8 @@ def _stages(
             skipped_tickers=state.skipped_tickers,
             rejected_documents=state.rejected,
             guardrail_notes=state.guardrail_notes,
+            watchlist=state.watch_rows if state.config.include_watchlist else None,
+            watch_notes=state.watch_notes if state.config.include_watchlist else None,
         )
 
     async def persist() -> None:
@@ -588,6 +628,17 @@ def _news_prompt(state: _State) -> str:
         lines.append(f"- {source}: {_without_digits(text)}")
     lines.append("Write a headline and two short paragraphs about the background only.")
     return "\n".join(lines)
+
+
+def _watch_prompt(state: _State) -> str:
+    if not state.watch_rows:
+        return "The watchlist is empty. Write a headline and two short paragraphs."
+    names = ", ".join(row.ticker for row in state.watch_rows)
+    return (
+        "The watchlist table was computed in code for these tickers: "
+        f"{names}. Do not restate any figure. "
+        "Write a headline and two short paragraphs."
+    )
 
 
 def _coordinator_prompt(state: _State) -> str:

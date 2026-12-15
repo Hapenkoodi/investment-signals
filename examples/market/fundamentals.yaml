@@ -41,3 +41,17 @@ MSFT:
   dividend_yield: 0.008
   market_cap: 3100000000000
   currency: USD
+KESKO.HE:
+  name: Kesko
+  sector: Consumer staples
+  trailing_pe: 15.2
+  dividend_yield: 0.034
+  market_cap: 8000000000
+  currency: EUR
+NESTE.HE:
+  name: Neste
+  sector: Energy
+  trailing_pe: 11.8
+  dividend_yield: 0.029
+  market_cap: 14000000000
+  currency: EUR

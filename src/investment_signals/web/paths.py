@@ -21,6 +21,9 @@ class WebPaths:
     reports_dir: Path
     example_portfolio: Path
     example_transactions: Path
+    watchlist_path: Path
+    settings_path: Path
+    example_watchlist: Path
 
 
 def demo_root() -> Path:
@@ -64,6 +67,9 @@ def default_paths(root: Path | None = None) -> WebPaths:
         reports_dir=examples / "reports",
         example_portfolio=examples / "portfolio.yaml",
         example_transactions=examples / "transactions.csv",
+        watchlist_path=private / "watchlist.yaml",
+        settings_path=private / "settings.yaml",
+        example_watchlist=examples / "watchlist.yaml",
     )
 
 
@@ -75,3 +81,5 @@ def ensure_demo_files(paths: WebPaths) -> None:
         shutil.copyfile(paths.example_portfolio, paths.portfolio_path)
     if not paths.transactions_path.exists():
         shutil.copyfile(paths.example_transactions, paths.transactions_path)
+    if not paths.watchlist_path.exists() and paths.example_watchlist.exists():
+        shutil.copyfile(paths.example_watchlist, paths.watchlist_path)

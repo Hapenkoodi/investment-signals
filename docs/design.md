@@ -30,6 +30,6 @@ An empty list says what is missing and what to do next. A running brief shows it
 
 Every label in the dashboard, the demo, and the brief page is English. Tax rules stay the Finnish rules in `fi_tax`. The account values stored in the files (`arvo-osuustili`, `osakesaastotili`) are unchanged. The screen shows "Book-entry account" and "Equity savings account".
 
-## What is not here yet
+## Watchlist and settings
 
-Watchlist and Settings are navigation placeholders. They do not store anything.
+The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

@@ -20,6 +20,8 @@ from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.registry import list_plugins
 
 app = typer.Typer(add_completion=False, no_args_is_help=False)
+watch_app = typer.Typer(help="Add, remove, and list names that are not positions.")
+app.add_typer(watch_app, name="watchlist")
 
 
 @app.callback(invoke_without_command=True)
@@ -42,7 +44,16 @@ def brief(
     provider: Annotated[
         str, typer.Option(help="auto, fake, poe, openai, anthropic, or ollama.")
     ] = "auto",
-    market: Annotated[str, typer.Option(help="fixture or yfinance.")] = "fixture",
+    market: Annotated[
+        str,
+        typer.Option(help="fixture, yfinance, or empty to use settings then fixture."),
+    ] = "",
+    include_watchlist: Annotated[
+        str,
+        typer.Option(
+            help="yes, no, or empty to follow settings. Default off when settings are absent."
+        ),
+    ] = "",
     market_dir: Annotated[
         Path, typer.Option(help="Fixture directory used when market is fixture.")
     ] = Path("examples/market"),
@@ -62,15 +73,35 @@ def brief(
     """Write a weekly portfolio brief."""
 
     _load_env_file()
+    from investment_signals.settings import SettingsError, effective_settings, try_stored
+
+    stored, _message = try_stored(portfolio.parent / "settings.yaml")
+    try:
+        resolved = effective_settings(stored)
+    except SettingsError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    flag = include_watchlist.strip().lower()
+    if flag in {"yes", "true", "on"}:
+        include = True
+    elif flag in {"no", "false", "off"}:
+        include = False
+    else:
+        include = resolved.include_watchlist
     config = BriefConfig(
         portfolio_path=portfolio,
         provider=provider,
-        market=market,
+        market=market or resolved.market,
         market_dir=market_dir,
         news_dir=news,
         reports_dir=reports,
         transactions_path=transactions,
         db_path=db,
+        include_watchlist=include,
+        watchlist_path=portfolio.parent / "watchlist.yaml",
+        web_search=stored.web_search,
+        reasoning_effort=stored.reasoning_effort,
+        point_limit=stored.monthly_point_limit,
     )
     try:
         result = asyncio.run(run_brief(config))
@@ -251,6 +282,69 @@ def serve_local(*, port: int, open_browser: bool) -> None:
     uvicorn.run(create_app(paths), host="127.0.0.1", port=port, log_level="info")
 
 
+@watch_app.command("list")
+def watch_list(
+    file: Annotated[
+        Path | None, typer.Option("--file", help="Watchlist YAML. Defaults to the private file.")
+    ] = None,
+) -> None:
+    """Print the watchlist."""
+
+    from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
+
+    path = _watch_file(file)
+    try:
+        items = load_watchlist(path)
+    except WatchlistError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    if not items:
+        typer.echo("Watchlist is empty.")
+        return
+    for item in items:
+        target = "" if item.target_price is None else f" target={item.target_price}"
+        note = f" note={item.note}" if item.note else ""
+        typer.echo(f"{item.ticker}{target}{note}")
+
+
+@watch_app.command("add")
+def watch_add(
+    ticker: Annotated[str, typer.Argument(help="Ticker to follow.")],
+    note: Annotated[str, typer.Option(help="Optional note, at most 200 characters.")] = "",
+    target: Annotated[
+        float | None, typer.Option(help="Optional target price in the listing currency.")
+    ] = None,
+    file: Annotated[Path | None, typer.Option("--file", help="Watchlist YAML.")] = None,
+) -> None:
+    """Add a ticker to the watchlist."""
+
+    from investment_signals.plugins.investing.watchlist import WatchlistError, add_watch
+
+    try:
+        add_watch(_watch_file(file), ticker, note=note, target_price=target)
+    except WatchlistError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"added {ticker.strip().upper()}")
+
+
+@watch_app.command("remove")
+def watch_remove(
+    ticker: Annotated[str, typer.Argument(help="Ticker to remove.")],
+    file: Annotated[Path | None, typer.Option("--file", help="Watchlist YAML.")] = None,
+) -> None:
+    """Remove a ticker from the watchlist."""
+
+    from investment_signals.plugins.investing.watchlist import WatchlistError, remove_watch
+
+    try:
+        remove_watch(_watch_file(file), ticker)
+    except WatchlistError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"removed {ticker.strip().upper()}")
+
+
 @app.command("version")
 def version() -> None:
     """Print the package version."""
@@ -275,6 +369,14 @@ def _example_config(provider: str) -> BriefConfig:
         transactions_path=examples / "transactions.csv",
         db_path=directory / "signals.db",
     )
+
+
+def _watch_file(file: Path | None) -> Path:
+    if file is not None:
+        return file
+    from investment_signals.web.paths import default_paths
+
+    return default_paths().watchlist_path
 
 
 def _requested_model(provider: str) -> str:

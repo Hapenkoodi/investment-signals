@@ -24,6 +24,8 @@ END_PRICES = {
     "AAPL": 225.0,
     "MSFT": 415.0,
     "NORD.ETF": 50.0,
+    "KESKO.HE": 21.40,
+    "NESTE.HE": 18.75,
 }
 WOBBLE = {
     "NOKIA.HE": 0.015,
@@ -33,6 +35,8 @@ WOBBLE = {
     "AAPL": 0.012,
     "MSFT": 0.009,
     "NORD.ETF": 0.008,
+    "KESKO.HE": 0.007,
+    "NESTE.HE": 0.011,
 }
 END_FX = {"USD": 0.92, "SEK": 0.088}
 START_FX = {"USD": 0.94, "SEK": 0.090}

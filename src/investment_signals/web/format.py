@@ -1,13 +1,13 @@
 """English display of amounts the code has already computed."""
 
 
-def money(value: float, *, signed: bool = False) -> str:
+def money(value: float, *, signed: bool = False, code: str = "EUR") -> str:
     sign = ""
     if value < 0:
         sign = "−"
     elif signed and value > 0:
         sign = "+"
-    return f"{sign}{abs(value):,.2f} EUR"
+    return f"{sign}{abs(value):,.2f} {code}"
 
 
 def percent(value: float, *, signed: bool = False) -> str:

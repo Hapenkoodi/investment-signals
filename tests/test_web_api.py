@@ -23,9 +23,19 @@ def _paths(tmp_path: Path) -> WebPaths:
         reports_dir=ROOT / "examples" / "reports",
         example_portfolio=ROOT / "examples" / "portfolio.yaml",
         example_transactions=ROOT / "examples" / "transactions.csv",
+        watchlist_path=tmp_path / "watchlist.yaml",
+        settings_path=tmp_path / "settings.yaml",
+        example_watchlist=ROOT / "examples" / "watchlist.yaml",
     )
     ensure_demo_files(paths)
     return paths
+
+
+def _session(tmp_path: Path) -> tuple[TestClient, str]:
+    client = TestClient(create_app(_paths(tmp_path)))
+    page = client.get("/")
+    token = page.text.split('name="csrf-token" content="', 1)[1].split('"', 1)[0]
+    return client, token
 
 
 def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
@@ -42,10 +52,11 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
 
 
 def test_add_edit_and_remove_a_holding(tmp_path: Path) -> None:
-    client = TestClient(create_app(_paths(tmp_path)))
+    client, token = _session(tmp_path)
     created = client.post(
         "/holdings",
         data={
+            "csrf": token,
             "ticker": "sampo.he",
             "name": "Sampo",
             "shares": "15",
@@ -63,6 +74,7 @@ def test_add_edit_and_remove_a_holding(tmp_path: Path) -> None:
     edited = client.post(
         "/holdings/SAMPO.HE",
         data={
+            "csrf": token,
             "ticker": "SAMPO.HE",
             "name": "Sampo Oyj",
             "shares": "16",
@@ -75,16 +87,17 @@ def test_add_edit_and_remove_a_holding(tmp_path: Path) -> None:
     assert edited.status_code == 200
     assert "Sampo Oyj" in edited.text
 
-    removed = client.post("/holdings/SAMPO.HE/delete", follow_redirects=True)
+    removed = client.post("/holdings/SAMPO.HE/delete", data={"csrf": token}, follow_redirects=True)
     assert removed.status_code == 200
     assert "SAMPO.HE" not in removed.text
 
 
 def test_invalid_holding_is_rejected(tmp_path: Path) -> None:
-    client = TestClient(create_app(_paths(tmp_path)))
+    client, token = _session(tmp_path)
     response = client.post(
         "/holdings",
         data={
+            "csrf": token,
             "ticker": "BAD TICKER",
             "name": "Nope",
             "shares": "1",
@@ -98,10 +111,11 @@ def test_invalid_holding_is_rejected(tmp_path: Path) -> None:
 
 
 def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
-    client = TestClient(create_app(_paths(tmp_path)))
+    client, token = _session(tmp_path)
     trade = client.post(
         "/transactions",
         data={
+            "csrf": token,
             "trade_date": "2026-05-01",
             "ticker": "NOKIA.HE",
             "action": "dividend",
@@ -117,7 +131,7 @@ def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
     assert trade.status_code == 200
     assert "Dividend" in trade.text
 
-    started = client.post("/runs", data={"provider": "fake"}, follow_redirects=False)
+    started = client.post("/runs", data={"csrf": token, "provider": "fake"}, follow_redirects=False)
     assert started.status_code == 303
     job_url = started.headers["location"]
     deadline = time.time() + 60
@@ -157,14 +171,14 @@ def test_the_run_form_lists_poe_bots_and_a_typed_name_wins(
         raise RuntimeError("stopped in test")
 
     monkeypatch.setattr("investment_signals.web.jobs.run_brief", fake_run)
-    client = TestClient(create_app(_paths(tmp_path)))
+    client, token = _session(tmp_path)
     form = client.get("/runs/new")
     assert "Alpha" in form.text
     assert "Gamma" in form.text
     assert "Claude-Sonnet-4.5" not in form.text
     started = client.post(
         "/runs",
-        data={"provider": "poe", "model": "Alpha", "model_name": "My-Bot"},
+        data={"csrf": token, "provider": "poe", "model": "Alpha", "model_name": "My-Bot"},
         follow_redirects=True,
     )
     assert started.status_code == 200
@@ -176,10 +190,11 @@ def test_the_run_form_lists_poe_bots_and_a_typed_name_wins(
 
 
 def test_an_etf_on_an_equity_savings_account_is_warned(tmp_path: Path) -> None:
-    client = TestClient(create_app(_paths(tmp_path)))
+    client, token = _session(tmp_path)
     created = client.post(
         "/holdings",
         data={
+            "csrf": token,
             "ticker": "BAD.ETF",
             "name": "Misplaced",
             "shares": "1",

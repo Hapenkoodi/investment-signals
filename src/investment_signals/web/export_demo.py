@@ -12,12 +12,14 @@ from pathlib import Path
 from investment_signals import __version__
 from investment_signals.core.storage import RunStore
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
+from investment_signals.settings import StoredSettings
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
 from investment_signals.web.timeline import build_timeline
+from investment_signals.web.watch import load_watch_rows
 
 _STATIC = Path(__file__).resolve().parent / "static"
 
@@ -38,6 +40,9 @@ def export_demo(out: Path) -> None:
             reports_dir=examples / "reports",
             example_portfolio=examples / "portfolio.yaml",
             example_transactions=examples / "transactions.csv",
+            watchlist_path=root / "watchlist.yaml",
+            settings_path=root / "settings.yaml",
+            example_watchlist=examples / "watchlist.yaml",
         )
         ensure_demo_files(paths)
         result = asyncio.run(
@@ -63,6 +68,8 @@ def export_demo(out: Path) -> None:
         shared: dict[str, object] = {"version": __version__, "static_mode": True, "sub": ""}
         figures = load_dashboard(paths)
         charts = load_charts(paths)
+        rows, watch_error = load_watch_rows(paths)
+        demo_settings = StoredSettings()
 
         def render(template: str, **context: object) -> str:
             return str(templates.env.get_template(template).render({**shared, **context}))
@@ -93,8 +100,27 @@ def export_demo(out: Path) -> None:
                 runs=[record],
                 timeline=timeline,
             ),
-            "watchlist.html": render("watchlist.html", title="Watchlist", nav="watchlist"),
-            "settings.html": render("settings.html", title="Settings", nav="settings"),
+            "watchlist.html": render(
+                "watchlist.html",
+                title="Watchlist",
+                nav="watchlist",
+                rows=rows,
+                error=watch_error,
+                theme_default="dark",
+                csrf="",
+            ),
+            "settings.html": render(
+                "settings.html",
+                title="Settings",
+                nav="settings",
+                stored=demo_settings,
+                overrides={},
+                api_key_set=False,
+                error="",
+                saved=False,
+                theme_default="dark",
+                csrf="",
+            ),
         }
     for name, text in written.items():
         (out / name).write_text(text, encoding="utf-8")

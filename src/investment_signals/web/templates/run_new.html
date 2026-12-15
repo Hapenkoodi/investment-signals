@@ -5,19 +5,21 @@
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if busy %}<p class="note">The previous run is still going.</p>{% endif %}
   <form class="stack" method="post" action="/runs" style="max-width: 440px">
+    {% include "csrf.html" %}
     <label>Provider
       <select name="provider" id="provider">
-        <option value="fake">Fake, no key and no cost</option>
-        <option value="poe" {% if not poe_ready %}disabled{% endif %}>Poe</option>
+        <option value="fake" {% if provider == 'fake' %}selected{% endif %}>Fake, no key and no cost</option>
+        <option value="poe" {% if provider == 'poe' %}selected{% endif %} {% if not poe_ready %}disabled{% endif %}>Poe</option>
       </select>
     </label>
+    <p class="note">Market source for this run: {{ market }}.</p>
     {% if not poe_ready %}
       <p class="note">Poe is off because POE_API_KEY is not set.</p>
     {% endif %}
     <label>Poe bot
       <select name="model" id="poe-model">
         {% for name in poe_models %}
-          <option value="{{ name }}">{{ name }}</option>
+          <option value="{{ name }}" {% if name == poe_model %}selected{% endif %}>{{ name }}</option>
         {% endfor %}
       </select>
     </label>

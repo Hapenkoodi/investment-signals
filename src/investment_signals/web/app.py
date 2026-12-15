@@ -3,7 +3,10 @@
 The process binds to 127.0.0.1. Portfolio files stay in the private folder.
 """
 
+import contextlib
+import os
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -20,7 +23,21 @@ from investment_signals.core.storage import RunRecord, RunStore
 from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
+from investment_signals.plugins.investing.watchlist import (
+    WatchlistError,
+    add_watch,
+    load_watchlist,
+    remove_watch,
+)
+from investment_signals.settings import (
+    SettingsError,
+    StoredSettings,
+    effective_settings,
+    save_stored,
+    try_stored,
+)
 from investment_signals.web.charts import load_charts
+from investment_signals.web.csrf import COOKIE, issue_token, matches
 from investment_signals.web.format import account_label, action_label, instrument_label, money
 from investment_signals.web.jobs import JobBook
 from investment_signals.web.ledger import (
@@ -38,6 +55,7 @@ from investment_signals.web.paths import WebPaths
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
 from investment_signals.web.timeline import build_timeline
+from investment_signals.web.watch import load_watch_rows
 
 _ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(_ROOT / "templates"))
@@ -69,7 +87,17 @@ def create_app(paths: WebPaths) -> FastAPI:
         context.setdefault("static_mode", False)
         context.setdefault("nav", "")
         context.setdefault("sub", "")
-        return templates.TemplateResponse(request, name, context, status_code=status)
+        context.setdefault("from_watchlist", "")
+        token, fresh = issue_token(request)
+        context["csrf"] = token
+        context.setdefault("theme_default", _theme(paths))
+        response = templates.TemplateResponse(request, name, context, status_code=status)
+        if fresh:
+            response.set_cookie(COOKIE, token, httponly=True, samesite="lax", path="/")
+        return response
+
+    def _expired(request: Request) -> HTMLResponse:
+        return page(request, "expired.html", status=403, title="Form expired")
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard(request: Request) -> HTMLResponse:
@@ -90,6 +118,7 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     @app.get("/holdings", response_class=HTMLResponse)
     def holdings(request: Request) -> HTMLResponse:
+        prefill = request.query_params.get("prefill", "").strip()
         return page(
             request,
             "holdings.html",
@@ -97,11 +126,14 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="portfolio",
             sub="holdings",
             error="",
-            **_holding_context(paths),
+            **_holding_context(paths, prefill=prefill),
         )
 
     @app.post("/holdings")
     async def create_holding(request: Request) -> Response:
+        posted = await request.form()
+        if not matches(request, posted):
+            return _expired(request)
         form, error = await _holding_form(request)
         if error or form is None:
             return page(
@@ -116,6 +148,10 @@ def create_app(paths: WebPaths) -> FastAPI:
             )
         try:
             add_holding(paths.portfolio_path, form)
+            origin = str(posted.get("from_watchlist", "")).strip()
+            if origin:
+                with contextlib.suppress(WatchlistError):
+                    remove_watch(paths.watchlist_path, origin)
         except FormError as exc:
             return page(
                 request,
@@ -148,6 +184,9 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     @app.post("/holdings/{ticker}")
     async def save_holding(request: Request, ticker: str) -> Response:
+        posted = await request.form()
+        if not matches(request, posted):
+            return _expired(request)
         form, error = await _holding_form(request)
         portfolio = _portfolio_or_none(paths)
         current = _find(portfolio, ticker) if portfolio else None
@@ -182,16 +221,57 @@ def create_app(paths: WebPaths) -> FastAPI:
         return RedirectResponse("/holdings", status_code=303)
 
     @app.post("/holdings/{ticker}/delete")
-    def remove_holding(ticker: str) -> RedirectResponse:
+    async def remove_holding(request: Request, ticker: str) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
         try:
             delete_holding(paths.portfolio_path, ticker)
         except FormError:
             return RedirectResponse("/holdings?error=1", status_code=303)
         return RedirectResponse("/holdings", status_code=303)
 
-    @app.post("/cash")
-    async def save_cash(request: Request) -> RedirectResponse:
+    @app.post("/holdings/{ticker}/watch")
+    async def move_holding_to_watchlist(request: Request, ticker: str) -> Response:
         form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        portfolio = _portfolio_or_none(paths)
+        current = _find(portfolio, ticker) if portfolio else None
+        if current is None or portfolio is None:
+            return page(request, "missing.html", status=404, title="Not found")
+        if len(portfolio.holdings) <= 1:
+            return page(
+                request,
+                "holdings.html",
+                status=400,
+                title="Holdings",
+                nav="portfolio",
+                sub="holdings",
+                error="The portfolio must keep at least one holding.",
+                **_holding_context(paths),
+            )
+        try:
+            add_watch(paths.watchlist_path, current.ticker, note=current.name)
+            delete_holding(paths.portfolio_path, current.ticker)
+        except (WatchlistError, FormError) as exc:
+            return page(
+                request,
+                "holdings.html",
+                status=400,
+                title="Holdings",
+                nav="portfolio",
+                sub="holdings",
+                error=str(exc),
+                **_holding_context(paths),
+            )
+        return RedirectResponse("/watchlist", status_code=303)
+
+    @app.post("/cash")
+    async def save_cash(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
         try:
             cash = float(str(form.get("cash_eur", "")).replace(",", ".").replace(" ", ""))
             update_cash(paths.portfolio_path, cash)
@@ -218,6 +298,8 @@ def create_app(paths: WebPaths) -> FastAPI:
     @app.post("/transactions")
     async def create_trade(request: Request) -> Response:
         raw = await request.form()
+        if not matches(request, raw):
+            return _expired(request)
         try:
             trade = TradeForm.model_validate(_trade_payload(raw))
             append_trade(paths.transactions_path, trade)
@@ -250,6 +332,8 @@ def create_app(paths: WebPaths) -> FastAPI:
     @app.post("/transactions/import")
     async def import_transactions(request: Request) -> Response:
         form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
         upload = form.get("file")
         source = str(form.get("source", "")).strip()
         raw = await upload.read() if upload is not None and not isinstance(upload, str) else b""
@@ -278,11 +362,88 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     @app.get("/watchlist", response_class=HTMLResponse)
     def watchlist(request: Request) -> HTMLResponse:
-        return page(request, "watchlist.html", title="Watchlist", nav="watchlist")
+        rows, error = load_watch_rows(paths)
+        return page(
+            request,
+            "watchlist.html",
+            title="Watchlist",
+            nav="watchlist",
+            rows=rows,
+            error=error,
+        )
+
+    @app.post("/watchlist")
+    async def create_watch(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        ticker = str(form.get("ticker", ""))
+        note = str(form.get("note", ""))
+        raw_target = str(form.get("target_price", "")).strip().replace(",", ".").replace(" ", "")
+        try:
+            target = float(raw_target) if raw_target else None
+            add_watch(paths.watchlist_path, ticker, note=note, target_price=target)
+        except (WatchlistError, ValueError) as exc:
+            rows, _ignored = load_watch_rows(paths)
+            return page(
+                request,
+                "watchlist.html",
+                status=400,
+                title="Watchlist",
+                nav="watchlist",
+                rows=rows,
+                error=str(exc),
+            )
+        return RedirectResponse("/watchlist", status_code=303)
+
+    @app.post("/watchlist/{ticker}/delete")
+    async def delete_watch(request: Request, ticker: str) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        try:
+            remove_watch(paths.watchlist_path, ticker)
+        except WatchlistError as exc:
+            rows, _ignored = load_watch_rows(paths)
+            return page(
+                request,
+                "watchlist.html",
+                status=400,
+                title="Watchlist",
+                nav="watchlist",
+                rows=rows,
+                error=str(exc),
+            )
+        return RedirectResponse("/watchlist", status_code=303)
 
     @app.get("/settings", response_class=HTMLResponse)
     def settings(request: Request) -> HTMLResponse:
-        return page(request, "settings.html", title="Settings", nav="settings")
+        context = _settings_context(paths)
+        context["saved"] = request.query_params.get("saved") == "1"
+        return page(request, "settings.html", title="Settings", nav="settings", **context)
+
+    @app.post("/settings")
+    async def save_settings(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        try:
+            stored = _settings_from_form(form)
+            save_stored(paths.settings_path, stored)
+        except (SettingsError, ValidationError, ValueError) as exc:
+            message = explain(exc) if isinstance(exc, ValidationError) else str(exc)
+            context = _settings_context(paths)
+            context["error"] = message
+            context["saved"] = False
+            return page(
+                request,
+                "settings.html",
+                status=400,
+                title="Settings",
+                nav="settings",
+                **context,
+            )
+        return RedirectResponse("/settings?saved=1", status_code=303)
 
     @app.get("/runs", response_class=HTMLResponse)
     def runs(request: Request) -> HTMLResponse:
@@ -307,7 +468,10 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="runs",
             sub="new",
             poe_ready=jobs.poe_ready(),
-            poe_models=poe_model_choices(),
+            poe_models=_poe_names(paths),
+            poe_model=_poe_default(paths),
+            provider=_default_provider(paths, jobs.poe_ready()),
+            market=_market_label(paths),
             busy=jobs.busy(),
             error="",
         )
@@ -315,6 +479,8 @@ def create_app(paths: WebPaths) -> FastAPI:
     @app.post("/runs")
     async def start_run(request: Request) -> Response:
         form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
         provider = str(form.get("provider", "fake"))
         selected = str(form.get("model", "")).strip()
         typed = str(form.get("model_name", "")).strip()
@@ -330,7 +496,10 @@ def create_app(paths: WebPaths) -> FastAPI:
                 nav="runs",
                 sub="new",
                 poe_ready=jobs.poe_ready(),
-                poe_models=poe_model_choices(),
+                poe_models=_poe_names(paths),
+                poe_model=_poe_default(paths),
+                provider=_default_provider(paths, jobs.poe_ready()),
+                market=_market_label(paths),
                 busy=jobs.busy(),
                 error=str(exc),
             )
@@ -390,17 +559,20 @@ def _history(paths: WebPaths) -> list[RunRecord]:
         store.close()
 
 
-def _holding_context(paths: WebPaths) -> dict[str, Any]:
+def _holding_context(paths: WebPaths, prefill: str = "") -> dict[str, Any]:
     portfolio = _portfolio_or_none(paths)
     holdings: list[Holding] = []
     cash = 0.0
     if portfolio is not None:
         holdings = list(portfolio.holdings)
         cash = portfolio.cash_eur
+    draft, origin = _prefill(paths, prefill)
     return {
         "portfolio": portfolio,
         "holdings": holdings,
         "cash": cash,
+        "holding": draft,
+        "from_watchlist": origin,
         "money": money,
         "account_label": account_label,
         "instrument_label": instrument_label,
@@ -489,3 +661,119 @@ def _trades(paths: WebPaths) -> list[object]:
 
 def _wants_partial(request: Request) -> bool:
     return request.headers.get("HX-Request") == "true"
+
+
+def _settings_context(paths: WebPaths) -> dict[str, Any]:
+    stored, message = try_stored(paths.settings_path)
+    try:
+        resolved = effective_settings(stored)
+    except SettingsError as exc:
+        return {
+            "stored": stored,
+            "overrides": {},
+            "api_key_set": bool(os.getenv("POE_API_KEY", "").strip()),
+            "error": message or str(exc),
+            "saved": False,
+        }
+    return {
+        "stored": stored,
+        "overrides": resolved.overrides,
+        "api_key_set": resolved.api_key_set,
+        "error": message,
+        "saved": False,
+    }
+
+
+def _settings_from_form(form: Any) -> StoredSettings:
+    raw_limit = str(form.get("monthly_point_limit", "")).strip()
+    limit = int(raw_limit) if raw_limit else None
+    return StoredSettings.model_validate(
+        {
+            "provider": form.get("provider", "fake"),
+            "poe_model": form.get("poe_model", ""),
+            "poe_models": form.get("poe_models", ""),
+            "monthly_point_limit": limit,
+            "reasoning_effort": form.get("reasoning_effort", "low"),
+            "web_search": str(form.get("web_search", "")).lower() == "true",
+            "market": form.get("market", "fixture"),
+            "include_watchlist": str(form.get("include_watchlist", "")).lower() == "true",
+            "theme": form.get("theme", "dark"),
+            "base_currency": form.get("base_currency", "EUR"),
+        }
+    )
+
+
+def _resolved(paths: WebPaths) -> Any:
+    stored, _message = try_stored(paths.settings_path)
+    try:
+        return effective_settings(stored)
+    except SettingsError:
+        return None
+
+
+def _theme(paths: WebPaths) -> str:
+    resolved = _resolved(paths)
+    return resolved.theme if resolved is not None else "dark"
+
+
+def _poe_names(paths: WebPaths) -> list[str]:
+    stored, _message = try_stored(paths.settings_path)
+    return poe_model_choices(stored_models=stored.poe_models, stored_model=stored.poe_model)
+
+
+def _poe_default(paths: WebPaths) -> str:
+    names = _poe_names(paths)
+    return names[0] if names else ""
+
+
+def _default_provider(paths: WebPaths, poe_ready: bool) -> str:
+    resolved = _resolved(paths)
+    provider = resolved.provider if resolved is not None else "fake"
+    if provider == "poe" and not poe_ready:
+        return "fake"
+    return str(provider)
+
+
+def _market_label(paths: WebPaths) -> str:
+    resolved = _resolved(paths)
+    return resolved.market if resolved is not None else "fixture"
+
+
+def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]:
+    token = ticker.strip().upper()
+    if not token:
+        return None, ""
+    try:
+        items = load_watchlist(paths.watchlist_path)
+    except WatchlistError:
+        return None, ""
+    match = next((item for item in items if item.ticker == token), None)
+    if match is None:
+        return None, ""
+    name = match.ticker
+    try:
+        from investment_signals.plugins.investing.market import build_market
+        from investment_signals.plugins.investing.watchlist import WatchItem, quote_watchlist
+        from investment_signals.web.snapshot import dashboard_market
+
+        quoted = quote_watchlist(
+            [WatchItem(ticker=match.ticker, note=match.note, target_price=match.target_price)],
+            build_market(dashboard_market(paths), paths.market_dir),
+        )
+        if quoted and quoted[0].name:
+            name = quoted[0].name
+    except WatchlistError:
+        name = match.ticker
+    draft = SimpleNamespace(
+        ticker=match.ticker,
+        name=name,
+        shares="",
+        cost_basis_eur="",
+        currency="EUR",
+        instrument="stock",
+        isin="",
+        price_eur=None,
+        price_date=None,
+        account="arvo-osuustili",
+    )
+    return draft, match.ticker

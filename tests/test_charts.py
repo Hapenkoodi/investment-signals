@@ -39,6 +39,9 @@ def test_dashboard_charts_name_the_largest_holding(tmp_path: Path) -> None:
         reports_dir=ROOT / "examples" / "reports",
         example_portfolio=ROOT / "examples" / "portfolio.yaml",
         example_transactions=ROOT / "examples" / "transactions.csv",
+        watchlist_path=tmp_path / "watchlist.yaml",
+        settings_path=tmp_path / "settings.yaml",
+        example_watchlist=ROOT / "examples" / "watchlist.yaml",
     )
     ensure_demo_files(paths)
     charts = load_charts(paths)
