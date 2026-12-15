@@ -126,7 +126,7 @@ def test_settings_round_trip_hides_the_api_key(
     text = (tmp_path / "settings.yaml").read_text(encoding="utf-8")
     assert "super-secret-value" not in text
     assert "include_watchlist: true" in text
-    assert 'data-theme="light"' in client.get("/").text
+    assert "system theme" in client.get("/settings").text
 
 
 def test_the_watchlist_page_quotes_the_example(tmp_path: Path) -> None:

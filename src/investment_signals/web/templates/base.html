@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ theme_default|default('dark') }}">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,14 +9,17 @@
   {% endif %}
   <script>
     (function () {
+      var stored = null;
       try {
-        var stored = localStorage.getItem("investment-signals-theme");
-        if (stored === "light" || stored === "dark") {
-          document.documentElement.setAttribute("data-theme", stored);
-        }
+        stored = localStorage.getItem("investment-signals-theme");
       } catch (error) {
-        /* Keep the dark default when storage is blocked. */
+        stored = null;
       }
+      var theme = stored === "light" || stored === "dark" ? stored : "system";
+      if (theme === "system") {
+        theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
     })();
   </script>
   {% if static_mode %}
@@ -47,7 +50,10 @@
         <a href="/settings" {% if nav == "settings" %}aria-current="page"{% endif %}>Settings</a>
       </nav>
       {% endif %}
-      <button type="button" class="theme" id="theme-toggle" aria-pressed="true" aria-label="Switch to light theme">Light</button>
+      <button type="button" class="theme" id="theme-toggle" aria-pressed="true" aria-label="Switch to light theme">
+        <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
     </div>
   </header>
   <div class="shell" id="content">
@@ -75,8 +81,10 @@
   </div>
   {% if static_mode %}
   <script src="static/theme.js" defer></script>
+  <script src="static/chart.js" defer></script>
   {% else %}
   <script src="/static/theme.js" defer></script>
+  <script src="/static/chart.js" defer></script>
   {% endif %}
 </body>
 </html>

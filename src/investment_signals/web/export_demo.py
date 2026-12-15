@@ -24,7 +24,8 @@ from investment_signals.web.charts import load_charts
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
-from investment_signals.web.timeline import build_timeline
+from investment_signals.web.summary import ai_summary
+from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
 
 _STATIC = Path(__file__).resolve().parent / "static"
@@ -80,7 +81,8 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
             live, live_spans = load_recorded_run(recorded)
             if (live.portfolio_name, live.as_of) == (record.portfolio_name, record.as_of):
                 record, spans = live, live_spans
-        timeline = build_timeline(spans)
+        timeline = build_timeline_chart(spans)
+        summary = ai_summary(record.brief_markdown, spans)
         shared: dict[str, object] = {"version": __version__, "static_mode": True, "sub": ""}
         figures = load_dashboard(paths)
         charts = load_charts(paths)
@@ -98,6 +100,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 figures=figures,
                 charts=charts,
                 latest=record,
+                summary=summary,
                 brief_href="brief.html",
             ),
             "brief.html": render(
@@ -106,7 +109,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 nav="runs",
                 record=record,
                 brief_html=render_brief_html(record.brief_markdown),
-                timeline=timeline,
+                chart=timeline,
                 cost=record.cost_usd,
             ),
             "runs.html": render(
@@ -114,7 +117,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 title="Runs",
                 nav="runs",
                 runs=[record],
-                timeline=timeline,
+                chart=timeline,
             ),
             "watchlist.html": render(
                 "watchlist.html",
@@ -144,4 +147,5 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
     styles.mkdir(exist_ok=True)
     shutil.copyfile(_STATIC / "app.css", styles / "app.css")
     shutil.copyfile(_STATIC / "theme.js", styles / "theme.js")
+    shutil.copyfile(_STATIC / "chart.js", styles / "chart.js")
     return record.provider

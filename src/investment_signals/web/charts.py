@@ -20,16 +20,6 @@ from investment_signals.web.format import money
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.snapshot import dashboard_market
 
-_COLORS = (
-    "var(--chart-1)",
-    "var(--chart-2)",
-    "var(--chart-3)",
-    "var(--chart-4)",
-    "var(--chart-5)",
-    "var(--chart-6)",
-    "var(--chart-7)",
-)
-
 
 @dataclass(frozen=True)
 class Charts:
@@ -68,10 +58,9 @@ def load_charts(paths: WebPaths) -> Charts:
         return _empty(str(exc))
     weight_rows = [(item.ticker, item.weight) for item in risk.holdings]
     cash_weight = risk.cash_eur / risk.total_value_eur if risk.total_value_eur else 0.0
-    weight_rows.append(("Cash", cash_weight))
     return Charts(
-        value=_value_chart(series, risk.total_value_eur),
-        weights=_bar_chart(weight_rows),
+        value=_value_chart(series),
+        weights=_bar_chart(weight_rows, cash=("Cash", cash_weight)),
         sectors=_bar_chart(list(risk.sector_weights)),
         error=None,
     )
@@ -82,60 +71,83 @@ def _empty(message: str) -> Charts:
     return Charts(value=blank, weights=blank, sectors=blank, error=message)
 
 
-def _value_chart(series: Sequence[tuple[date, float]], latest: float) -> Markup:
-    values = [value for _day, value in series]
-    if not values:
+def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
+    """Straight segments on a zero baseline, with axis labels and hover points."""
+
+    if not series:
         return Markup("")
-    width, height = 720, 220
-    low, high = min(values), max(values)
-    span = high - low or 1.0
+    high = max(value for _day, value in series)
+    ceiling = high * 1.08 if high else 1.0
+    top, bottom = 4.0, 38.0
     coords: list[str] = []
-    for index, value in enumerate(values):
-        x = 8.0 if len(values) == 1 else index / (len(values) - 1) * (width - 16) + 8
-        y = height - 32 - (value - low) / span * (height - 56)
-        coords.append(f"{x:.1f},{y:.1f}")
-    start = escape(str(series[0][0]))
-    end = escape(str(series[-1][0]))
-    label = escape(money(latest))
-    stroke = "var(--gain)" if values[-1] >= values[0] else "var(--loss)"
-    baseline = height - 32
-    first_x = coords[0].split(",")[0]
-    last_x = coords[-1].split(",")[0]
-    area = " ".join(coords) + f" {last_x},{baseline} {first_x},{baseline}"
+    points: list[str] = []
+    last = len(series) - 1
+    for index, (day, value) in enumerate(series):
+        x = 0.0 if last == 0 else index / last * 100
+        y = bottom if ceiling == 0 else bottom - (value / ceiling) * (bottom - top)
+        coords.append(f"{x:.2f},{y:.2f}")
+        tip = escape(f"{day.isoformat()} · {money(value)}")
+        points.append(
+            f'<circle class="chart-point" cx="{x:.2f}" cy="{y:.2f}" r="1.2" '
+            f'data-tip="{tip}"></circle>'
+        )
+    mid = ceiling / 2
+    grid = [
+        (top, _axis(ceiling)),
+        ((top + bottom) / 2, _axis(mid)),
+        (bottom, "0"),
+    ]
+    lines = "".join(
+        f'<line x1="0" y1="{y:.2f}" x2="100" y2="{y:.2f}" stroke="var(--line)" stroke-width="0.3"/>'
+        for y, _label in grid
+    )
+    labels = "".join(f"<span>{escape(label)}</span>" for _y, label in grid)
+    start = escape(series[0][0].isoformat())
+    end = escape(series[-1][0].isoformat())
+    label = escape(money(series[-1][1]))
     return Markup(
-        f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
-        f'aria-label="Portfolio value {label}">'
-        f'<line x1="8" y1="{height - 32}" x2="{width - 8}" y2="{height - 32}" '
-        f'stroke="var(--line)"/>'
-        f'<polygon points="{area}" fill="{stroke}" fill-opacity="0.16"/>'
-        f'<polyline fill="none" stroke="{stroke}" stroke-width="2.5" '
-        f'stroke-linejoin="round" stroke-linecap="round" points="{" ".join(coords)}"/>'
-        f'<text x="8" y="18" font-size="14">{label}</text>'
-        f'<text class="muted" x="8" y="{height - 8}" font-size="12">{start}</text>'
-        f'<text class="muted" x="{width - 8}" y="{height - 8}" text-anchor="end" '
-        f'font-size="12">{end}</text>'
-        "</svg>"
+        f'<figure class="value-chart">'
+        f'<div class="y-axis" aria-hidden="true">{labels}</div>'
+        f'<div class="value-plot">'
+        f'<svg class="chart" viewBox="0 0 100 42" preserveAspectRatio="none" role="img" '
+        f'aria-label="Portfolio value {label}, axis from 0" style="color: var(--accent)">'
+        f"{lines}"
+        f'<polyline fill="none" stroke="currentColor" stroke-width="2" '
+        f'vector-effect="non-scaling-stroke" points="{" ".join(coords)}"/>'
+        f"{''.join(points)}"
+        f"</svg>"
+        f'<p class="chart-tip" hidden></p>'
+        f'<div class="x-axis"><span>{start}</span><span>{end}</span></div>'
+        f"</div></figure>"
     )
 
 
-def _bar_chart(rows: list[tuple[str, float]]) -> Markup:
-    if not rows:
-        return Markup("")
-    width, row_h = 640, 32
-    height = 8 + row_h * len(rows)
-    parts = [
-        f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="Bar chart">',
-    ]
-    for index, (name, weight) in enumerate(rows):
-        y = 4 + index * row_h
-        bar = max(0.0, min(weight, 1.0)) * (width - 250)
-        color = _COLORS[index % len(_COLORS)]
-        parts.append(
-            f'<text x="0" y="{y + 16}" font-size="13">{escape(name)}</text>'
-            f'<rect x="148" y="{y + 6}" width="{max(bar, 2):.1f}" height="12" rx="6" '
-            f'fill="{color}"/>'
-            f'<text x="{width}" y="{y + 16}" font-size="13" text-anchor="end">'
-            f"{weight * 100:.1f}%</text>"
-        )
-    parts.append("</svg>")
+def _bar_chart(
+    rows: list[tuple[str, float]],
+    *,
+    cash: tuple[str, float] | None = None,
+) -> Markup:
+    ordered = sorted(rows, key=lambda item: item[1], reverse=True)
+    parts = ['<div class="bars" role="img" aria-label="Bar chart">']
+    parts.extend(_bar(name, weight, "accent") for name, weight in ordered)
+    if cash is not None:
+        parts.append('<p class="bar-split">Cash, separate from holdings</p>')
+        parts.append(_bar(cash[0], cash[1], "muted"))
+    parts.append("</div>")
     return Markup("".join(parts))
+
+
+def _bar(name: str, weight: float, tone: str) -> str:
+    width = max(0.0, min(weight, 1.0)) * 100
+    return (
+        f'<div class="bar-row">'
+        f'<span class="bar-name">{escape(name)}</span>'
+        f'<span class="bar-track"><span class="bar-fill {tone}" style="width:{width:.1f}%"></span>'
+        f"</span>"
+        f'<span class="bar-pct">{weight * 100:.1f}%</span>'
+        f"</div>"
+    )
+
+
+def _axis(value: float) -> str:
+    return f"{value:,.0f}"

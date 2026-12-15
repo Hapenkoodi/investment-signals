@@ -1,9 +1,28 @@
-<ul class="timeline">
-  {% for row in timeline %}
-    <li class="kind-{{ row.kind }} depth-{{ row.depth }}">
-      <span>{{ row.label }}{% if row.parallel %} · parallel{% endif %}</span>
-      <small>{{ row.detail }}</small>
-      <em>{{ row.ms }} ms</em>
-    </li>
+{% if chart.bars %}
+<div class="gantt" role="img" aria-label="Run timeline">
+  {% for bar in chart.bars %}
+  <div class="gantt-row kind-{{ bar.kind }}{% if bar.parallel %} is-parallel{% endif %}">
+    <span class="gantt-label">{{ bar.label }}{% if bar.parallel %} · parallel{% endif %}</span>
+    <span class="gantt-track">
+      <span class="gantt-bar" style="margin-left: {{ '%.2f'|format(bar.start) }}%; width: {{ '%.2f'|format(bar.width) }}%"></span>
+    </span>
+    <span class="gantt-ms">{{ bar.ms }} ms</span>
+  </div>
   {% endfor %}
-</ul>
+</div>
+{% for group in chart.tools %}
+<details class="tool-group">
+  <summary>{{ group.summary }}</summary>
+  <ul>
+    {% for item in group.details %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+</details>
+{% endfor %}
+{% for marker in chart.markers %}
+<p class="marker">{{ marker }}</p>
+{% endfor %}
+{% else %}
+<p class="empty">The timeline appears after a brief has run.</p>
+{% endif %}

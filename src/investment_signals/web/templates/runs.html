@@ -9,19 +9,19 @@
   </div>
   <section class="panel">
     <div class="table-wrap">
-      <table>
+      <table class="cards-on-narrow">
         <thead>
           <tr><th>Time</th><th>Model</th><th>Status</th><th class="num">Input</th><th class="num">Output</th><th class="num">Cost USD</th></tr>
         </thead>
         <tbody>
           {% for run in runs %}
           <tr>
-            <td><a href="{% if static_mode %}brief.html{% else %}/runs/{{ run.id }}{% endif %}">{{ run.created_at | when }}</a></td>
-            <td>{{ run.model or run.provider }}</td>
-            <td>{{ run.status }}</td>
-            <td class="num">{{ run.input_tokens }}</td>
-            <td class="num">{{ run.output_tokens }}</td>
-            <td class="num">{{ run.cost_usd }}</td>
+            <td data-label=""><a href="{% if static_mode %}brief.html{% else %}/runs/{{ run.id }}{% endif %}">{{ run.created_at | when }}</a></td>
+            <td data-label="Model">{{ run.model or run.provider }}</td>
+            <td data-label="Status">{{ run.status }}</td>
+            <td class="num" data-label="Input">{{ run.input_tokens }}</td>
+            <td class="num" data-label="Output">{{ run.output_tokens }}</td>
+            <td class="num" data-label="Cost USD">{{ run.cost_usd }}</td>
           </tr>
           {% else %}
           <tr><td colspan="6">No saved runs.</td></tr>
@@ -32,7 +32,7 @@
   </section>
   <section class="panel">
     <h2>Timeline</h2>
-    {% if timeline %}
+    {% if chart and chart.bars %}
       <p class="note">Stages, parallel agents, tool calls, and rejections come from the SQLite trace of the latest run.</p>
       {% include "timeline.html" %}
     {% else %}

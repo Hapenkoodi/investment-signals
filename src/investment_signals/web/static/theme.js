@@ -3,8 +3,23 @@
   var root = document.documentElement;
   var button = document.getElementById("theme-toggle");
 
-  function current() {
-    return root.getAttribute("data-theme") === "light" ? "light" : "dark";
+  function systemTheme() {
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      return "dark";
+    }
+    return "light";
+  }
+
+  function chosen() {
+    try {
+      var stored = localStorage.getItem(key);
+      if (stored === "light" || stored === "dark") {
+        return stored;
+      }
+    } catch (error) {
+      /* Fall through to the system theme when storage is blocked. */
+    }
+    return systemTheme();
   }
 
   function apply(theme) {
@@ -13,17 +28,16 @@
       return;
     }
     var next = theme === "dark" ? "light" : "dark";
-    button.textContent = next === "light" ? "Light" : "Dark";
     button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
     button.setAttribute("aria-label", "Switch to " + next + " theme");
   }
 
-  apply(current());
+  apply(chosen());
   if (!button) {
     return;
   }
   button.addEventListener("click", function () {
-    var next = current() === "dark" ? "light" : "dark";
+    var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     try {
       localStorage.setItem(key, next);
     } catch (error) {
