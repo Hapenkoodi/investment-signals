@@ -22,7 +22,7 @@ def clean_ticker(value: str) -> str:
     token = value.strip().upper()
     allowed = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")
     if not token or any(char not in allowed for char in token):
-        raise ValueError("tunnus saa sisältää vain kirjaimia, numeroita, pisteen ja viivan")
+        raise ValueError("A ticker may contain only letters, numbers, a dot, and a hyphen.")
     return token
 
 
@@ -52,7 +52,7 @@ class HoldingForm(BaseModel):
     @model_validator(mode="after")
     def _price_pair(self) -> Self:
         if (self.price_eur is None) != (self.price_date is None):
-            raise ValueError("käteishinta ja päivä annetaan yhdessä")
+            raise ValueError("A manual price and its date are entered together.")
         return self
 
     @field_validator("name")
@@ -60,7 +60,7 @@ class HoldingForm(BaseModel):
     def _name(cls, value: str) -> str:
         text = " ".join(value.split())
         if not text:
-            raise ValueError("nimi puuttuu")
+            raise ValueError("A name is required.")
         return text
 
 
@@ -90,15 +90,15 @@ def explain(exc: ValidationError) -> str:
 
     errors = exc.errors()
     if not errors:
-        return "Tarkista lomake."
-    message = errors[0].get("msg", "Tarkista lomake.")
+        return "Check the form."
+    message = errors[0].get("msg", "Check the form.")
     return str(message).removeprefix("Value error, ")
 
 
 def add_holding(path: Path, form: HoldingForm, *, cash_eur: float | None = None) -> Portfolio:
     portfolio = load_portfolio(path)
     if any(item.ticker == form.ticker for item in portfolio.holdings):
-        raise FormError(f"{form.ticker} on jo salkussa.")
+        raise FormError(f"{form.ticker} is already in the portfolio.")
     holdings = [*portfolio.holdings, _holding(form)]
     updated = _with(portfolio, holdings, cash_eur)
     save_portfolio(path, updated)
@@ -115,9 +115,9 @@ def update_holding(
     portfolio = load_portfolio(path)
     key = ticker.strip().upper()
     if not any(item.ticker == key for item in portfolio.holdings):
-        raise FormError(f"{key} ei ole salkussa.")
+        raise FormError(f"{key} is not in the portfolio.")
     if form.ticker != key and any(item.ticker == form.ticker for item in portfolio.holdings):
-        raise FormError(f"{form.ticker} on jo salkussa.")
+        raise FormError(f"{form.ticker} is already in the portfolio.")
     holdings = [_holding(form) if item.ticker == key else item for item in portfolio.holdings]
     updated = _with(portfolio, holdings, cash_eur)
     save_portfolio(path, updated)
@@ -129,9 +129,9 @@ def delete_holding(path: Path, ticker: str) -> Portfolio:
     key = ticker.strip().upper()
     holdings = [item for item in portfolio.holdings if item.ticker != key]
     if len(holdings) == len(portfolio.holdings):
-        raise FormError(f"{key} ei ole salkussa.")
+        raise FormError(f"{key} is not in the portfolio.")
     if not holdings:
-        raise FormError("Salkussa on oltava vähintään yksi positio.")
+        raise FormError("The portfolio must keep at least one holding.")
     updated = _with(portfolio, holdings, None)
     save_portfolio(path, updated)
     return updated
@@ -139,7 +139,7 @@ def delete_holding(path: Path, ticker: str) -> Portfolio:
 
 def update_cash(path: Path, cash_eur: float) -> Portfolio:
     if cash_eur < 0:
-        raise FormError("Käteinen ei voi olla negatiivinen.")
+        raise FormError("Cash cannot be negative.")
     portfolio = load_portfolio(path)
     updated = _with(portfolio, list(portfolio.holdings), cash_eur)
     save_portfolio(path, updated)

@@ -16,13 +16,18 @@ from investment_signals.plugins.investing.market import FixtureMarket, MarketDat
 from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
-from investment_signals.web.format import fi_eur
+from investment_signals.web.format import money
 from investment_signals.web.paths import WebPaths
 
-_PINE = "#1e4a38"
-_INK = "#1b1914"
-_LINE = "#ddd4c4"
-_COLORS = ("#1e4a38", "#8a3b2f", "#a15c16", "#3d5a80", "#6b5b4f", "#2f6f4e", "#7a4e2d")
+_COLORS = (
+    "var(--chart-1)",
+    "var(--chart-2)",
+    "var(--chart-3)",
+    "var(--chart-4)",
+    "var(--chart-5)",
+    "var(--chart-6)",
+    "var(--chart-7)",
+)
 
 
 @dataclass(frozen=True)
@@ -48,7 +53,7 @@ def load_charts(paths: WebPaths) -> Charts:
         portfolio, market, book
     )
     if not priced:
-        return _empty("Ei hinnoiteltuja positioita.")
+        return _empty("No priced holdings.")
     covered = Portfolio(
         name=portfolio.name,
         base_currency=portfolio.base_currency,
@@ -62,7 +67,7 @@ def load_charts(paths: WebPaths) -> Charts:
         return _empty(str(exc))
     weight_rows = [(item.ticker, item.weight) for item in risk.holdings]
     cash_weight = risk.cash_eur / risk.total_value_eur if risk.total_value_eur else 0.0
-    weight_rows.append(("Käteinen", cash_weight))
+    weight_rows.append(("Cash", cash_weight))
     return Charts(
         value=_value_chart(series, risk.total_value_eur),
         weights=_bar_chart(weight_rows),
@@ -80,25 +85,34 @@ def _value_chart(series: Sequence[tuple[date, float]], latest: float) -> Markup:
     values = [value for _day, value in series]
     if not values:
         return Markup("")
-    width, height = 640, 200
+    width, height = 720, 220
     low, high = min(values), max(values)
     span = high - low or 1.0
     coords: list[str] = []
     for index, value in enumerate(values):
-        x = 0.0 if len(values) == 1 else index / (len(values) - 1) * (width - 16) + 8
-        y = height - 28 - (value - low) / span * (height - 48)
+        x = 8.0 if len(values) == 1 else index / (len(values) - 1) * (width - 16) + 8
+        y = height - 32 - (value - low) / span * (height - 56)
         coords.append(f"{x:.1f},{y:.1f}")
     start = escape(str(series[0][0]))
     end = escape(str(series[-1][0]))
-    label = escape(fi_eur(latest))
+    label = escape(money(latest))
+    stroke = "var(--gain)" if values[-1] >= values[0] else "var(--loss)"
+    baseline = height - 32
+    first_x = coords[0].split(",")[0]
+    last_x = coords[-1].split(",")[0]
+    area = " ".join(coords) + f" {last_x},{baseline} {first_x},{baseline}"
     return Markup(
-        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Salkun arvo {label}">'
-        f'<line x1="8" y1="{height - 24}" x2="{width - 8}" y2="{height - 24}" stroke="{_LINE}"/>'
-        f'<polyline fill="none" stroke="{_PINE}" stroke-width="2.5" points="{" ".join(coords)}"/>'
-        f'<text x="8" y="18" fill="{_INK}" font-size="14">{label}</text>'
-        f'<text x="8" y="{height - 6}" fill="{_INK}" font-size="12">{start}</text>'
-        f'<text x="{width - 8}" y="{height - 6}" text-anchor="end" '
-        f'fill="{_INK}" font-size="12">{end}</text>'
+        f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="Portfolio value {label}">'
+        f'<line x1="8" y1="{height - 32}" x2="{width - 8}" y2="{height - 32}" '
+        f'stroke="var(--line)"/>'
+        f'<polygon points="{area}" fill="{stroke}" fill-opacity="0.16"/>'
+        f'<polyline fill="none" stroke="{stroke}" stroke-width="2.5" '
+        f'stroke-linejoin="round" stroke-linecap="round" points="{" ".join(coords)}"/>'
+        f'<text x="8" y="18" font-size="14">{label}</text>'
+        f'<text class="muted" x="8" y="{height - 8}" font-size="12">{start}</text>'
+        f'<text class="muted" x="{width - 8}" y="{height - 8}" text-anchor="end" '
+        f'font-size="12">{end}</text>'
         "</svg>"
     )
 
@@ -106,20 +120,21 @@ def _value_chart(series: Sequence[tuple[date, float]], latest: float) -> Markup:
 def _bar_chart(rows: list[tuple[str, float]]) -> Markup:
     if not rows:
         return Markup("")
-    width, row_h = 640, 28
-    height = 16 + row_h * len(rows)
+    width, row_h = 640, 32
+    height = 8 + row_h * len(rows)
     parts = [
-        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Pylväskaavio">',
+        f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="Bar chart">',
     ]
     for index, (name, weight) in enumerate(rows):
-        y = 8 + index * row_h
-        bar = max(0.0, min(weight, 1.0)) * (width - 220)
+        y = 4 + index * row_h
+        bar = max(0.0, min(weight, 1.0)) * (width - 250)
         color = _COLORS[index % len(_COLORS)]
         parts.append(
-            f'<text x="0" y="{y + 16}" fill="{_INK}" font-size="13">{escape(name)}</text>'
-            f'<rect x="150" y="{y + 4}" width="{bar:.1f}" height="16" fill="{color}"/>'
-            f'<text x="{width}" y="{y + 16}" fill="{_INK}" font-size="13" text-anchor="end">'
-            f"{weight * 100:.1f} %</text>"
+            f'<text x="0" y="{y + 16}" font-size="13">{escape(name)}</text>'
+            f'<rect x="148" y="{y + 6}" width="{max(bar, 2):.1f}" height="12" rx="6" '
+            f'fill="{color}"/>'
+            f'<text x="{width}" y="{y + 16}" font-size="13" text-anchor="end">'
+            f"{weight * 100:.1f}%</text>"
         )
     parts.append("</svg>")
     return Markup("".join(parts))

@@ -10,15 +10,15 @@ from datetime import UTC, datetime
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.web.paths import WebPaths
 
-STAGE_FI = {
-    "load_portfolio": "Luetaan salkku",
-    "market_data": "Haetaan markkinadata",
-    "tax": "Lasketaan verot",
-    "retrieve": "Haetaan asiakirjat",
-    "commentaries": "Kirjoitetaan kommentit",
-    "coordinator": "Kootaan yhteenveto",
-    "assemble": "Kootaan katsaus",
-    "persist": "Tallennetaan ajo",
+STAGE_LABELS = {
+    "load_portfolio": "Reading the portfolio",
+    "market_data": "Loading market data",
+    "tax": "Calculating tax",
+    "retrieve": "Retrieving documents",
+    "commentaries": "Writing commentaries",
+    "coordinator": "Writing the summary",
+    "assemble": "Assembling the brief",
+    "persist": "Saving the run",
 }
 
 
@@ -57,22 +57,22 @@ class JobBook:
 
     def start(self, provider: str, model: str = "") -> JobView:
         if provider not in {"fake", "poe"}:
-            raise ValueError("Tuntematon malli.")
+            raise ValueError("Unknown provider.")
         if provider == "poe" and not self.poe_ready():
-            raise ValueError("POE_API_KEY puuttuu, joten Poe-ajo ei ole käytössä.")
+            raise ValueError("POE_API_KEY is not set, so a Poe run is unavailable.")
         if provider == "poe" and not model.strip():
-            raise ValueError("Valitse Poe-botti tai kirjoita sen nimi.")
+            raise ValueError("Choose a Poe bot or type its name.")
         chosen = model.strip() if provider == "poe" else ""
         with self._lock:
             if self._busy:
-                raise ValueError("Edellinen ajo on vielä kesken.")
+                raise ValueError("The previous run is still going.")
             self._busy = True
             job = JobView(
                 id=uuid.uuid4().hex[:12],
                 provider=provider,
                 status="running",
                 stage="load_portfolio",
-                stage_label=STAGE_FI["load_portfolio"],
+                stage_label=STAGE_LABELS["load_portfolio"],
                 error="",
                 run_id="",
                 started_at=datetime.now(UTC).isoformat(timespec="seconds"),
@@ -107,20 +107,20 @@ class JobBook:
             self._update(
                 job_id,
                 stage=name,
-                stage_label=STAGE_FI.get(name, name),
+                stage_label=STAGE_LABELS.get(name, name),
             )
 
         try:
             result = asyncio.run(run_brief(config, on_stage=on_stage))
         except Exception as exc:
-            self._update(job_id, status="failed", error=str(exc), stage_label="Ajo epäonnistui")
+            self._update(job_id, status="failed", error=str(exc), stage_label="Run failed")
         else:
             self._update(
                 job_id,
                 status="done",
                 run_id=result.run_id,
                 stage="done",
-                stage_label="Valmis",
+                stage_label="Done",
             )
         finally:
             if job.provider == "poe" and job.model:

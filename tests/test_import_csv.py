@@ -66,5 +66,5 @@ def test_the_transactions_page_imports_the_nordnet_sample(tmp_path: Path) -> Non
         follow_redirects=True,
     )
     assert response.status_code == 200
-    assert "Tuotu 3 tapahtumaa." in response.text
+    assert "Imported 3 transactions." in response.text
     assert "NOKIA.HE" in response.text

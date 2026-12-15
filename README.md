@@ -176,7 +176,7 @@ uv tool install "git+https://github.com/Hapenkoodi/investment-signals"
 investment-signals
 ```
 
-`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in Finnish. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
+`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in English and follows [docs/design.md](docs/design.md): a dark theme by default, a light theme kept in the browser, KPI cards, and green or red only for gains and losses. Navigation has Portfolio, Watchlist, Runs, and Settings. Watchlist and Settings are placeholders and store nothing. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
 
 ![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
 
@@ -184,7 +184,7 @@ investment-signals
 
 ![A finished brief](docs/screenshots/brief.png)
 
-The dashboard shows live values, gain and loss, weights, the tax estimate, small-sales headroom, and harvest notes. The latest brief is rendered underneath, and the run table shows token counts and cost from SQLite. A new run reports the stage it is on, then opens the finished brief and its spans.
+The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate, then the charts and the holdings table. Small-sales headroom and harvest notes stay in the tax panel. Runs lists each brief with token counts and cost from SQLite, and the timeline of the latest run. A new run reports the stage it is on, then opens the finished brief and its spans.
 
 ## Sample brief
 
@@ -323,6 +323,7 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 - **v0.3.** A local dashboard to view the portfolio, edit holdings and transactions, and start a brief.
 - **v0.4.** This version. Charts, an agent timeline, `investment-signals` with no arguments, Nordnet and OP CSV import, a Poe point cap, coverage in CI, and a static demo of the fictional portfolio. Scheduled runs are still ahead. Live cost, a real-model eval pass rate, and a model comparison are written by the commands above when a Poe key is present. They are not measured in this tree.
 - **v0.5.** An MCP server for the portfolio tools, and the forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The forest placeholder is `investment_signals.plugins.forest`. AWS CDK and hosted observability stay later than this demo.
+- **v0.6.** The dashboard and the static demo share the design in [docs/design.md](docs/design.md). The interface is English. Watchlist and Settings are navigation placeholders.
 
 ## Broker CSV import
 

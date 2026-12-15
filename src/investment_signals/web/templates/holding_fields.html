@@ -1,42 +1,42 @@
-<label>Tunnus
+<label>Ticker
   <input name="ticker" value="{{ holding.ticker if holding else '' }}" required maxlength="16">
 </label>
-<label>Nimi
+<label>Name
   <input name="name" value="{{ holding.name if holding else '' }}" required maxlength="80">
 </label>
-<label>Määrä
+<label>Quantity
   <input name="shares" value="{{ holding.shares if holding else '' }}" inputmode="decimal" required>
 </label>
-<label>Hankintameno euroina
+<label>Cost basis in euros
   <input name="cost_basis_eur" value="{{ holding.cost_basis_eur if holding else '' }}" inputmode="decimal" required>
 </label>
-<label>Valuutta
+<label>Currency
   <select name="currency">
     {% for code in ['EUR', 'USD', 'SEK'] %}
       <option value="{{ code }}" {% if holding and holding.currency == code %}selected{% endif %}>{{ code }}</option>
     {% endfor %}
   </select>
 </label>
-<label>Laji
+<label>Type
   <select name="instrument">
-    <option value="stock" {% if not holding or holding.instrument == 'stock' %}selected{% endif %}>Osake</option>
+    <option value="stock" {% if not holding or holding.instrument == 'stock' %}selected{% endif %}>Stock</option>
     <option value="etf" {% if holding and holding.instrument == 'etf' %}selected{% endif %}>ETF</option>
-    <option value="fund" {% if holding and holding.instrument == 'fund' %}selected{% endif %}>Rahasto</option>
+    <option value="fund" {% if holding and holding.instrument == 'fund' %}selected{% endif %}>Fund</option>
   </select>
 </label>
 <label>ISIN
   <input name="isin" value="{{ holding.isin if holding else '' }}" maxlength="12">
 </label>
-<label>Käteishinta euroina
+<label>Manual price in euros
   <input name="price_eur" value="{{ holding.price_eur if holding and holding.price_eur is not none else '' }}" inputmode="decimal">
 </label>
-<p class="note">Vain rahastolle, jolla ei ole pörssitunnusta. Anna hinta ja päivä yhdessä.</p>
-<label>Hinnan päivä
+<p class="note">For a fund with no exchange ticker. Enter the price and the date together.</p>
+<label>Price date
   <input name="price_date" type="date" value="{{ holding.price_date.isoformat() if holding and holding.price_date else '' }}">
 </label>
-<label>Tili
+<label>Account
   <select name="account">
-    <option value="arvo-osuustili" {% if holding and holding.account == 'arvo-osuustili' %}selected{% endif %}>Arvo-osuustili</option>
-    <option value="osakesaastotili" {% if holding and holding.account == 'osakesaastotili' %}selected{% endif %}>Osakesäästötili</option>
+    <option value="arvo-osuustili" {% if holding and holding.account == 'arvo-osuustili' %}selected{% endif %}>Book-entry account</option>
+    <option value="osakesaastotili" {% if holding and holding.account == 'osakesaastotili' %}selected{% endif %}>Equity savings account</option>
   </select>
 </label>

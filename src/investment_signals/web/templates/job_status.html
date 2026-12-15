@@ -1,12 +1,12 @@
 <section id="job" class="panel" {% if job.status == "running" %}hx-get="/runs/jobs/{{ job.id }}" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
   <div class="pulse">
-    {% if job.status == "running" %}<span class="dot"></span>{% endif %}
+    {% if job.status == "running" %}<span class="dot" aria-hidden="true"></span>{% endif %}
     <div>
       <h2>{{ job.stage_label }}</h2>
-      <p>Malli {{ job.provider }}. Tila {{ job.status }}.</p>
+      <p>Provider {{ job.provider }}. Status {{ job.status }}.</p>
       {% if job.error %}<p class="error">{{ job.error }}</p>{% endif %}
       {% if job.status == "done" %}
-        <a class="button" href="/runs/{{ job.run_id }}">Avaa katsaus</a>
+        <a class="button" href="/runs/{{ job.run_id }}">Open brief</a>
       {% endif %}
     </div>
   </div>

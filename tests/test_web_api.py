@@ -33,10 +33,12 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
     response = client.get("/")
     assert response.status_code == 200
     assert "Nokia" in response.text
-    assert "Pienluovutuksen vara" in response.text
+    assert "Total value" in response.text
+    assert "Unrealised gain" in response.text
     assert "<svg" in response.text
-    assert "Toimialat" in response.text
-    assert "Ei sijoitusneuvontaa" in response.text
+    assert "Sectors" in response.text
+    assert "Not financial advice" in response.text
+    assert 'data-theme="dark"' in response.text
 
 
 def test_add_edit_and_remove_a_holding(tmp_path: Path) -> None:
@@ -92,7 +94,7 @@ def test_invalid_holding_is_rejected(tmp_path: Path) -> None:
         },
     )
     assert response.status_code == 400
-    assert "tunnus" in response.text
+    assert "letters, numbers" in response.text
 
 
 def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
@@ -113,7 +115,7 @@ def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
         follow_redirects=True,
     )
     assert trade.status_code == 200
-    assert "Osinko" in trade.text
+    assert "Dividend" in trade.text
 
     started = client.post("/runs", data={"provider": "fake"}, follow_redirects=False)
     assert started.status_code == 303
@@ -123,19 +125,19 @@ def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
     while time.time() < deadline:
         page = client.get(job_url)
         body = page.text
-        if "Avaa katsaus" in body or "epäonnistui" in body:
+        if "Open brief" in body or "failed" in body:
             break
         time.sleep(0.2)
-    assert "Avaa katsaus" in body
+    assert "Open brief" in body
     match = re.search(r'href="(/runs/[0-9a-f]+)"', body)
     assert match is not None
     brief = client.get(match.group(1))
     assert brief.status_code == 200
     assert "Weekly portfolio brief" in brief.text
-    assert "kustannus" in brief.text.lower()
-    assert "Torjuttu syöte" in brief.text
+    assert "cost" in brief.text.lower()
+    assert "Rejected input" in brief.text
     assert "prompt_injection.txt" in brief.text
-    assert "rinnakkain" in brief.text
+    assert "parallel" in brief.text
     assert "fake" in brief.text
 
 
@@ -193,4 +195,4 @@ def test_an_etf_on_an_equity_savings_account_is_warned(tmp_path: Path) -> None:
     assert created.status_code == 200
     assert "ETF" in created.text
     home = client.get("/")
-    assert "osakesäästötilille" in home.text
+    assert "equity savings account" in home.text
