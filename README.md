@@ -13,7 +13,7 @@ A small multi-agent research platform. The core is domain-agnostic. Version 0.4 
 
 **Not financial advice.** Nothing in this repository is a recommendation to buy, sell, or hold any security. **Not tax advice.** `fi_tax` is a deterministic sketch of selected Finnish rules for tests and personal bookkeeping. Confirm every figure with [vero.fi](https://www.vero.fi) or a tax advisor before you file.
 
-The model writes prose. It does not compute returns, weights, risk, or tax. Those figures come from ordinary Python, and a guardrail drops any draft that contains a digit.
+The model writes prose. It does not compute returns, weights, risk, or tax. Those figures come from ordinary Python, and a guardrail drops any draft that contains a figure. A number that is part of a name, such as Q3, 5G, or S&P 500, is allowed.
 
 ## What this project demonstrates
 
@@ -21,7 +21,7 @@ The model writes prose. It does not compute returns, weights, risk, or tax. Thos
 | --- | --- |
 | Agent orchestration | [`core/orchestrator.py`](src/investment_signals/core/orchestrator.py) runs named stages. Commentary runs concurrently under one parent span. [`tests/test_core.py`](tests/test_core.py) checks that nesting. Introduced in [PR #1](https://github.com/Hapenkoodi/investment-signals/pull/1). |
 | Evals | [`evals/test_golden_brief.py`](evals/test_golden_brief.py) locks a hand-built price path and `examples/sample_brief.md`. [`evals/test_vero_examples.py`](evals/test_vero_examples.py) locks the Vero.fi examples. CI uploads `python -m evals.report`. Expanded in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
-| Guardrails (no-digits rule) | [`core/guardrails.py`](src/investment_signals/core/guardrails.py) retries a draft that contains a digit, then replaces it. Covered by `test_a_digit_in_the_draft_is_replaced` in [`evals/test_guardrails.py`](evals/test_guardrails.py) and by `test_digit_guardrail_retries_then_replaces` in [`tests/test_core.py`](tests/test_core.py). |
+| Guardrails (no-figures rule) | [`core/guardrails.py`](src/investment_signals/core/guardrails.py) retries a draft that contains a figure, then replaces it. A number inside a name, such as Q3 or S&P 500, is allowed. Covered by `test_a_digit_in_the_draft_is_replaced` in [`evals/test_guardrails.py`](evals/test_guardrails.py) and by `test_digit_guardrail_retries_then_replaces` in [`tests/test_core.py`](tests/test_core.py). |
 | Prompt-injection defence | The same module drops a document that tries to override the instructions. [`examples/news/prompt_injection.txt`](examples/news/prompt_injection.txt) is named in the brief and not quoted. `test_example_brief_uses_tools_and_rejects_the_injection` in [`tests/test_brief.py`](tests/test_brief.py) and `test_injection_samples_are_caught_and_ordinary_notes_are_not` in [`evals/test_guardrails.py`](evals/test_guardrails.py). |
 | Cost tracking | [`core/observability.py`](src/investment_signals/core/observability.py) records tokens and a USD cost on each run. [`core/storage.py`](src/investment_signals/core/storage.py) keeps the spans and the usage rows in SQLite. The dashboard lists them. The fake provider is priced at zero. Poe prices in the log are planning estimates, not an invoice. |
 | Testing and CI (unit, golden, end to end) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, format, mypy, `pytest tests`, `pytest evals`, the eval report, and the example brief. [`tests/test_web_api.py`](tests/test_web_api.py) covers the dashboard API. [`tests/test_web_ui.py`](tests/test_web_ui.py) is the Playwright walk-through with the fake provider, added in [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
@@ -114,7 +114,7 @@ Tools are called by the orchestrator, not by the model. The data agent, the news
 | Orchestrator | `core/orchestrator.py` | Runs named stages. Commentary agents run concurrently under one parent span. |
 | Tool registry | `core/tools.py` | Prices, FX, fundamentals, the policy rate, and document search. |
 | Memory | `core/memory.py` | LanceDB search. CI uses a hashing embedder, not a Poe embedding call. A SQLite store implements the same port. |
-| Guardrails | `core/guardrails.py` | Drops documents that try to override the instructions. Rejects model prose that contains a digit, retries once, then replaces the draft. |
+| Guardrails | `core/guardrails.py` | Drops documents that try to override the instructions. Rejects model prose that contains a figure, retries once, then replaces the draft. Names such as Q3, 5G, and S&P 500 pass. |
 | Observability | `core/observability.py` | OpenTelemetry-style spans, a token and cost log, optional Langfuse export. |
 | Storage | `core/storage.py` | SQLite for the brief, the spans, and the usage rows. LanceDB is a sibling directory. |
 | Providers | `core/llm.py` | Poe via the OpenAI-compatible Chat Completions API. Outputs are validated with Pydantic and retried, because Poe does not accept JSON-schema response formats. |
@@ -190,7 +190,7 @@ investment-signals
 
 The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate, then the charts and the holdings table. Small-sales headroom and harvest notes stay in the tax panel. Runs lists each brief with token counts and cost from SQLite, and the timeline of the latest run. A new run reports the stage it is on, then opens the finished brief and its spans.
 
-The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied from [`examples/watchlist.yaml`](examples/watchlist.yaml) on first start. Add a ticker with an optional note and target price. The page shows the fixture or Yahoo price, the last session and the period change, a sparkline, and the fundamentals the market adapter already returns. Add to holdings opens the holding form with the ticker filled in and removes the name from the watchlist when the position is saved. Watch on a holding moves it the other way, and refuses to empty the portfolio. A brief includes a watchlist section only when Settings, `INVESTMENT_INCLUDE_WATCHLIST`, or `--include-watchlist yes` asks for it. The table is computed in code. The note under it is model text and still goes through the digit guardrail.
+The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied from [`examples/watchlist.yaml`](examples/watchlist.yaml) on first start. Add a ticker with an optional note and target price. The page shows the fixture or Yahoo price, the last session and the period change, a sparkline, and the fundamentals the market adapter already returns. Add to holdings opens the holding form with the ticker filled in and removes the name from the watchlist when the position is saved. Watch on a holding moves it the other way, and refuses to empty the portfolio. A brief includes a watchlist section only when Settings, `INVESTMENT_INCLUDE_WATCHLIST`, or `--include-watchlist yes` asks for it. The table is computed in code. The note under it is model text and still goes through the figure guardrail.
 
 ```bash
 uv run investment-signals watchlist list
@@ -334,7 +334,7 @@ uv run mypy
 uv run pytest
 ```
 
-`tests/` covers the tax rules, risk math, LanceDB retrieval, the digit guardrail, and one full brief. `evals/` checks a hand-built price path: one share goes 100, 110, 90, 99, and the brief must show a value of 99.00 EUR, a drawdown of -18.2%, and a loss-harvest note that the 1.00 EUR loss would not be deductible. It also locks `examples/sample_brief.md` and the Vero.fi examples: a 1,500.00 EUR deemed-cost gain, the 1,795.53 EUR actual-cost gain, and both branches of the small-sales loss rule.
+`tests/` covers the tax rules, risk math, LanceDB retrieval, the figure guardrail, a holding without market data, and one full brief. `evals/` checks a hand-built price path: one share goes 100, 110, 90, 99, and the brief must show a value of 99.00 EUR, a drawdown of -18.2%, and a loss-harvest note that the 1.00 EUR loss would not be deductible. It also locks `examples/sample_brief.md` and the Vero.fi examples: a 1,500.00 EUR deemed-cost gain, the 1,795.53 EUR actual-cost gain, and both branches of the small-sales loss rule.
 
 ```bash
 uv run python -m evals.report --out /tmp/eval-report.md

@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from investment_signals.cli import app
@@ -200,3 +201,42 @@ def test_example_facts_match_the_risk_report(tmp_path: Path) -> None:
     assert facts["window_return"] == ratio_number(report.window_return)
     assert facts["hhi"] == ratio_number(report.hhi)
     assert f"{report.total_value_eur:,.2f} EUR" in result.markdown
+
+
+async def test_a_holding_without_market_data_is_named_not_fatal(tmp_path: Path) -> None:
+    portfolio = yaml.safe_load((ROOT / "examples" / "portfolio.yaml").read_text(encoding="utf-8"))
+    portfolio["holdings"].append(
+        {
+            "ticker": "GONE.HE",
+            "name": "Delisted",
+            "shares": 10,
+            "currency": "EUR",
+            "cost_basis_eur": 100,
+            "account": "arvo-osuustili",
+        }
+    )
+    portfolio["holdings"].append(
+        {
+            "ticker": "EQNR.OL",
+            "name": "Equinor",
+            "shares": 10,
+            "currency": "NOK",
+            "cost_basis_eur": 300,
+            "account": "arvo-osuustili",
+        }
+    )
+    path = tmp_path / "portfolio.yaml"
+    path.write_text(yaml.safe_dump(portfolio), encoding="utf-8")
+    result = await run_brief(
+        BriefConfig(
+            portfolio_path=path,
+            provider="fake",
+            market="fixture",
+            market_dir=ROOT / "examples" / "market",
+            db_path=tmp_path / "signals.db",
+        )
+    )
+    facts = parse_facts(result.markdown)
+    assert "missing_data" in facts["alerts"]
+    assert "No market data for EQNR.OL, GONE.HE." in result.markdown
+    assert "NOKIA.HE" in result.markdown

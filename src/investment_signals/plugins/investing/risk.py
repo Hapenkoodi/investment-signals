@@ -1,10 +1,13 @@
 """Concentration, volatility, and drawdown.
 
 Every figure in this module is arithmetic on prices. The model is not called.
-Volatility is the sample standard deviation of daily portfolio returns,
-annualized with a 252-day year. Drawdown is the worst peak-to-trough move of
-the reconstructed euro value. The window return assumes the current share
-count was held the whole time. It is not a time-weighted return.
+Volatility is the sample standard deviation of portfolio returns between
+common trading days, the days on which every price and FX series has its own
+print, annualized with a 252-day year. Days on which one exchange is closed
+would otherwise add forward-filled zero moves and understate it. Drawdown is
+the worst peak-to-trough move of the reconstructed euro value. The window
+return assumes the current share count was held the whole time. It is not a
+time-weighted return.
 """
 
 import math
@@ -58,8 +61,14 @@ def compute_risk(
     sectors: dict[str, str],
     euro_marks: dict[str, float] | None = None,
     mark_as_of: date | None = None,
+    missing: list[str] | None = None,
 ) -> RiskReport:
-    """Mark the portfolio to the aligned price window and score the rules."""
+    """Mark the portfolio to the aligned price window and score the rules.
+
+    ``missing`` names holdings the caller left out because the adapter had no
+    data for them. They become a warning, because every total and weight in
+    the report is then too small or too large.
+    """
 
     price_maps, fx_maps, dates, values = _window(
         portfolio, prices, fx_series, euro_marks=euro_marks, mark_as_of=mark_as_of
@@ -75,7 +84,14 @@ def compute_risk(
         euro_marks or {},
     )
     window_return = 0.0 if values[0] == 0 else values[-1] / values[0] - 1.0
-    volatility = _volatility(values)
+    # Manual euro marks are constant, so only the market series set the calendar.
+    series = [*price_maps.values(), *fx_maps.values()]
+    common = (
+        set.intersection(*({day for day, _ in points} for points in series)) if series else set()
+    )
+    volatility = _volatility(
+        [value for day, value in zip(dates, values, strict=True) if day in common]
+    )
     drawdown = _drawdown(values)
     weights = [snapshot.weight for snapshot in snapshots]
     cash_weight = portfolio.cash_eur / values[-1] if values[-1] else 0.0
@@ -89,6 +105,7 @@ def compute_risk(
         volatility=volatility,
         drawdown=drawdown,
         cash_weight=cash_weight,
+        missing=missing or [],
     )
     return RiskReport(
         as_of=as_of,
@@ -113,6 +130,8 @@ def situation_notes(report: RiskReport) -> list[str]:
 
     codes = {alert.code for alert in report.alerts}
     notes: list[str] = []
+    if "missing_data" in codes:
+        notes.append("Some holdings had no market data and are left out of every figure.")
     if "position_weight" in codes:
         notes.append("One holding is large relative to the rest of the portfolio.")
     if "sector_weight" in codes:
@@ -237,8 +256,18 @@ def _alerts(
     volatility: float | None,
     drawdown: float,
     cash_weight: float,
+    missing: list[str],
 ) -> list[Alert]:
     alerts: list[Alert] = []
+    if missing:
+        alerts.append(
+            Alert(
+                "missing_data",
+                "warning",
+                f"No market data for {', '.join(sorted(missing))}. "
+                "Those holdings are left out of the totals, weights, and risk figures.",
+            )
+        )
     if largest.weight >= POSITION_WARNING:
         alerts.append(
             Alert(

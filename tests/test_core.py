@@ -5,7 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from investment_signals.core.guardrails import accept_or_replace, contains_digit, injection_phrase
+from investment_signals.core.guardrails import (
+    accept_or_replace,
+    contains_digit,
+    contains_figure,
+    figures,
+    injection_phrase,
+    strip_figures,
+)
 from investment_signals.core.interfaces import Completion
 from investment_signals.core.llm import interpret
 from investment_signals.core.memory import (
@@ -103,6 +110,30 @@ def test_injection_screen_and_digit_guardrail() -> None:
     assert injection_phrase("ordinary carrier spending") is None
     assert contains_digit("about half") is False
     assert contains_digit("weight 44") is True
+
+
+def test_figure_guardrail_allows_names_that_contain_numbers() -> None:
+    for prose in (
+        "Nokia sells 5G radios.",
+        "Results for Q3 and H1 are due.",
+        "The S&P 500 and the OMXH25 both fell.",
+    ):
+        assert contains_figure(prose) is False, prose
+    assert contains_figure("Microsoft 365 renewals") is True
+    assert figures("Nokia rose 12.5% to EUR 5,20 in 2026.") == ["12.5", "5,20", "2026"]
+    assert contains_figure("a 3x multiple") is True
+    assert strip_figures("Nokia's 5G sales rose 12% in Q3.") == "Nokia's 5G sales rose  % in Q3."
+
+
+async def test_figure_guardrail_accepts_a_name_on_the_first_draft() -> None:
+    async def produce(instruction: str) -> SectionCommentary:
+        del instruction
+        return SectionCommentary(headline="5G orders", paragraphs=["Q3 looks busy."])
+
+    fallback = SectionCommentary(headline="Omitted", paragraphs=["Tables hold the figures."])
+    chosen, status = await accept_or_replace(produce, fallback)
+    assert status == "accepted"
+    assert chosen.headline == "5G orders"
 
 
 async def test_digit_guardrail_retries_then_replaces() -> None:

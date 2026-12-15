@@ -24,7 +24,7 @@ _LABELS = {
     "tool.get_policy_rate": "Policy rate",
     "tool.search_documents": "Search",
     "guardrail.injection": "Rejected input",
-    "guardrail.digit": "Digit rule",
+    "guardrail.digit": "Figure rule",
     "memory.index": "Index",
     "storage.save": "Saved",
 }

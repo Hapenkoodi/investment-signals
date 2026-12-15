@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from investment_signals.core.guardrails import accept_or_replace, injection_phrase
+from investment_signals.core.guardrails import accept_or_replace, injection_phrase, strip_figures
 from investment_signals.core.interfaces import TextCompleter, VectorStore
 from investment_signals.core.llm import (
     OutputError,
@@ -290,6 +290,7 @@ def _stages(
                 sectors,
                 euro_marks=euro_marks,
                 mark_as_of=mark_as_of,
+                missing=skipped,
             )
         except RiskError as exc:
             raise BriefError(str(exc)) from exc
@@ -560,7 +561,7 @@ async def _comment(
     draft, status = await accept_or_replace(produce, FALLBACK_SECTION)
     if status == "replaced":
         with tracer.span("guardrail.digit", agent=agent_id, status=status):
-            logger.warning("replaced %s commentary because it contained a digit", agent_id)
+            logger.warning("replaced %s commentary because it contained a figure", agent_id)
     return draft
 
 
@@ -588,7 +589,7 @@ async def _coordinate(
     if status != "accepted":
         state.guardrail_notes.append(f"coordinator draft status: {status}.")
         with tracer.span("guardrail.digit", agent="coordinator", status=status):
-            logger.warning("replaced coordinator draft because it contained a digit")
+            logger.warning("replaced coordinator draft because it contained a figure")
     return draft
 
 
@@ -625,7 +626,7 @@ def _news_prompt(state: _State) -> str:
         return "DOCUMENT_STATE: empty\nNo source documents were indexed."
     lines = ["DOCUMENT_STATE: ready", "Sources:"]
     for source, text in state.excerpts:
-        lines.append(f"- {source}: {_without_digits(text)}")
+        lines.append(f"- {source}: {strip_figures(text)}")
     lines.append("Write a headline and two short paragraphs about the background only.")
     return "\n".join(lines)
 
@@ -698,10 +699,6 @@ def _excerpt(text: str) -> str:
     if len(collapsed) <= 400:
         return collapsed
     return collapsed[:397].rstrip() + "..."
-
-
-def _without_digits(text: str) -> str:
-    return re.sub(r"\d+", " ", text)
 
 
 def _require_portfolio(state: _State) -> Portfolio:
