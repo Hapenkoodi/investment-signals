@@ -33,6 +33,12 @@ You do not recompute them and you do not use digits.
 Write in clear English. Do not give tax advice and do not recommend a sale.
 """
 
+WATCHLIST_SYSTEM = """You are the watchlist commentator for a personal portfolio brief.
+Prices, changes, and fundamentals for names that are not positions were computed in code.
+You do not restate those figures and you do not use digits.
+Write in clear English. Do not recommend a trade.
+"""
+
 COORDINATOR_SYSTEM = """You are the coordinator for a weekly portfolio brief.
 Other agents already wrote qualitative notes. Alerts were produced by rules.
 You do not calculate figures and you do not use digits.
@@ -94,6 +100,15 @@ COORDINATOR_DRAFT = CoordinatorDraft(
     ],
 )
 
+WATCHLIST_DRAFT = SectionCommentary(
+    headline="The watchlist table is the measurement",
+    paragraphs=[
+        "Prices and changes for these names were computed in code. "
+        "This note does not restate them.",
+        "A name on the watchlist is not a position and not a recommendation.",
+    ],
+)
+
 FALLBACK_SECTION = SectionCommentary(
     headline="Commentary omitted",
     paragraphs=[
@@ -119,4 +134,5 @@ def script_library() -> ScriptLibrary:
     library.add("risk_analyst", RISK_DRAFT)
     library.add("tax_commentator", TAX_DRAFT)
     library.add("coordinator", COORDINATOR_DRAFT)
+    library.add("watchlist_reader", WATCHLIST_DRAFT)
     return library

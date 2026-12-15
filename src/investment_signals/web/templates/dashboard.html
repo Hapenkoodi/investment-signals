@@ -12,6 +12,7 @@
   {% for warning in figures.warnings %}
     <p class="error">{{ warning }}</p>
   {% endfor %}
+  {% if figures.display_note %}<p class="note">{{ figures.display_note }}</p>{% endif %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
       <span class="kpi-label">Total value</span>

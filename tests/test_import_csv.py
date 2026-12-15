@@ -56,12 +56,17 @@ def test_the_transactions_page_imports_the_nordnet_sample(tmp_path: Path) -> Non
         reports_dir=ROOT / "examples" / "reports",
         example_portfolio=ROOT / "examples" / "portfolio.yaml",
         example_transactions=ROOT / "examples" / "transactions.csv",
+        watchlist_path=tmp_path / "watchlist.yaml",
+        settings_path=tmp_path / "settings.yaml",
+        example_watchlist=ROOT / "examples" / "watchlist.yaml",
     )
     client = TestClient(create_app(paths))
+    home = client.get("/transactions")
+    token = home.text.split('name="csrf-token" content="', 1)[1].split('"', 1)[0]
     sample = (ROOT / "examples" / "imports" / "nordnet.csv").read_bytes()
     response = client.post(
         "/transactions/import",
-        data={"source": "nordnet"},
+        data={"source": "nordnet", "csrf": token},
         files={"file": ("nordnet.csv", sample, "text/csv")},
         follow_redirects=True,
     )

@@ -31,6 +31,7 @@ def enforce_monthly_point_cap(
     *,
     now: datetime | None = None,
     transport: httpx.BaseTransport | None = None,
+    file_limit: int | None = None,
 ) -> int:
     """Return points already spent this month, or raise ``PoeCapError``."""
 
@@ -38,14 +39,17 @@ def enforce_monthly_point_cap(
     if not key:
         raise PoeCapError("POE_API_KEY is not set. The Poe run was not started.")
     raw_limit = os.getenv("POE_MONTHLY_POINT_LIMIT", "").strip()
-    if not raw_limit:
+    if raw_limit:
+        try:
+            limit = int(raw_limit)
+        except ValueError as exc:
+            raise PoeCapError("POE_MONTHLY_POINT_LIMIT must be a whole number of points.") from exc
+    elif file_limit is not None:
+        limit = file_limit
+    else:
         raise PoeCapError(
             "Set POE_MONTHLY_POINT_LIMIT to a whole number of Poe points. The run was not started."
         )
-    try:
-        limit = int(raw_limit)
-    except ValueError as exc:
-        raise PoeCapError("POE_MONTHLY_POINT_LIMIT must be a whole number of points.") from exc
     if limit < 0:
         raise PoeCapError("POE_MONTHLY_POINT_LIMIT must be zero or greater.")
     moment = now or datetime.now(UTC)

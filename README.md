@@ -37,12 +37,12 @@ The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **75** tests: **68** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **81** tests: **74** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 75 (68 in `tests/`, 7 in `evals/`) |
-| Line coverage of `investment_signals` and `fi_tax` | 85%, from `pytest tests --cov` then `pytest evals --cov-append` |
+| Tests collected by `uv run pytest` | 81 (74 in `tests/`, 7 in `evals/`) |
+| Line coverage of `investment_signals` and `fi_tax` | 84%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | Not measured yet. `investment-signals live-eval --provider poe` writes it when `POE_API_KEY` is set. |
 | Eval pass rate with a real model | Not measured yet. The same command records the fake-provider guardrail result today. |
@@ -176,7 +176,7 @@ uv tool install "git+https://github.com/Hapenkoodi/investment-signals"
 investment-signals
 ```
 
-`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in English and follows [docs/design.md](docs/design.md): a dark theme by default, a light theme kept in the browser, KPI cards, and green or red only for gains and losses. Navigation has Portfolio, Watchlist, Runs, and Settings. Watchlist and Settings are placeholders and store nothing. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
+`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. The interface is in English and follows [docs/design.md](docs/design.md): a dark theme by default, a light theme kept in the browser, KPI cards, and green or red only for gains and losses. Navigation is Portfolio, Watchlist, Runs, and Settings. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
 
 ![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
 
@@ -184,7 +184,36 @@ investment-signals
 
 ![A finished brief](docs/screenshots/brief.png)
 
+![Watchlist with fixture prices](docs/screenshots/watchlist.png)
+
+![Settings, with the API key hidden](docs/screenshots/settings.png)
+
 The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate, then the charts and the holdings table. Small-sales headroom and harvest notes stay in the tax panel. Runs lists each brief with token counts and cost from SQLite, and the timeline of the latest run. A new run reports the stage it is on, then opens the finished brief and its spans.
+
+The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied from [`examples/watchlist.yaml`](examples/watchlist.yaml) on first start. Add a ticker with an optional note and target price. The page shows the fixture or Yahoo price, the last session and the period change, a sparkline, and the fundamentals the market adapter already returns. Add to holdings opens the holding form with the ticker filled in and removes the name from the watchlist when the position is saved. Watch on a holding moves it the other way, and refuses to empty the portfolio. A brief includes a watchlist section only when Settings, `INVESTMENT_INCLUDE_WATCHLIST`, or `--include-watchlist yes` asks for it. The table is computed in code. The note under it is model text and still goes through the digit guardrail.
+
+```bash
+uv run investment-signals watchlist list
+uv run investment-signals watchlist add KESKO.HE --note "Fictional name" --target 22.5
+uv run investment-signals watchlist remove KESKO.HE
+```
+
+Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, and the display currency. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server still binds to `127.0.0.1`.
+
+| Setting | Environment variable |
+| --- | --- |
+| Default provider | `INVESTMENT_PROVIDER` (`fake` or `poe`) |
+| Poe model | `POE_MODEL` |
+| Poe model list | `POE_MODELS` |
+| Monthly point cap | `POE_MONTHLY_POINT_LIMIT` |
+| Reasoning effort | `POE_REASONING_EFFORT` |
+| Web search | `POE_WEB_SEARCH` |
+| Market source | `INVESTMENT_MARKET` |
+| Watchlist in briefs | `INVESTMENT_INCLUDE_WATCHLIST` |
+| Theme default | `INVESTMENT_THEME` |
+| Display currency | `INVESTMENT_BASE_CURRENCY` |
+
+Web search stays off unless the variable or the file turns it on. On asks the bot to fetch pages. That text is untrusted and can spend extra points. It was not checked against a live bot. The static demo shows the fictional watchlist and a read-only settings page. It does not save either file.
 
 ## Sample brief
 
@@ -323,7 +352,7 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 - **v0.3.** A local dashboard to view the portfolio, edit holdings and transactions, and start a brief.
 - **v0.4.** This version. Charts, an agent timeline, `investment-signals` with no arguments, Nordnet and OP CSV import, a Poe point cap, coverage in CI, and a static demo of the fictional portfolio. Scheduled runs are still ahead. Live cost, a real-model eval pass rate, and a model comparison are written by the commands above when a Poe key is present. They are not measured in this tree.
 - **v0.5.** An MCP server for the portfolio tools, and the forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The forest placeholder is `investment_signals.plugins.forest`. AWS CDK and hosted observability stay later than this demo.
-- **v0.6.** The dashboard and the static demo share the design in [docs/design.md](docs/design.md). The interface is English. Watchlist and Settings are navigation placeholders.
+- **v0.6.** The dashboard and the static demo share the design in [docs/design.md](docs/design.md). The interface is English. The watchlist and the settings page store non-secret choices under `data/private/`.
 
 ## Broker CSV import
 

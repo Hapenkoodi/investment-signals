@@ -1,13 +1,100 @@
 {% extends "base.html" %}
 {% block main %}
-  <h1>Settings</h1>
-  <p class="lede">Appearance is stored in this browser. Provider keys stay in the environment.</p>
+  <div class="page-head">
+    <div>
+      <h1>Settings</h1>
+      <p class="lede">Non-secret choices saved in the local settings file. An environment variable wins over the file, and the file wins over the default. The API key is never entered here.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if saved %}<p class="note">Saved.</p>{% endif %}
   <section class="panel">
-    <h2>Appearance</h2>
-    <p>Use Light or Dark in the header. The choice is kept in local storage on this machine.</p>
+    <h2>Poe API key</h2>
+    <p>{% if api_key_set %}Set in the environment.{% else %}Not set.{% endif %} The value is not shown and cannot be typed into this page.</p>
   </section>
-  <section class="empty-state">
-    <h2>No other settings yet</h2>
-    <p>Portfolio files, the Poe key, and the monthly point limit are not edited here.</p>
+  {% if static_mode %}
+  <section class="panel">
+    <h2>Demo defaults</h2>
+    <p>This public page does not save settings. Provider {{ stored.provider }}. Market {{ stored.market }}. Theme {{ stored.theme }}. Base currency {{ stored.base_currency }}. Watchlist in briefs is {{ "on" if stored.include_watchlist else "off" }}. Web search is {{ "on" if stored.web_search else "off" }}.</p>
   </section>
+  {% else %}
+  <form class="stack" method="post" action="/settings">
+    {% include "csrf.html" %}
+    <section class="panel">
+      <h2>Runs</h2>
+      {% if overrides.provider %}<p class="note">{{ overrides.provider }} overrides the provider saved here.</p>{% endif %}
+      <label>Default provider
+        <select name="provider">
+          <option value="fake" {% if stored.provider == 'fake' %}selected{% endif %}>Fake</option>
+          <option value="poe" {% if stored.provider == 'poe' %}selected{% endif %}>Poe</option>
+        </select>
+      </label>
+      {% if overrides.market %}<p class="note">{{ overrides.market }} overrides the market source saved here.</p>{% endif %}
+      <label>Market source
+        <select name="market">
+          <option value="fixture" {% if stored.market == 'fixture' %}selected{% endif %}>Fixture</option>
+          <option value="yfinance" {% if stored.market == 'yfinance' %}selected{% endif %}>Yahoo Finance</option>
+        </select>
+      </label>
+      <label>Include the watchlist in briefs
+        <select name="include_watchlist">
+          <option value="false" {% if not stored.include_watchlist %}selected{% endif %}>Off</option>
+          <option value="true" {% if stored.include_watchlist %}selected{% endif %}>On</option>
+        </select>
+      </label>
+    </section>
+    <section class="panel">
+      <h2>Poe</h2>
+      {% if overrides.poe_model %}<p class="note">{{ overrides.poe_model }} overrides the model saved here.</p>{% endif %}
+      <label>Poe model
+        <input name="poe_model" value="{{ stored.poe_model }}" maxlength="80">
+      </label>
+      {% if overrides.poe_models %}<p class="note">{{ overrides.poe_models }} overrides the model list saved here.</p>{% endif %}
+      <label>Poe model list
+        <input name="poe_models" value="{{ stored.poe_models }}" maxlength="400">
+      </label>
+      <p class="note">Comma-separated bot names. Leave empty to use the built-in list.</p>
+      {% if overrides.monthly_point_limit %}<p class="note">{{ overrides.monthly_point_limit }} overrides the cap saved here.</p>{% endif %}
+      <label>Monthly point cap
+        <input name="monthly_point_limit" value="{{ stored.monthly_point_limit if stored.monthly_point_limit is not none else '' }}" inputmode="numeric">
+      </label>
+      {% if overrides.reasoning_effort %}<p class="note">{{ overrides.reasoning_effort }} overrides the reasoning effort saved here. An empty variable omits the field.</p>{% endif %}
+      <label>Reasoning effort
+        <select name="reasoning_effort">
+          {% for name in ['low', 'medium', 'high', ''] %}
+          <option value="{{ name }}" {% if stored.reasoning_effort == name %}selected{% endif %}>{{ name if name else 'Omit' }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% if overrides.web_search %}<p class="note">{{ overrides.web_search }} overrides web search saved here.</p>{% endif %}
+      <label>Web search
+        <select name="web_search">
+          <option value="false" {% if not stored.web_search %}selected{% endif %}>Off</option>
+          <option value="true" {% if stored.web_search %}selected{% endif %}>On</option>
+        </select>
+      </label>
+      <p class="note">Off is the default. On asks the bot to fetch pages. That text is untrusted and can spend extra points. It was not checked against a live bot.</p>
+    </section>
+    <section class="panel">
+      <h2>Display</h2>
+      {% if overrides.theme %}<p class="note">{{ overrides.theme }} overrides the theme default saved here. A choice already stored in this browser still wins.</p>{% endif %}
+      <label>Theme default
+        <select name="theme">
+          <option value="dark" {% if stored.theme == 'dark' %}selected{% endif %}>Dark</option>
+          <option value="light" {% if stored.theme == 'light' %}selected{% endif %}>Light</option>
+        </select>
+      </label>
+      {% if overrides.base_currency %}<p class="note">{{ overrides.base_currency }} overrides the display currency saved here.</p>{% endif %}
+      <label>Base currency display
+        <select name="base_currency">
+          {% for code in ['EUR', 'USD', 'SEK'] %}
+          <option value="{{ code }}" {% if stored.base_currency == code %}selected{% endif %}>{{ code }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <p class="note">Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR.</p>
+      <button type="submit">Save settings</button>
+    </section>
+  </form>
+  {% endif %}
 {% endblock %}

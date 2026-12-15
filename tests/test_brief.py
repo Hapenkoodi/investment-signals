@@ -43,6 +43,7 @@ async def test_example_brief_uses_tools_and_rejects_the_injection(tmp_path: Path
     assert TAX_DRAFT.headline in result.markdown
     assert COORDINATOR_DRAFT.headline in result.markdown
     assert "## Tax" in result.markdown
+    assert "## Watchlist" not in result.markdown
     for draft in (DATA_DRAFT, NEWS_DRAFT, RISK_DRAFT, TAX_DRAFT, COORDINATOR_DRAFT):
         assert contains_digit(draft.prose()) is False
     assert result.cost.cost_usd == 0

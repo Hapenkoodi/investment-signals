@@ -1,0 +1,223 @@
+"""Non-secret settings for the local app.
+
+Precedence for each value is the environment variable, then
+``data/private/settings.yaml``, then the default in this module. One exception:
+when ``POE_REASONING_EFFORT`` is set, even to an empty string, that value is
+used and the file is not consulted. An empty value omits the field. The API
+key is never read from or written to the settings file.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+ProviderName = Literal["fake", "poe"]
+MarketName = Literal["fixture", "yfinance"]
+ThemeName = Literal["dark", "light"]
+CurrencyName = Literal["EUR", "USD", "SEK"]
+_TRUE = {"1", "true", "yes", "on"}
+_EFFORTS = {"", "low", "medium", "high"}
+
+
+class SettingsError(ValueError):
+    """The settings file or a submitted value cannot be used."""
+
+
+class StoredSettings(BaseModel):
+    """What ``settings.yaml`` may contain. Secrets are not fields."""
+
+    provider: ProviderName = "fake"
+    poe_model: str = ""
+    poe_models: str = ""
+    monthly_point_limit: int | None = None
+    reasoning_effort: str = "low"
+    web_search: bool = False
+    market: MarketName = "fixture"
+    include_watchlist: bool = False
+    theme: ThemeName = "dark"
+    base_currency: CurrencyName = "EUR"
+
+    @field_validator("poe_model", "poe_models")
+    @classmethod
+    def _short(cls, value: str) -> str:
+        text = value.strip()
+        if len(text) > 400:
+            raise ValueError("The model text is too long.")
+        return text
+
+    @field_validator("reasoning_effort")
+    @classmethod
+    def _effort(cls, value: str) -> str:
+        text = value.strip().lower()
+        if text not in _EFFORTS:
+            raise ValueError("Reasoning effort must be low, medium, high, or empty.")
+        return text
+
+    @field_validator("monthly_point_limit")
+    @classmethod
+    def _limit(cls, value: int | None) -> int | None:
+        if value is not None and value < 0:
+            raise ValueError("The monthly point cap cannot be negative.")
+        return value
+
+
+class EffectiveSettings(BaseModel):
+    """The values the process will use, after precedence."""
+
+    provider: ProviderName
+    poe_model: str
+    poe_models: str
+    monthly_point_limit: int | None
+    reasoning_effort: str
+    web_search: bool
+    market: MarketName
+    include_watchlist: bool
+    theme: ThemeName
+    base_currency: CurrencyName
+    overrides: dict[str, str] = Field(default_factory=dict)
+    api_key_set: bool = False
+
+
+def load_stored(path: Path) -> StoredSettings:
+    """Read the settings file. A missing file is the defaults."""
+
+    if not path.exists():
+        return StoredSettings()
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if raw is None:
+        return StoredSettings()
+    if not isinstance(raw, dict):
+        raise SettingsError("settings.yaml must be a mapping.")
+    cleaned = {
+        key: value for key, value in raw.items() if key not in {"poe_api_key", "POE_API_KEY"}
+    }
+    try:
+        return StoredSettings.model_validate(cleaned)
+    except ValidationError as exc:
+        raise SettingsError(_first(exc)) from exc
+
+
+def save_stored(path: Path, settings: StoredSettings) -> None:
+    """Write settings. The API key is not a field and is not written."""
+
+    payload = settings.model_dump()
+    payload.pop("poe_api_key", None)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        yaml.safe_dump(payload, sort_keys=False, allow_unicode=True),
+        encoding="utf-8",
+    )
+
+
+def try_stored(path: Path) -> tuple[StoredSettings, str]:
+    """Return stored settings, or the defaults and an error message."""
+
+    try:
+        return load_stored(path), ""
+    except SettingsError as exc:
+        return StoredSettings(), str(exc)
+
+
+def effective_settings(stored: StoredSettings) -> EffectiveSettings:
+    """Apply environment variables over the stored file."""
+
+    overrides: dict[str, str] = {}
+    provider = _choice(
+        "INVESTMENT_PROVIDER", stored.provider, {"fake", "poe"}, overrides, "provider"
+    )
+    market = _choice(
+        "INVESTMENT_MARKET", stored.market, {"fixture", "yfinance"}, overrides, "market"
+    )
+    theme = _choice("INVESTMENT_THEME", stored.theme, {"dark", "light"}, overrides, "theme")
+    currency = _choice(
+        "INVESTMENT_BASE_CURRENCY",
+        stored.base_currency,
+        {"EUR", "USD", "SEK"},
+        overrides,
+        "base_currency",
+    )
+    include, include_over = _bool_env("INVESTMENT_INCLUDE_WATCHLIST", stored.include_watchlist)
+    if include_over:
+        overrides["include_watchlist"] = "INVESTMENT_INCLUDE_WATCHLIST"
+    search, search_over = _bool_env("POE_WEB_SEARCH", stored.web_search)
+    if search_over:
+        overrides["web_search"] = "POE_WEB_SEARCH"
+    model = stored.poe_model
+    if _nonempty("POE_MODEL"):
+        model = os.environ["POE_MODEL"].strip()
+        overrides["poe_model"] = "POE_MODEL"
+    models = stored.poe_models
+    if _nonempty("POE_MODELS"):
+        models = os.environ["POE_MODELS"].strip()
+        overrides["poe_models"] = "POE_MODELS"
+    limit: int | None = stored.monthly_point_limit
+    if _nonempty("POE_MONTHLY_POINT_LIMIT"):
+        raw_limit = os.environ["POE_MONTHLY_POINT_LIMIT"].strip()
+        try:
+            parsed = int(raw_limit)
+        except ValueError as exc:
+            raise SettingsError("POE_MONTHLY_POINT_LIMIT must be a whole number.") from exc
+        if parsed < 0:
+            raise SettingsError("POE_MONTHLY_POINT_LIMIT cannot be negative.")
+        limit = parsed
+        overrides["monthly_point_limit"] = "POE_MONTHLY_POINT_LIMIT"
+    if "POE_REASONING_EFFORT" in os.environ:
+        effort = os.environ["POE_REASONING_EFFORT"].strip().lower()
+        if effort not in _EFFORTS:
+            raise SettingsError("POE_REASONING_EFFORT must be low, medium, high, or empty.")
+        overrides["reasoning_effort"] = "POE_REASONING_EFFORT"
+    else:
+        effort = stored.reasoning_effort
+    return EffectiveSettings(
+        provider=provider,  # type: ignore[arg-type]
+        poe_model=model,
+        poe_models=models,
+        monthly_point_limit=limit,
+        reasoning_effort=effort,
+        web_search=search,
+        market=market,  # type: ignore[arg-type]
+        include_watchlist=include,
+        theme=theme,  # type: ignore[arg-type]
+        base_currency=currency,  # type: ignore[arg-type]
+        overrides=overrides,
+        api_key_set=bool(os.getenv("POE_API_KEY", "").strip()),
+    )
+
+
+def _nonempty(name: str) -> bool:
+    return bool(os.getenv(name, "").strip())
+
+
+def _choice(
+    env: str,
+    fallback: str,
+    allowed: set[str],
+    overrides: dict[str, str],
+    field: str,
+) -> str:
+    raw = os.getenv(env, "").strip()
+    if not raw:
+        return fallback
+    if raw not in allowed:
+        raise SettingsError(f"{env} must be one of {', '.join(sorted(allowed))}.")
+    overrides[field] = env
+    return raw
+
+
+def _bool_env(name: str, fallback: bool) -> tuple[bool, bool]:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return fallback, False
+    return raw in _TRUE, True
+
+
+def _first(exc: ValidationError) -> str:
+    errors = exc.errors()
+    if not errors:
+        return "Check the settings."
+    return str(errors[0].get("msg", "Check the settings.")).removeprefix("Value error, ")

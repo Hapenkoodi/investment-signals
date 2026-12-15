@@ -265,6 +265,7 @@ h2 { font-size: 18px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
 
+.spark { width: 120px; height: 36px; display: block; }
 .chart { width: 100%; height: auto; display: block; color: var(--ink); }
 .chart text { fill: currentColor; font-family: var(--sans); }
 .chart .muted { fill: var(--muted); }
@@ -324,6 +325,7 @@ button.quiet, .button.quiet {
 }
 
 .row-actions { display: flex; gap: 8px; align-items: center; }
+.row-actions .button, .row-actions button { white-space: nowrap; }
 .row-actions form { margin: 0; }
 
 .split { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 12px; }

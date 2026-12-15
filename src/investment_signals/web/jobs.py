@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
+from investment_signals.settings import SettingsError, effective_settings, try_stored
 from investment_signals.web.paths import WebPaths
 
 STAGE_LABELS = {
@@ -86,10 +87,17 @@ class JobBook:
         job = self.get(job_id)
         if job is None:
             return
+        stored, _message = try_stored(self.paths.settings_path)
+        try:
+            chosen = effective_settings(stored)
+        except SettingsError:
+            chosen = None
+        stored_market = chosen.market if chosen is not None else "fixture"
+        include = chosen.include_watchlist if chosen is not None else False
         config = BriefConfig(
             portfolio_path=self.paths.portfolio_path,
             provider=job.provider,
-            market="fixture",
+            market=stored_market,
             market_dir=self.paths.market_dir,
             news_dir=self.paths.news_dir,
             reports_dir=self.paths.reports_dir,
@@ -98,6 +106,11 @@ class JobBook:
             else None,
             db_path=self.paths.db_path,
             model=job.model or None,
+            include_watchlist=include,
+            watchlist_path=self.paths.watchlist_path,
+            web_search=stored.web_search,
+            reasoning_effort=stored.reasoning_effort,
+            point_limit=stored.monthly_point_limit,
         )
         previous = os.environ.get("POE_MODEL")
         if job.provider == "poe" and job.model:

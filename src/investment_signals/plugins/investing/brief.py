@@ -18,6 +18,7 @@ from investment_signals.plugins.investing.models import (
     SectionCommentary,
 )
 from investment_signals.plugins.investing.tax_view import TaxView
+from investment_signals.plugins.investing.watchlist import WatchSnapshot
 
 DISCLAIMER = (
     "Not financial advice. This brief is a research aid for a personal "
@@ -45,6 +46,8 @@ def render_brief(
     rejected_documents: list[str],
     guardrail_notes: list[str],
     skipped_tickers: list[str] | None = None,
+    watchlist: list[WatchSnapshot] | None = None,
+    watch_notes: SectionCommentary | None = None,
 ) -> str:
     """Build the markdown brief, including a machine-readable facts block."""
 
@@ -83,6 +86,9 @@ def render_brief(
     lines.extend(_tax_section(tax, tax_notes))
     lines.extend(["", "## News", ""])
     lines.extend(_news(excerpts, rejected_documents, news_notes))
+    if watch_notes is not None:
+        lines.extend(["", "## Watchlist", ""])
+        lines.extend(_watchlist_section(watchlist or [], watch_notes))
     lines.extend(["", "## Alerts", ""])
     if risk.alerts:
         for alert in risk.alerts:
@@ -91,6 +97,11 @@ def render_brief(
         lines.append("No rule fired on this portfolio.")
     lines.extend(["", "## Method", ""])
     lines.extend(_method(risk, market_source, guardrail_notes, skipped_tickers or []))
+    if watch_notes is not None:
+        lines.append(
+            "Watchlist prices, day and period changes, and fundamentals were computed in code."
+        )
+        lines.append("The watchlist note does not restate those figures.")
     lines.extend(["", embed_facts(facts_payload(risk, tax)), ""])
     return "\n".join(lines)
 
@@ -347,6 +358,43 @@ def _tax_section(tax: TaxView, notes: SectionCommentary) -> list[str]:
     lines.append("### What this section does not settle")
     lines.append("")
     lines.extend(f"- {item}" for item in tax.limitations)
+    return lines
+
+
+def _watchlist_section(rows: list[WatchSnapshot], notes: SectionCommentary) -> list[str]:
+    lines: list[str] = []
+    if not rows:
+        lines.extend(["The watchlist is empty.", ""])
+    else:
+        lines.extend(
+            [
+                "| Ticker | Price | Day | Period | Target | Versus target | Sector | P/E | Yield |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |",
+            ]
+        )
+        for row in rows:
+            price = "" if row.price is None else f"{row.price:,.2f} {row.currency}"
+            target = "" if row.target_price is None else f"{row.target_price:,.2f}"
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        row.ticker,
+                        price or row.error,
+                        "" if row.day_change is None else pct(row.day_change),
+                        "" if row.period_change is None else pct(row.period_change),
+                        target,
+                        "" if row.versus_target is None else pct(row.versus_target),
+                        row.sector,
+                        "" if row.trailing_pe is None else f"{row.trailing_pe:.1f}",
+                        "" if row.dividend_yield is None else pct(row.dividend_yield),
+                    ]
+                )
+                + " |"
+            )
+        lines.append("")
+    lines.extend([f"**{notes.headline}**", ""])
+    lines.extend(_paragraphs(notes.paragraphs))
     return lines
 
 

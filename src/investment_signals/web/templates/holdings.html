@@ -26,7 +26,12 @@
               <td class="num">{{ money(holding.cost_basis_eur) }}</td>
               <td class="row-actions">
                 <a class="button" href="/holdings/{{ holding.ticker }}">Edit</a>
+                <form method="post" action="/holdings/{{ holding.ticker }}/watch" onsubmit="return confirm('Move this holding to the watchlist?')">
+                  {% include "csrf.html" %}
+                  <button class="quiet" type="submit">Watch</button>
+                </form>
                 <form method="post" action="/holdings/{{ holding.ticker }}/delete" onsubmit="return confirm('Remove this holding?')">
+                  {% include "csrf.html" %}
                   <button class="quiet" type="submit">Remove</button>
                 </form>
               </td>
@@ -38,6 +43,7 @@
         </table>
       </div>
       <form class="stack" method="post" action="/cash">
+        {% include "csrf.html" %}
         <label>Cash in euros
           <input name="cash_eur" value="{{ cash | whole }}" inputmode="decimal" required>
         </label>
@@ -47,6 +53,8 @@
     <div class="card" style="padding:18px">
       <h2>Add a holding</h2>
       <form class="stack" method="post" action="/holdings">
+        {% include "csrf.html" %}
+        {% if from_watchlist %}<input type="hidden" name="from_watchlist" value="{{ from_watchlist }}">{% endif %}
         {% include "holding_fields.html" %}
         <button type="submit">Add holding</button>
       </form>

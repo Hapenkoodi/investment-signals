@@ -11,11 +11,12 @@ from investment_signals.plugins.investing.manual_prices import (
     manual_prices_path,
     mark_portfolio,
 )
-from investment_signals.plugins.investing.market import FixtureMarket, MarketDataError
+from investment_signals.plugins.investing.market import MarketDataError, build_market
 from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.plugins.investing.tax_view import build_tax_view
+from investment_signals.settings import SettingsError, effective_settings, try_stored
 from investment_signals.web.format import account_label, instrument_label, money, percent
 from investment_signals.web.paths import WebPaths
 
@@ -57,6 +58,7 @@ class Dashboard:
     hints: tuple[str, ...]
     warnings: tuple[str, ...]
     error: str | None
+    display_note: str = ""
 
 
 def load_dashboard(paths: WebPaths) -> Dashboard:
@@ -66,11 +68,12 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         portfolio = load_portfolio(paths.portfolio_path)
     except PortfolioError as exc:
         return _empty(str(exc))
-    market = FixtureMarket(paths.market_dir)
+    market = build_market(dashboard_market(paths), paths.market_dir)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
     )
+    code, rate, display_note = _display(paths, fx)
     risk = None
     error = None
     day_change = "—"
@@ -124,8 +127,8 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
                     name=snapshot.name,
                     shares=_shares(snapshot.shares),
                     price=f"{snapshot.price:,.2f} {snapshot.currency}",
-                    value=money(snapshot.market_value_eur),
-                    pnl=money(snapshot.unrealized_pnl_eur, signed=True),
+                    value=money(snapshot.market_value_eur / rate, code=code),
+                    pnl=money(snapshot.unrealized_pnl_eur / rate, signed=True, code=code),
                     pnl_class=_tone(snapshot.unrealized_pnl_eur),
                     weight=percent(snapshot.weight),
                     account=account_label(source.account),
@@ -150,13 +153,13 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
     unrealized = "—"
     unrealized_class = "flat"
     if risk is not None:
-        unrealized = money(unrealized_value, signed=True)
+        unrealized = money(unrealized_value / rate, signed=True, code=code)
         unrealized_class = _tone(unrealized_value)
     return Dashboard(
         name=portfolio.name,
         as_of=as_of.isoformat(),
-        total=money(risk.total_value_eur) if risk is not None else "—",
-        cash=money(portfolio.cash_eur),
+        total=money(risk.total_value_eur / rate, code=code) if risk is not None else "—",
+        cash=money(portfolio.cash_eur / rate, code=code),
         window_return=window,
         return_class=return_class,
         day_change=day_change,
@@ -174,6 +177,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         hints=tuple(_hint(hint.ticker, hint.deductible, risk) for hint in tax.hints),
         warnings=tuple(_osa_warnings(portfolio)),
         error=error,
+        display_note=display_note,
     )
 
 
@@ -215,6 +219,7 @@ def _empty(message: str) -> Dashboard:
         hints=(),
         warnings=(),
         error=message,
+        display_note="",
     )
 
 
@@ -236,6 +241,39 @@ def _hint(ticker: str, deductible: bool, risk: object) -> str:
         f"{ticker} is {amount} versus its cost. "
         "A sale would not be deductible, because sale prices and acquisition costs "
         "would stay at most 1,000 euros. This is not a sell recommendation."
+    )
+
+
+def dashboard_market(paths: WebPaths) -> str:
+    try:
+        stored, _error = try_stored(paths.settings_path)
+        return effective_settings(stored).market
+    except SettingsError:
+        return "fixture"
+
+
+def _display(paths: WebPaths, fx: object) -> tuple[str, float, str]:
+    try:
+        stored, _error = try_stored(paths.settings_path)
+        chosen = effective_settings(stored).base_currency
+    except SettingsError:
+        return "EUR", 1.0, ""
+    if chosen == "EUR":
+        return "EUR", 1.0, ""
+    mapping = fx if isinstance(fx, dict) else {}
+    bars = mapping.get(chosen) or []
+    rate = getattr(bars[-1], "eur_per_unit", 0) if bars else 0
+    if not rate:
+        return (
+            "EUR",
+            1.0,
+            f"No {chosen} rate is available, so values stay in EUR. Tax stays in EUR.",
+        )
+    return (
+        chosen,
+        float(rate),
+        f"Portfolio values are shown in {chosen} at {float(rate):.4f} EUR per {chosen}. "
+        "Tax stays in EUR.",
     )
 
 
