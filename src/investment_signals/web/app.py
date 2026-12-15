@@ -21,7 +21,7 @@ from investment_signals.plugins.investing.imports import BrokerImportError, impo
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
 from investment_signals.web.charts import load_charts
-from investment_signals.web.format import action_fi, fi_eur
+from investment_signals.web.format import account_label, action_label, instrument_label, money
 from investment_signals.web.jobs import JobBook
 from investment_signals.web.ledger import (
     FormError,
@@ -67,6 +67,8 @@ def create_app(paths: WebPaths) -> FastAPI:
         status = int(context.pop("status", 200))
         context.setdefault("version", __version__)
         context.setdefault("static_mode", False)
+        context.setdefault("nav", "")
+        context.setdefault("sub", "")
         return templates.TemplateResponse(request, name, context, status_code=status)
 
     @app.get("/", response_class=HTMLResponse)
@@ -77,13 +79,12 @@ def create_app(paths: WebPaths) -> FastAPI:
         return page(
             request,
             "dashboard.html",
-            title="Katsaus",
+            title="Portfolio",
+            nav="portfolio",
+            sub="overview",
             figures=figures,
             charts=load_charts(paths),
-            runs=runs,
-            timeline=_timeline(paths, latest.id if latest else ""),
-            latest_html=render_brief_html(latest.brief_markdown) if latest else None,
-            latest_id=latest.id if latest else "",
+            latest=latest,
             brief_href=f"/runs/{latest.id}" if latest else "",
         )
 
@@ -92,7 +93,9 @@ def create_app(paths: WebPaths) -> FastAPI:
         return page(
             request,
             "holdings.html",
-            title="Salkku",
+            title="Holdings",
+            nav="portfolio",
+            sub="holdings",
             error="",
             **_holding_context(paths),
         )
@@ -105,7 +108,10 @@ def create_app(paths: WebPaths) -> FastAPI:
                 request,
                 "holdings.html",
                 status=400,
-                error=error or "Tarkista lomake.",
+                title="Holdings",
+                nav="portfolio",
+                sub="holdings",
+                error=error or "Check the form.",
                 **_holding_context(paths),
             )
         try:
@@ -115,6 +121,9 @@ def create_app(paths: WebPaths) -> FastAPI:
                 request,
                 "holdings.html",
                 status=400,
+                title="Holdings",
+                nav="portfolio",
+                sub="holdings",
                 error=str(exc),
                 **_holding_context(paths),
             )
@@ -125,11 +134,13 @@ def create_app(paths: WebPaths) -> FastAPI:
         portfolio = _portfolio_or_none(paths)
         current = _find(portfolio, ticker) if portfolio else None
         if current is None or portfolio is None:
-            return page(request, "missing.html", status=404, title="Ei löydy")
+            return page(request, "missing.html", status=404, title="Not found")
         return page(
             request,
             "holding_edit.html",
             title=current.ticker,
+            nav="portfolio",
+            sub="holdings",
             holding=current,
             cash=portfolio.cash_eur,
             error="",
@@ -141,16 +152,18 @@ def create_app(paths: WebPaths) -> FastAPI:
         portfolio = _portfolio_or_none(paths)
         current = _find(portfolio, ticker) if portfolio else None
         if current is None or portfolio is None:
-            return page(request, "missing.html", status=404, title="Ei löydy")
+            return page(request, "missing.html", status=404, title="Not found")
         if error or form is None:
             return page(
                 request,
                 "holding_edit.html",
                 status=400,
                 title=ticker,
+                nav="portfolio",
+                sub="holdings",
                 holding=current,
                 cash=portfolio.cash_eur,
-                error=error or "Tarkista lomake.",
+                error=error or "Check the form.",
             )
         try:
             update_holding(paths.portfolio_path, ticker, form)
@@ -160,6 +173,8 @@ def create_app(paths: WebPaths) -> FastAPI:
                 "holding_edit.html",
                 status=400,
                 title=ticker,
+                nav="portfolio",
+                sub="holdings",
                 holding=current,
                 cash=portfolio.cash_eur,
                 error=str(exc),
@@ -187,15 +202,17 @@ def create_app(paths: WebPaths) -> FastAPI:
     @app.get("/transactions", response_class=HTMLResponse)
     def transactions(request: Request) -> HTMLResponse:
         imported = request.query_params.get("imported", "")
-        notice = f"Tuotu {imported} tapahtumaa." if imported.isdigit() else ""
+        notice = f"Imported {imported} transactions." if imported.isdigit() else ""
         return page(
             request,
             "transactions.html",
-            title="Tapahtumat",
+            title="Transactions",
+            nav="portfolio",
+            sub="transactions",
             trades=_trades(paths),
             error="",
             notice=notice,
-            action_fi=action_fi,
+            action_label=action_label,
         )
 
     @app.post("/transactions")
@@ -209,20 +226,24 @@ def create_app(paths: WebPaths) -> FastAPI:
                 request,
                 "transactions.html",
                 status=400,
-                title="Tapahtumat",
+                title="Transactions",
+                nav="portfolio",
+                sub="transactions",
                 trades=_trades(paths),
                 error=explain(exc),
-                action_fi=action_fi,
+                action_label=action_label,
             )
         except FormError as exc:
             return page(
                 request,
                 "transactions.html",
                 status=400,
-                title="Tapahtumat",
+                title="Transactions",
+                nav="portfolio",
+                sub="transactions",
                 trades=_trades(paths),
                 error=str(exc),
-                action_fi=action_fi,
+                action_label=action_label,
             )
         return RedirectResponse("/transactions", status_code=303)
 
@@ -245,20 +266,46 @@ def create_app(paths: WebPaths) -> FastAPI:
                 request,
                 "transactions.html",
                 status=400,
-                title="Tapahtumat",
+                title="Transactions",
+                nav="portfolio",
+                sub="transactions",
                 trades=_trades(paths),
                 error=str(exc),
                 notice="",
-                action_fi=action_fi,
+                action_label=action_label,
             )
         return RedirectResponse(f"/transactions?imported={result.imported}", status_code=303)
+
+    @app.get("/watchlist", response_class=HTMLResponse)
+    def watchlist(request: Request) -> HTMLResponse:
+        return page(request, "watchlist.html", title="Watchlist", nav="watchlist")
+
+    @app.get("/settings", response_class=HTMLResponse)
+    def settings(request: Request) -> HTMLResponse:
+        return page(request, "settings.html", title="Settings", nav="settings")
+
+    @app.get("/runs", response_class=HTMLResponse)
+    def runs(request: Request) -> HTMLResponse:
+        history = _history(paths)
+        latest = history[0] if history else None
+        return page(
+            request,
+            "runs.html",
+            title="Runs",
+            nav="runs",
+            sub="list",
+            runs=history,
+            timeline=_timeline(paths, latest.id if latest else ""),
+        )
 
     @app.get("/runs/new", response_class=HTMLResponse)
     def new_run(request: Request) -> HTMLResponse:
         return page(
             request,
             "run_new.html",
-            title="Uusi ajo",
+            title="New run",
+            nav="runs",
+            sub="new",
             poe_ready=jobs.poe_ready(),
             poe_models=poe_model_choices(),
             busy=jobs.busy(),
@@ -279,7 +326,9 @@ def create_app(paths: WebPaths) -> FastAPI:
                 request,
                 "run_new.html",
                 status=400,
-                title="Uusi ajo",
+                title="New run",
+                nav="runs",
+                sub="new",
                 poe_ready=jobs.poe_ready(),
                 poe_models=poe_model_choices(),
                 busy=jobs.busy(),
@@ -291,9 +340,9 @@ def create_app(paths: WebPaths) -> FastAPI:
     def job_page(request: Request, job_id: str) -> HTMLResponse:
         job = jobs.get(job_id)
         if job is None:
-            return page(request, "missing.html", status=404, title="Ei löydy")
+            return page(request, "missing.html", status=404, title="Not found")
         template = "job_status.html" if _wants_partial(request) else "job.html"
-        return page(request, template, title="Ajo", job=job)
+        return page(request, template, title="Run", nav="runs", job=job)
 
     @app.get("/runs/{run_id}", response_class=HTMLResponse)
     def brief_page(request: Request, run_id: str) -> HTMLResponse:
@@ -303,12 +352,13 @@ def create_app(paths: WebPaths) -> FastAPI:
             timeline = build_timeline(store.span_records(run_id))
         except KeyError:
             store.close()
-            return page(request, "missing.html", status=404, title="Ei löydy")
+            return page(request, "missing.html", status=404, title="Not found")
         store.close()
         return page(
             request,
             "brief.html",
-            title="Katsaus",
+            title="Brief",
+            nav="runs",
             record=record,
             brief_html=render_brief_html(record.brief_markdown),
             timeline=timeline,
@@ -351,7 +401,9 @@ def _holding_context(paths: WebPaths) -> dict[str, Any]:
         "portfolio": portfolio,
         "holdings": holdings,
         "cash": cash,
-        "fi_eur": fi_eur,
+        "money": money,
+        "account_label": account_label,
+        "instrument_label": instrument_label,
     }
 
 
@@ -399,7 +451,7 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
     except (ValidationError, ValueError) as exc:
         if isinstance(exc, ValidationError):
             return None, explain(exc)
-        return None, "Määrä ja hankintameno ovat numeroita."
+        return None, "Quantity and cost basis are numbers."
     return form, ""
 
 

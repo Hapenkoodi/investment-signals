@@ -19,7 +19,7 @@ from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
 from investment_signals.web.timeline import build_timeline
 
-_STATIC = Path(__file__).resolve().parent / "static" / "app.css"
+_STATIC = Path(__file__).resolve().parent / "static"
 
 
 def export_demo(out: Path) -> None:
@@ -60,32 +60,45 @@ def export_demo(out: Path) -> None:
             timeline = build_timeline(store.span_records(result.run_id))
         finally:
             store.close()
-        shared = {"version": __version__, "static_mode": True}
-        index = templates.env.get_template("dashboard.html").render(
-            {
-                **shared,
-                "title": "Katsaus",
-                "figures": load_dashboard(paths),
-                "charts": load_charts(paths),
-                "runs": [record],
-                "timeline": timeline,
-                "latest_html": render_brief_html(record.brief_markdown),
-                "latest_id": record.id,
-                "brief_href": "brief.html",
-            }
-        )
-        brief = templates.env.get_template("brief.html").render(
-            {
-                **shared,
-                "title": "Katsaus",
-                "record": record,
-                "brief_html": render_brief_html(record.brief_markdown),
-                "timeline": timeline,
-                "cost": record.cost_usd,
-            }
-        )
-    (out / "index.html").write_text(index, encoding="utf-8")
-    (out / "brief.html").write_text(brief, encoding="utf-8")
+        shared: dict[str, object] = {"version": __version__, "static_mode": True, "sub": ""}
+        figures = load_dashboard(paths)
+        charts = load_charts(paths)
+
+        def render(template: str, **context: object) -> str:
+            return str(templates.env.get_template(template).render({**shared, **context}))
+
+        written = {
+            "index.html": render(
+                "dashboard.html",
+                title="Portfolio",
+                nav="portfolio",
+                figures=figures,
+                charts=charts,
+                latest=record,
+                brief_href="brief.html",
+            ),
+            "brief.html": render(
+                "brief.html",
+                title="Brief",
+                nav="runs",
+                record=record,
+                brief_html=render_brief_html(record.brief_markdown),
+                timeline=timeline,
+                cost=record.cost_usd,
+            ),
+            "runs.html": render(
+                "runs.html",
+                title="Runs",
+                nav="runs",
+                runs=[record],
+                timeline=timeline,
+            ),
+            "watchlist.html": render("watchlist.html", title="Watchlist", nav="watchlist"),
+            "settings.html": render("settings.html", title="Settings", nav="settings"),
+        }
+    for name, text in written.items():
+        (out / name).write_text(text, encoding="utf-8")
     styles = out / "static"
     styles.mkdir(exist_ok=True)
-    shutil.copyfile(_STATIC, styles / "app.css")
+    shutil.copyfile(_STATIC / "app.css", styles / "app.css")
+    shutil.copyfile(_STATIC / "theme.js", styles / "theme.js")

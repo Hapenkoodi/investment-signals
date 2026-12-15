@@ -1,26 +1,33 @@
-"""Finnish display of amounts the code has already computed."""
+"""English display of amounts the code has already computed."""
 
 
-def fi_number(value: float, digits: int = 2) -> str:
-    sign = "-" if value < 0 else ""
-    text = f"{abs(value):,.{digits}f}"
-    whole, frac = text.split(".")
-    return f"{sign}{whole.replace(',', ' ')},{frac}"
+def money(value: float, *, signed: bool = False) -> str:
+    sign = ""
+    if value < 0:
+        sign = "−"
+    elif signed and value > 0:
+        sign = "+"
+    return f"{sign}{abs(value):,.2f} EUR"
 
 
-def fi_eur(value: float) -> str:
-    return f"{fi_number(value)} €"
+def percent(value: float, *, signed: bool = False) -> str:
+    sign = ""
+    if value < 0:
+        sign = "−"
+    elif signed and value > 0:
+        sign = "+"
+    return f"{sign}{abs(value) * 100:,.1f}%"
 
 
-def fi_pct(value: float) -> str:
-    return f"{fi_number(value * 100, 1)} %"
-
-
-def account_fi(account: str) -> str:
+def account_label(account: str) -> str:
     if account.strip().casefold().replace("ä", "a") in {"osakesaastotili", "osas"}:
-        return "Osakesäästötili"
-    return "Arvo-osuustili"
+        return "Equity savings account"
+    return "Book-entry account"
 
 
-def action_fi(action: str) -> str:
-    return {"buy": "Osto", "sell": "Myynti", "dividend": "Osinko"}.get(action, action)
+def action_label(action: str) -> str:
+    return {"buy": "Buy", "sell": "Sell", "dividend": "Dividend"}.get(action, action)
+
+
+def instrument_label(value: str) -> str:
+    return {"stock": "Stock", "etf": "ETF", "fund": "Fund"}.get(value, value)

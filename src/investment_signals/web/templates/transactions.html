@@ -1,72 +1,78 @@
 {% extends "base.html" %}
 {% block main %}
-  <h1>Tapahtumat</h1>
-  <p class="lede">Ostot, myynnit ja osingot lisätään paikalliseen CSV-tiedostoon. Vero lasketaan siitä, ei mallista.</p>
+  <div class="page-head">
+    <div>
+      <h1>Transactions</h1>
+      <p class="lede">Buys, sells, and dividends are appended to a local CSV. Tax is calculated from that file, not from the model.</p>
+    </div>
+  </div>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if notice %}<p class="note">{{ notice }}</p>{% endif %}
   <section class="split">
     <div class="panel">
-      <h2>Kirjatut tapahtumat</h2>
-      <table>
-        <thead>
-          <tr><th>Päivä</th><th>Tunnus</th><th>Laji</th><th class="num">Määrä</th><th class="num">Hinta tai brutto</th></tr>
-        </thead>
-        <tbody>
-          {% for trade in trades %}
-          <tr>
-            <td>{{ trade.trade_date.isoformat() }}</td>
-            <td>{{ trade.ticker }}</td>
-            <td>{{ action_fi(trade.action) }}</td>
-            <td class="num">{{ trade.quantity }}</td>
-            <td class="num">{{ trade.unit_price if trade.unit_price is not none else trade.gross_amount }} {{ trade.currency }}</td>
-          </tr>
-          {% else %}
-          <tr><td colspan="5">Ei tapahtumia.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <h2>Recorded transactions</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Ticker</th><th>Type</th><th class="num">Quantity</th><th class="num">Price or gross</th></tr>
+          </thead>
+          <tbody>
+            {% for trade in trades %}
+            <tr>
+              <td>{{ trade.trade_date.isoformat() }}</td>
+              <td>{{ trade.ticker }}</td>
+              <td>{{ action_label(trade.action) }}</td>
+              <td class="num">{{ trade.quantity }}</td>
+              <td class="num">{{ trade.unit_price if trade.unit_price is not none else trade.gross_amount }} {{ trade.currency }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No transactions.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
     <div class="card" style="padding:18px">
-      <h2>Lisää tapahtuma</h2>
+      <h2>Add a transaction</h2>
       <form class="stack" method="post" action="/transactions">
-        <label>Päivä <input type="date" name="trade_date" required></label>
-        <label>Tunnus <input name="ticker" required></label>
-        <label>Laji
+        <label>Date <input type="date" name="trade_date" required></label>
+        <label>Ticker <input name="ticker" required></label>
+        <label>Type
           <select name="action">
-            <option value="buy">Osto</option>
-            <option value="sell">Myynti</option>
-            <option value="dividend">Osinko</option>
+            <option value="buy">Buy</option>
+            <option value="sell">Sell</option>
+            <option value="dividend">Dividend</option>
           </select>
         </label>
-        <label>Tili
+        <label>Account
           <select name="account">
-            <option value="arvo-osuustili">Arvo-osuustili</option>
-            <option value="osakesaastotili">Osakesäästötili</option>
+            <option value="arvo-osuustili">Book-entry account</option>
+            <option value="osakesaastotili">Equity savings account</option>
           </select>
         </label>
-        <label>Määrä <input name="quantity" value="0" inputmode="decimal"></label>
-        <label>Yksikköhinta <input name="unit_price" inputmode="decimal"></label>
-        <label>Bruttosumma osingolle <input name="gross_amount" inputmode="decimal"></label>
-        <label>Valuutta
+        <label>Quantity <input name="quantity" value="0" inputmode="decimal"></label>
+        <label>Unit price <input name="unit_price" inputmode="decimal"></label>
+        <label>Gross amount for a dividend <input name="gross_amount" inputmode="decimal"></label>
+        <label>Currency
           <select name="currency">
             <option>EUR</option><option>USD</option><option>SEK</option>
           </select>
         </label>
-        <label>Kulu <input name="fee" value="0" inputmode="decimal"></label>
-        <label>Euroa per valuuttayksikkö <input name="fx_rate_to_eur" value="1" inputmode="decimal" required></label>
-        <button type="submit">Lisää tapahtuma</button>
+        <label>Fee <input name="fee" value="0" inputmode="decimal"></label>
+        <label>Euros per currency unit <input name="fx_rate_to_eur" value="1" inputmode="decimal" required></label>
+        <button type="submit">Add transaction</button>
       </form>
-      <h2>Tuo CSV</h2>
-      <p class="note">Nordnet (pilkku) tai OP (puolipiste). Sarakkeet on dokumentoitu README-tiedostossa. Vientiä ei ole varmennettu pankin tiedostosta.</p>
+      <h2>Import CSV</h2>
+      <p class="note">Nordnet (comma) or OP (semicolon). Columns are documented in the README. The mapping was not checked against a live bank file.</p>
       <form class="stack" method="post" action="/transactions/import" enctype="multipart/form-data">
-        <label>Lähde
+        <label>Source
           <select name="source">
             <option value="nordnet">Nordnet</option>
             <option value="op">OP</option>
           </select>
         </label>
-        <label>Tiedosto <input type="file" name="file" accept=".csv,text/csv" required></label>
-        <button type="submit">Tuo tapahtumat</button>
+        <label>File <input type="file" name="file" accept=".csv,text/csv" required></label>
+        <button type="submit">Import transactions</button>
       </form>
     </div>
   </section>

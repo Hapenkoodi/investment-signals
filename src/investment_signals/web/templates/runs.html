@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Runs</h1>
+      <p class="lede">Each brief is stored locally with its model, token counts, and cost.</p>
+    </div>
+    {% if not static_mode %}<a class="button" href="/runs/new">New run</a>{% endif %}
+  </div>
+  <section class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Model</th><th>Status</th><th class="num">Input</th><th class="num">Output</th><th class="num">Cost USD</th></tr>
+        </thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td><a href="{% if static_mode %}brief.html{% else %}/runs/{{ run.id }}{% endif %}">{{ run.created_at }}</a></td>
+            <td>{{ run.model or run.provider }}</td>
+            <td>{{ run.status }}</td>
+            <td class="num">{{ run.input_tokens }}</td>
+            <td class="num">{{ run.output_tokens }}</td>
+            <td class="num">{{ run.cost_usd }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6">No saved runs.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Timeline</h2>
+    {% if timeline %}
+      <p class="note">Stages, parallel agents, tool calls, and rejections come from the SQLite trace of the latest run.</p>
+      {% include "timeline.html" %}
+    {% else %}
+      <p class="empty">The timeline appears after a brief has run.</p>
+    {% endif %}
+  </section>
+{% endblock %}

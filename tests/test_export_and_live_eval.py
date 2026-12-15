@@ -25,15 +25,21 @@ def test_export_demo_is_the_fictional_portfolio_only(tmp_path: Path) -> None:
     index = (tmp_path / "index.html").read_text(encoding="utf-8")
     brief = (tmp_path / "brief.html").read_text(encoding="utf-8")
     assert "Example Nordic and US Portfolio" in index
-    assert "Toimialat" in index
+    assert "Sectors" in index
+    assert "Total value" in index
     assert "<svg" in index
-    assert "Julkinen demo" in index
+    assert "Public demo" in index
     assert "data/private" not in index
     assert "POE_API_KEY" not in index
     assert "Weekly portfolio brief" in brief
-    assert "Torjuttu syöte" in brief
+    assert "Rejected input" in brief
     assert "prompt_injection.txt" in brief
+    watchlist = (tmp_path / "watchlist.html").read_text(encoding="utf-8")
+    settings = (tmp_path / "settings.html").read_text(encoding="utf-8")
+    assert "Nothing here yet" in watchlist
+    assert "No other settings yet" in settings
     assert (tmp_path / "static" / "app.css").exists()
+    assert (tmp_path / "static" / "theme.js").exists()
     assert not (tmp_path / "portfolio.yaml").exists()
 
 

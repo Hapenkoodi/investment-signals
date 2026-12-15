@@ -1,9 +1,21 @@
 <!DOCTYPE html>
-<html lang="fi">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title }} · Investment Signals</title>
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("investment-signals-theme");
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+      } catch (error) {
+        /* Keep the dark default when storage is blocked. */
+      }
+    })();
+  </script>
   {% if static_mode %}
   <link rel="stylesheet" href="static/app.css">
   {% else %}
@@ -12,32 +24,56 @@
   {% endif %}
 </head>
 <body>
-  <div class="shell">
-    <header class="top">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="top-inner">
       {% if static_mode %}
-      <a class="brand" href="index.html">Investment Signals<small>Julkinen demo</small></a>
-      <nav>
-        <a href="index.html">Katsaus</a>
-        <a href="brief.html">Katsaus-tiedosto</a>
+      <a class="brand" href="index.html">Investment Signals<small>Public demo</small></a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" {% if nav == "portfolio" %}aria-current="page"{% endif %}>Portfolio</a>
+        <a href="watchlist.html" {% if nav == "watchlist" %}aria-current="page"{% endif %}>Watchlist</a>
+        <a href="runs.html" {% if nav == "runs" %}aria-current="page"{% endif %}>Runs</a>
+        <a href="settings.html" {% if nav == "settings" %}aria-current="page"{% endif %}>Settings</a>
       </nav>
       {% else %}
-      <a class="brand" href="/">Investment Signals<small>Paikallinen salkkukatsaus</small></a>
-      <nav>
-        <a href="/">Katsaus</a>
-        <a href="/holdings">Salkku</a>
-        <a href="/transactions">Tapahtumat</a>
-        <a href="/runs/new">Uusi ajo</a>
+      <a class="brand" href="/">Investment Signals<small>Local portfolio</small></a>
+      <nav class="nav" aria-label="Primary">
+        <a href="/" {% if nav == "portfolio" %}aria-current="page"{% endif %}>Portfolio</a>
+        <a href="/watchlist" {% if nav == "watchlist" %}aria-current="page"{% endif %}>Watchlist</a>
+        <a href="/runs" {% if nav == "runs" %}aria-current="page"{% endif %}>Runs</a>
+        <a href="/settings" {% if nav == "settings" %}aria-current="page"{% endif %}>Settings</a>
       </nav>
       {% endif %}
-    </header>
+      <button type="button" class="theme" id="theme-toggle" aria-pressed="true" aria-label="Switch to light theme">Light</button>
+    </div>
+  </header>
+  <div class="shell" id="content">
     {% if static_mode %}
-    <p class="note">Tämä sivu näyttää vain kuvitteellisen esimerkkisalkun. Oma salkku pysyy paikallisessa sovelluksessa.</p>
+    <p class="banner">This page shows the fictional example portfolio only. A private portfolio stays in the local app.</p>
+    {% endif %}
+    {% if nav == "portfolio" and not static_mode %}
+    <nav class="subnav" aria-label="Portfolio">
+      <a href="/" {% if sub == "overview" %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/holdings" {% if sub == "holdings" %}aria-current="page"{% endif %}>Holdings</a>
+      <a href="/transactions" {% if sub == "transactions" %}aria-current="page"{% endif %}>Transactions</a>
+    </nav>
+    {% endif %}
+    {% if nav == "runs" and not static_mode %}
+    <nav class="subnav" aria-label="Runs">
+      <a href="/runs" {% if sub == "list" %}aria-current="page"{% endif %}>All runs</a>
+      <a href="/runs/new" {% if sub == "new" %}aria-current="page"{% endif %}>New run</a>
+    </nav>
     {% endif %}
     {% block main %}{% endblock %}
     <footer class="site">
-      Ei sijoitusneuvontaa. Ei veroneuvontaa. Luvut tulevat koodista, malli kirjoittaa vain tekstin.
-      Versio {{ version }}.
+      Not financial advice. Not tax advice. Figures come from code. The model writes only the text.
+      Version {{ version }}.
     </footer>
   </div>
+  {% if static_mode %}
+  <script src="static/theme.js" defer></script>
+  {% else %}
+  <script src="/static/theme.js" defer></script>
+  {% endif %}
 </body>
 </html>

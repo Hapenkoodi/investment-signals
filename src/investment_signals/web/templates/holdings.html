@@ -1,46 +1,54 @@
 {% extends "base.html" %}
 {% block main %}
-  <h1>Salkku</h1>
-  <p class="lede">Positiot tallennetaan paikalliseen tiedostoon, jota git ei seuraa.</p>
+  <div class="page-head">
+    <div>
+      <h1>Holdings</h1>
+      <p class="lede">Positions are stored in a local file that git does not track.</p>
+    </div>
+  </div>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {% if request.query_params.get('error') %}<p class="error">Muutosta ei voitu tallentaa.</p>{% endif %}
+  {% if request.query_params.get('error') %}<p class="error">The change could not be saved.</p>{% endif %}
 
   <section class="split">
     <div class="panel">
-      <h2>Positiot</h2>
-      <table>
-        <thead>
-          <tr><th>Tunnus</th><th>Nimi</th><th class="num">Määrä</th><th class="num">Hankintameno</th><th></th></tr>
-        </thead>
-        <tbody>
-          {% for holding in holdings %}
-          <tr>
-            <td>{{ holding.ticker }}</td>
-            <td>{{ holding.name }}<br><small>{{ {'stock': 'Osake', 'etf': 'ETF', 'fund': 'Rahasto'}.get(holding.instrument, holding.instrument) }}</small></td>
-            <td class="num">{{ holding.shares | whole }} {{ holding.currency }}</td>
-            <td class="num">{{ fi_eur(holding.cost_basis_eur) }}</td>
-            <td class="row-actions">
-              <a class="button" href="/holdings/{{ holding.ticker }}">Muokkaa</a>
-              <form method="post" action="/holdings/{{ holding.ticker }}/delete" onsubmit="return confirm('Poistetaanko positio?')">
-                <button class="quiet" type="submit">Poista</button>
-              </form>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <h2>Positions</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ticker</th><th>Name</th><th class="num">Quantity</th><th class="num">Cost basis</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for holding in holdings %}
+            <tr>
+              <td>{{ holding.ticker }}</td>
+              <td>{{ holding.name }}<br><small>{{ instrument_label(holding.instrument) }} · {{ account_label(holding.account) }}</small></td>
+              <td class="num">{{ holding.shares | whole }} {{ holding.currency }}</td>
+              <td class="num">{{ money(holding.cost_basis_eur) }}</td>
+              <td class="row-actions">
+                <a class="button" href="/holdings/{{ holding.ticker }}">Edit</a>
+                <form method="post" action="/holdings/{{ holding.ticker }}/delete" onsubmit="return confirm('Remove this holding?')">
+                  <button class="quiet" type="submit">Remove</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No holdings yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
       <form class="stack" method="post" action="/cash">
-        <label>Käteinen euroina
+        <label>Cash in euros
           <input name="cash_eur" value="{{ cash | whole }}" inputmode="decimal" required>
         </label>
-        <button type="submit">Tallenna käteinen</button>
+        <button type="submit">Save cash</button>
       </form>
     </div>
     <div class="card" style="padding:18px">
-      <h2>Lisää positio</h2>
+      <h2>Add a holding</h2>
       <form class="stack" method="post" action="/holdings">
         {% include "holding_fields.html" %}
-        <button type="submit">Lisää positio</button>
+        <button type="submit">Add holding</button>
       </form>
     </div>
   </section>

@@ -1,7 +1,7 @@
 <ul class="timeline">
   {% for row in timeline %}
     <li class="kind-{{ row.kind }} depth-{{ row.depth }}">
-      <span>{{ row.label }}{% if row.parallel %} · rinnakkain{% endif %}</span>
+      <span>{{ row.label }}{% if row.parallel %} · parallel{% endif %}</span>
       <small>{{ row.detail }}</small>
       <em>{{ row.ms }} ms</em>
     </li>

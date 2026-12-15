@@ -1,39 +1,40 @@
 {% extends "base.html" %}
 {% block main %}
-  <h1>Uusi ajo</h1>
-  <p class="lede">Malli kirjoittaa tekstin. Tuotot, painot ja verot lasketaan ennen sitä.</p>
+  <h1>New run</h1>
+  <p class="lede">The model writes the text. Returns, weights, and tax are calculated before that.</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {% if busy %}<p class="note">Edellinen ajo on vielä kesken.</p>{% endif %}
-  <form class="stack" method="post" action="/runs" style="max-width: 420px">
-    <label>Malli
-      <select name="provider">
-        <option value="fake">Fake, ei avainta eikä kustannusta</option>
+  {% if busy %}<p class="note">The previous run is still going.</p>{% endif %}
+  <form class="stack" method="post" action="/runs" style="max-width: 440px">
+    <label>Provider
+      <select name="provider" id="provider">
+        <option value="fake">Fake, no key and no cost</option>
         <option value="poe" {% if not poe_ready %}disabled{% endif %}>Poe</option>
       </select>
     </label>
     {% if not poe_ready %}
-      <p class="note">Poe on pois käytöstä, koska POE_API_KEY ei ole asetettu.</p>
+      <p class="note">Poe is off because POE_API_KEY is not set.</p>
     {% endif %}
-    <label>Poe-botti
+    <label>Poe bot
       <select name="model" id="poe-model">
         {% for name in poe_models %}
           <option value="{{ name }}">{{ name }}</option>
         {% endfor %}
       </select>
     </label>
-    <label>Tai kirjoita botin nimi
+    <label>Or type a bot name
       <input name="model_name" id="model-name" autocomplete="off">
     </label>
-    <p class="note">Nimi koskee vain tätä ajoa. Fake-ajossa botin valinta ei ole käytössä.</p>
-    <button type="submit" {% if busy %}disabled{% endif %}>Käynnistä</button>
+    <p class="note">The name applies only to this run. Fake leaves the bot fields disabled.</p>
+    <button type="submit" {% if busy %}disabled{% endif %}>Start</button>
   </form>
   <script>
     function syncModel() {
-      var poe = document.getElementById("provider") && document.querySelector("[name=provider]").value === "poe";
+      var provider = document.getElementById("provider");
+      var poe = provider && provider.value === "poe";
       document.getElementById("poe-model").disabled = !poe;
       document.getElementById("model-name").disabled = !poe;
     }
-    document.querySelector("[name=provider]").addEventListener("change", syncModel);
+    document.getElementById("provider").addEventListener("change", syncModel);
     syncModel();
   </script>
 {% endblock %}
