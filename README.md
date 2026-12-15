@@ -37,12 +37,12 @@ The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **92** tests: **85** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **94** tests: **87** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 92 (85 in `tests/`, 7 in `evals/`) |
-| Line coverage of `investment_signals` and `fi_tax` | 84% before PR #12, from `pytest tests --cov` then `pytest evals --cov-append`. CI prints the current figure. |
+| Tests collected by `uv run pytest` | 94 (87 in `tests/`, 7 in `evals/`) |
+| Line coverage of `investment_signals` and `fi_tax` | 84%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
 | Guardrails with a real model | Haiku, Sonnet, and Gemini Flash each kept the figure rule on the first draft, and the planted injection was dropped. One run per model. |
@@ -182,6 +182,8 @@ investment-signals
 
 ![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
 
+![The same portfolio at 390 pixels wide](docs/screenshots/dashboard-390.png)
+
 ![Holdings editor](docs/screenshots/holdings.png)
 
 ![A finished brief](docs/screenshots/brief.png)
@@ -190,7 +192,7 @@ investment-signals
 
 ![Settings, with the API key hidden](docs/screenshots/settings.png)
 
-The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate, then the charts and the holdings table. Small-sales headroom and harvest notes stay in the tax panel. Runs lists each brief with token counts and cost from SQLite, and the timeline of the latest run. A new run reports the stage it is on, then opens the finished brief and its spans.
+The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate. Under those cards, an AI summary shows the model's headline and a few sentences, marked figures from code. The value chart uses a zero baseline. At 390 pixels wide, holdings become cards and the page does not scroll sideways. The header follows the system theme until the sun or moon control is used. Runs lists each brief, and the timeline is a bar chart. A new run reports the stage it is on, then opens the finished brief.
 
 The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied from [`examples/watchlist.yaml`](examples/watchlist.yaml) on first start. Add a ticker with an optional note and target price. The page shows the fixture or Yahoo price, the last session and the period change, a sparkline, and the fundamentals the market adapter already returns. Add to holdings opens the holding form with the ticker filled in and removes the name from the watchlist when the position is saved. Watch on a holding moves it the other way, and refuses to empty the portfolio. A brief includes a watchlist section only when Settings, `INVESTMENT_INCLUDE_WATCHLIST`, or `--include-watchlist yes` asks for it. The table is computed in code. The note under it is model text and still goes through the figure guardrail.
 

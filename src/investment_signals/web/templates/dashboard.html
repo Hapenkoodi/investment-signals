@@ -36,6 +36,27 @@
     </article>
   </section>
 
+  {% if summary %}
+  <section class="panel ai-summary">
+    <div class="panel-head">
+      <p class="panel-kicker">AI summary</p>
+      <span class="badge">figures from code</span>
+    </div>
+    <h2>{{ summary.headline }}</h2>
+    {% for sentence in summary.sentences %}
+    <p>{{ sentence }}</p>
+    {% endfor %}
+    <p class="meta">{{ latest.created_at | when }} · {{ latest.model or latest.provider }}</p>
+    <p class="meta">{{ summary.status }}</p>
+    <p><a href="{{ brief_href }}">Open brief</a></p>
+  </section>
+  {% elif not static_mode %}
+  <section class="panel">
+    <h2>AI summary</h2>
+    <p class="empty">No brief yet. <a href="/runs/new">Start a run</a>.</p>
+  </section>
+  {% endif %}
+
   <section class="charts">
     <article class="panel wide">
       <h2>Portfolio value</h2>
@@ -62,7 +83,7 @@
         <p class="note">These tickers have no price in the example series: {{ figures.unpriced | join(", ") }}. They are left out of the totals.</p>
       {% endif %}
       <div class="table-wrap">
-        <table>
+        <table class="cards-on-narrow">
           <thead>
             <tr>
               <th>Ticker</th><th>Name</th><th class="num">Quantity</th><th class="num">Value</th><th class="num">Result</th><th class="num">Weight</th>
@@ -71,12 +92,12 @@
           <tbody>
             {% for row in figures.rows %}
             <tr>
-              <td>{{ row.ticker }}</td>
-              <td>{{ row.name }}<br><small>{{ row.instrument }}</small></td>
-              <td class="num">{{ row.shares }}</td>
-              <td class="num">{{ row.value }}</td>
-              <td class="num {{ row.pnl_class }}">{{ row.pnl }}</td>
-              <td class="num">{{ row.weight }}</td>
+              <td data-label="">{{ row.ticker }}</td>
+              <td data-label="Name">{{ row.name }}<br><small>{{ row.instrument }}</small></td>
+              <td class="num" data-label="Quantity">{{ row.shares }}</td>
+              <td class="num" data-label="Value">{{ row.value }}</td>
+              <td class="num {{ row.pnl_class }}" data-label="Result">{{ row.pnl }}</td>
+              <td class="num" data-label="Weight">{{ row.weight }}</td>
             </tr>
             {% else %}
             <tr><td colspan="6">No priced holdings.</td></tr>
@@ -105,16 +126,4 @@
     </div>
   </section>
 
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Latest brief</h2>
-      {% if not static_mode %}<a class="button" href="/runs/new">New run</a>{% endif %}
-    </div>
-    {% if latest %}
-      <p class="meta">{{ latest.created_at | when }} · {{ latest.model or latest.provider }} · {{ latest.status }}</p>
-      <p><a href="{{ brief_href }}">Open brief</a></p>
-    {% else %}
-      <p class="empty">No brief yet.{% if not static_mode %} <a href="/runs/new">Start a run</a>.{% endif %}</p>
-    {% endif %}
-  </section>
 {% endblock %}

@@ -78,6 +78,7 @@
     <section class="panel">
       <h2>Display</h2>
       {% if overrides.theme %}<p class="note">{{ overrides.theme }} overrides the theme default saved here. A choice already stored in this browser still wins.</p>{% endif %}
+      <p class="note">The header follows this browser's system theme until you use the sun or moon control. That choice stays in this browser and overrides the system.</p>
       <label>Theme default
         <select name="theme">
           <option value="dark" {% if stored.theme == 'dark' %}selected{% endif %}>Dark</option>

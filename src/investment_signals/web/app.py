@@ -20,7 +20,7 @@ from fi_tax import load_transactions
 from fi_tax.errors import TaxInputError
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
-from investment_signals.core.storage import RunRecord, RunStore
+from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
 from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
@@ -55,7 +55,8 @@ from investment_signals.web.ledger import (
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
-from investment_signals.web.timeline import build_timeline
+from investment_signals.web.summary import ai_summary
+from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
 
 _ROOT = Path(__file__).resolve().parent
@@ -118,6 +119,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         figures = load_dashboard(paths)
         runs = _history(paths)
         latest = runs[0] if runs else None
+        spans = _spans(paths, latest.id if latest else "")
         return page(
             request,
             "dashboard.html",
@@ -127,6 +129,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             figures=figures,
             charts=load_charts(paths),
             latest=latest,
+            summary=ai_summary(latest.brief_markdown, spans) if latest else None,
             brief_href=f"/runs/{latest.id}" if latest else "",
         )
 
@@ -470,7 +473,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="runs",
             sub="list",
             runs=history,
-            timeline=_timeline(paths, latest.id if latest else ""),
+            chart=build_timeline_chart(_spans(paths, latest.id if latest else "")),
         )
 
     @app.get("/runs/new", response_class=HTMLResponse)
@@ -532,7 +535,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         store = RunStore(paths.db_path)
         try:
             record = store.get(run_id)
-            timeline = build_timeline(store.span_records(run_id))
+            spans = store.span_records(run_id)
         except KeyError:
             store.close()
             return page(request, "missing.html", status=404, title="Not found")
@@ -544,19 +547,19 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="runs",
             record=record,
             brief_html=render_brief_html(record.brief_markdown),
-            timeline=timeline,
+            chart=build_timeline_chart(spans),
             cost=record.cost_usd,
         )
 
     return app
 
 
-def _timeline(paths: WebPaths, run_id: str) -> list[object]:
+def _spans(paths: WebPaths, run_id: str) -> list[SpanRecord]:
     if not run_id or not paths.db_path.exists():
         return []
     store = RunStore(paths.db_path)
     try:
-        return list(build_timeline(store.span_records(run_id)))
+        return list(store.span_records(run_id))
     except KeyError:
         return []
     finally:

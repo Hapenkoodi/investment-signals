@@ -30,6 +30,10 @@ def test_export_demo_is_the_fictional_portfolio_only(tmp_path: Path) -> None:
     assert "Total value" in index
     assert "<svg" in index
     assert "Public demo" in index
+    assert "figures from code" in index
+    assert "numbers from the model" in index
+    assert "fake" not in index.lower()
+    assert (tmp_path / "static" / "chart.js").exists()
     assert "data/private" not in index
     assert "POE_API_KEY" not in index
     assert "Weekly portfolio brief" in brief

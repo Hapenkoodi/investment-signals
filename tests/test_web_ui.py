@@ -54,6 +54,7 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
+        page.emulate_media(color_scheme="dark")
         page.goto(app_url)
         expect(page.get_by_role("heading", name="Example Nordic and US Portfolio")).to_be_visible()
         expect(page.get_by_text("Total value")).to_be_visible()
@@ -89,4 +90,30 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Settings").click()
         expect(page.get_by_text("Not set.")).to_be_visible()
         expect(page.get_by_label("Theme default")).to_be_visible()
+        browser.close()
+
+
+def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_path: Path) -> None:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for width, scheme in ((1440, "dark"), (1440, "light"), (390, "dark"), (390, "light")):
+            page = browser.new_page(viewport={"width": width, "height": 900})
+            page.emulate_media(color_scheme=scheme)
+            page.goto(app_url)
+            page.evaluate("localStorage.removeItem('investment-signals-theme')")
+            page.goto(app_url)
+            page.wait_for_selector("text=Total value")
+            expect(page.locator("html")).to_have_attribute("data-theme", scheme)
+            expect(page.locator(".y-axis")).to_contain_text("0")
+            scroll = page.evaluate("() => document.documentElement.scrollWidth")
+            client = page.evaluate("() => document.documentElement.clientWidth")
+            assert scroll <= client + 1
+            page.screenshot(path=str(tmp_path / f"dashboard-{width}-{scheme}.png"))
+            page.goto(app_url + "/watchlist")
+            page.wait_for_selector("text=KESKO.HE")
+            scroll = page.evaluate("() => document.documentElement.scrollWidth")
+            client = page.evaluate("() => document.documentElement.clientWidth")
+            assert scroll <= client + 1
+            page.screenshot(path=str(tmp_path / f"watchlist-{width}-{scheme}.png"))
+            page.close()
         browser.close()

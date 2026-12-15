@@ -48,7 +48,8 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
     assert "<svg" in response.text
     assert "Sectors" in response.text
     assert "Not financial advice" in response.text
-    assert 'data-theme="dark"' in response.text
+    assert "prefers-color-scheme" in response.text
+    assert "investment-signals-theme" in response.text
 
 
 def test_add_edit_and_remove_a_holding(tmp_path: Path) -> None:

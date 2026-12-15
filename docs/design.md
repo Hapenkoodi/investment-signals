@@ -4,11 +4,11 @@ The local dashboard and the static demo share one look. These are the rules for 
 
 ## Hierarchy
 
-The first screen answers four questions, in this order: what the portfolio is worth, how it moved, what is still unrealised, and what the tax estimate is. Charts and the holdings table come next. A brief, a run log, and an agent timeline are their own pages. One page does not repeat all of them.
+The first screen answers four questions, in this order: what the portfolio is worth, how it moved, what is still unrealised, and what the tax estimate is. Under those cards, an AI summary shows the model's headline and two or three sentences, marked "figures from code", with a count of agents, blocked injections, and figures that remained in the model's prose. Charts and the holdings come next. The run timeline is a bar chart: stages are bars, commentary agents share one clock, tool calls collapse into one row, and a rejected document is a marker.
 
 ## Colour
 
-Green means a gain. Red means a loss. Those two colours are not used for buttons, links, or decoration. Everything else is a neutral surface, a muted label, or one blue accent for actions. The default theme is dark. A light theme is available from the header and is stored in `localStorage` under `investment-signals-theme`.
+Green means a gain. Red means a loss. Those two colours are not used for buttons, links, or decoration. A loss-harvest note uses a neutral surface. Weight and sector bars use one accent colour. Cash is drawn apart from the holdings. Everything else is a neutral surface, a muted label, or one blue accent for actions. The header follows the system light or dark theme. The sun or moon control stores a choice in `localStorage` under `investment-signals-theme` and that choice overrides the system.
 
 ## Type and numbers
 
@@ -16,11 +16,11 @@ The UI uses a system sans-serif stack. There is no webfont and no request to a C
 
 ## Space and chrome
 
-Spacing follows an 8 pixel step. Cards have room around the number, not a heavy border. The primary navigation sticks to the top. On a narrow window the KPI row wraps and tables scroll sideways instead of squeezing the figures.
+Spacing follows an 8 pixel step. Cards have room around the number, not a heavy border. The primary navigation sticks to the top and stays on one line at 390 pixels wide. On that width, holdings and other wide tables become stacked cards, and the page does not scroll sideways.
 
 ## Charts
 
-Charts are inline SVG drawn by the app, so the page does not load a chart library. Strokes and fills use the same CSS variables as the rest of the theme, so a theme change recolours them. A missing price series is an empty state, not a broken image.
+Charts are drawn by the app, so the page does not load a chart library. The value chart uses straight segments on a zero baseline. Axis ticks are round amounts in euros, such as 0, 15,000, and 30,000. The line is a 2 px accent stroke that is not stretched by the plot. Hover shows the value. Weight and sector labels are at least 12 pixels. Strokes and fills use the same CSS variables as the rest of the theme, so a theme change recolours them. A missing price series is an empty state, not a broken image.
 
 ## States and contrast
 
