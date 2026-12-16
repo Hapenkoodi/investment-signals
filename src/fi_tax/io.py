@@ -41,7 +41,8 @@ _ZERO_DECIMALS = ("quantity", "fee", "withholding_tax")
 def load_transactions(path: Path) -> list[Transaction]:
     """Read the v0.1 transactions CSV.
 
-    The header row is required. Empty optional amounts are treated as missing.
+    The header row is required. A file with only the header means no trades
+    yet and returns an empty list. Empty optional amounts are treated as missing.
     ``listed`` defaults to true when the column is absent or blank. Same-day
     rows keep the file order, which is the FIFO order for that day.
     """
@@ -64,8 +65,7 @@ def load_transactions(path: Path) -> list[Transaction]:
             rows.append(Transaction.model_validate(payload))
         except ValidationError as exc:
             raise TaxInputError(f"{path}:{index}: {exc}") from exc
-    if not rows:
-        raise TaxInputError(f"{path} has no transactions")
+    # A header with no rows means no trades yet. The tax section is then empty.
     return rows
 
 

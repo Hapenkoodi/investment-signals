@@ -169,10 +169,59 @@ def import_csv(
     transactions: Annotated[Path, typer.Option(help="Transactions CSV to append to.")] = Path(
         "data/private/transactions.csv"
     ),
+    replace: Annotated[
+        bool,
+        typer.Option(help="Nordnet's own export only: replace the transactions file with it."),
+    ] = False,
+    transfer_cost: Annotated[
+        str,
+        typer.Option(
+            help="Nordnet's own export only: 'close' prices transferred-in shares at that "
+            "day's closing price, 'none' leaves the cost unknown."
+        ),
+    ] = "none",
 ) -> None:
     """Import a Nordnet or OP CSV into the local portfolio and transactions."""
 
-    from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_file
+    from investment_signals.plugins.investing.imports import (
+        BrokerImportError,
+        import_broker_file,
+        import_nordnet_export,
+        transfer_closing_prices,
+    )
+    from investment_signals.plugins.investing.nordnet_export import (
+        NordnetExportError,
+        is_nordnet_export,
+    )
+
+    try:
+        raw = file.read_bytes()
+    except OSError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    if source.strip().casefold() == "nordnet" and is_nordnet_export(raw):
+        if transfer_cost not in {"close", "none"}:
+            typer.echo("--transfer-cost must be close or none", err=True)
+            raise typer.Exit(code=1)
+        try:
+            prices = transfer_closing_prices(raw, portfolio) if transfer_cost == "close" else {}
+            native = import_nordnet_export(
+                raw, portfolio, transactions, replace=replace, transfer_prices=prices
+            )
+        except (BrokerImportError, NordnetExportError, OSError) as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=1) from exc
+        skipped = ", ".join(f"{kind} {count}" for kind, count in sorted(native.skipped.items()))
+        typer.echo(f"imported={native.imported} into {transactions}")
+        if skipped:
+            typer.echo(f"skipped: {skipped}")
+        for note in native.notes:
+            typer.echo(f"note: {note}")
+        for line in native.mismatches:
+            typer.echo(f"quantity differs: {line}")
+        for line in native.unmapped:
+            typer.echo(f"no holding with this ISIN in the portfolio: {line}")
+        return
 
     try:
         result = import_broker_file(source, file, portfolio, transactions)

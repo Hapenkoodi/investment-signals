@@ -21,8 +21,8 @@
             {% for holding in holdings %}
             <tr>
               <td>{{ holding.ticker }}</td>
-              <td>{{ holding.name }}<br><small>{{ instrument_label(holding.instrument) }} · {{ account_label(holding.account) }}</small></td>
-              <td class="num">{{ holding.shares | whole }} {{ holding.currency }}</td>
+              <td>{{ holding.name }}<br><small>{{ instrument_label(holding.instrument) }} · {{ account_label(holding.account) }} · {{ holding.currency }}</small></td>
+              <td class="num">{{ holding.shares | whole }}</td>
               <td class="num">{{ money(holding.cost_basis_eur) }}</td>
               <td class="row-actions">
                 <a class="button" href="/holdings/{{ holding.ticker }}">Edit</a>

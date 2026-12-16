@@ -343,3 +343,101 @@ def _decimal(value: str) -> Decimal:
     elif "," in text:
         text = text.replace(",", ".")
     return Decimal(text)
+
+
+@dataclass
+class NordnetExportResult:
+    """What a full Nordnet history import wrote and found."""
+
+    imported: int
+    skipped: dict[str, int]
+    notes: list[str]
+    mismatches: list[str]
+    unmapped: list[str]
+
+
+def import_nordnet_export(
+    raw: bytes,
+    portfolio_path: Path,
+    transactions_path: Path,
+    *,
+    replace: bool,
+    transfer_prices: dict[tuple[str, date], Decimal] | None = None,
+) -> NordnetExportResult:
+    """Write the whole Nordnet history as the transactions file.
+
+    The export is the full account history, so it replaces the transactions
+    file instead of adding to it. The portfolio is read for ISIN-to-ticker
+    mapping and compared, not changed: holdings without an ``isin`` stay
+    keyed by ISIN in the transactions until the portfolio names it.
+    """
+
+    from fi_tax.io import COLUMNS
+    from investment_signals.plugins.investing.nordnet_export import read_nordnet_export
+    from investment_signals.web.ledger import _csv_row
+
+    if transactions_path.exists() and _has_rows(transactions_path) and not replace:
+        raise BrokerImportError(
+            f"{transactions_path} already has trades. The Nordnet export is the full "
+            "history, so pass --replace to write it instead of the current rows."
+        )
+    portfolio = _load_or_empty(portfolio_path)
+    tickers = {item.isin.upper(): item.ticker for item in portfolio.holdings if item.isin}
+    instruments = {item.isin.upper(): item.instrument for item in portfolio.holdings if item.isin}
+    result = read_nordnet_export(
+        raw,
+        tickers=tickers,
+        instruments=instruments,
+        transfer_prices=transfer_prices,
+    )
+    transactions_path.parent.mkdir(parents=True, exist_ok=True)
+    with transactions_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer.writeheader()
+        for trade in result.transactions:
+            writer.writerow(_csv_row(trade))
+    mismatches: list[str] = []
+    held = {item.ticker: Decimal(str(item.shares)) for item in portfolio.holdings}
+    for ticker, quantity in sorted(result.quantities.items()):
+        if ticker in held and held[ticker] != quantity:
+            mismatches.append(f"{ticker}: portfolio {held[ticker]}, Nordnet {quantity}")
+    mapped = set(tickers.values())
+    unmapped = [
+        f"{key} {result.names.get(key, '')}".strip()
+        for key in sorted(result.quantities)
+        if key not in mapped
+    ]
+    return NordnetExportResult(
+        imported=len(result.transactions),
+        skipped=result.skipped,
+        notes=result.notes,
+        mismatches=mismatches,
+        unmapped=unmapped,
+    )
+
+
+def transfer_closing_prices(raw: bytes, portfolio_path: Path) -> dict[tuple[str, date], Decimal]:
+    """Closing prices on each transfer-in day, for holdings with a ticker and ISIN."""
+
+    from investment_signals.plugins.investing.market import MarketDataError, closing_price
+    from investment_signals.plugins.investing.nordnet_export import transfer_days
+
+    portfolio = _load_or_empty(portfolio_path)
+    tickers = {item.isin.upper(): item.ticker for item in portfolio.holdings if item.isin}
+    prices: dict[tuple[str, date], Decimal] = {}
+    for isin, day in transfer_days(raw):
+        ticker = tickers.get(isin)
+        if ticker is None:
+            continue
+        try:
+            price = closing_price(ticker, day)
+        except MarketDataError:
+            price = None
+        if price is not None:
+            prices[(isin, day)] = price
+    return prices
+
+
+def _has_rows(path: Path) -> bool:
+    with path.open(encoding="utf-8") as handle:
+        return sum(1 for line in handle if line.strip()) > 1

@@ -240,3 +240,21 @@ async def test_a_holding_without_market_data_is_named_not_fatal(tmp_path: Path) 
     assert "missing_data" in facts["alerts"]
     assert "No market data for EQNR.OL, GONE.HE." in result.markdown
     assert "NOKIA.HE" in result.markdown
+
+
+async def test_a_brief_runs_before_the_first_trade(tmp_path: Path) -> None:
+    header = (ROOT / "examples" / "transactions.csv").read_text(encoding="utf-8").splitlines()[0]
+    transactions = tmp_path / "transactions.csv"
+    transactions.write_text(header + "\n", encoding="utf-8")
+    result = await run_brief(
+        BriefConfig(
+            portfolio_path=ROOT / "examples" / "portfolio.yaml",
+            provider="fake",
+            market="fixture",
+            market_dir=ROOT / "examples" / "market",
+            transactions_path=transactions,
+            db_path=tmp_path / "signals.db",
+        )
+    )
+    assert "## Tax" in result.markdown
+    assert "Realized gains: 0.00 EUR" in result.markdown
