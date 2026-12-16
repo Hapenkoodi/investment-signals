@@ -30,6 +30,10 @@ An empty list says what is missing and what to do next. A running brief shows it
 
 Every label in the dashboard, the demo, and the brief page is English. Tax rules stay the Finnish rules in `fi_tax`. The account values stored in the files (`arvo-osuustili`, `osakesaastotili`) are unchanged. The screen shows "Book-entry account" and "Equity savings account".
 
+## Per-stock indicators
+
+A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA, profit margin, revenue growth, debt to equity) are copied from the market source. Risk figures (volatility, max drawdown, 1-day 95% VaR, beta) are calculated from daily closes. Volatility uses the same 252-day sample standard deviation as the portfolio. VaR is the nearest-rank historical loss and stays blank below 20 returns. Beta is the sample OLS slope against the other holdings' euro value, or against the whole book for a name that is only on the watchlist. A missing input is a blank. The source column is a short label, such as "Demo data (fictional)" or "Price history", and the date stays on one line. The method for each risk figure sits in the card note and in a tooltip. The page does not estimate a figure the source did not provide, and it does not include a trend threshold or a market gauge.
+
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

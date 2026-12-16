@@ -4,6 +4,7 @@ The process binds to 127.0.0.1. Portfolio files stay in the private folder.
 """
 
 import contextlib
+import html
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from pydantic import ValidationError
 
 from fi_tax import load_transactions
@@ -55,6 +57,7 @@ from investment_signals.web.ledger import (
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
+from investment_signals.web.stock import IndicatorRow, load_stock
 from investment_signals.web.summary import ai_summary
 from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
@@ -85,8 +88,41 @@ def _when(value: object) -> object:
     return f"{moment.day} {moment:%b %Y, %H:%M} UTC"
 
 
+def _indicator_table(rows: object) -> str:
+    """Render indicator rows. The values were already formatted by code."""
+
+    if not isinstance(rows, tuple):
+        return ""
+    body = [
+        '<div class="table-wrap"><table class="cards-on-narrow indicators">',
+        '<colgroup><col class="ind"><col class="val">'
+        '<col class="src"><col class="when"></colgroup>',
+        '<thead><tr><th>Indicator</th><th class="num">Value</th>'
+        '<th>Source</th><th class="when">Date</th></tr></thead>',
+        "<tbody>",
+    ]
+    for row in rows:
+        if not isinstance(row, IndicatorRow):
+            continue
+        tone = f" {html.escape(row.tone)}" if row.tone else ""
+        detail = html.escape(row.detail, quote=True)
+        title = f' title="{detail}"' if row.detail else ""
+        body.append(
+            "<tr>"
+            f'<td data-label="">{html.escape(row.label)}</td>'
+            f'<td class="num{tone}" data-label="Value"><span>{html.escape(row.value)}</span></td>'
+            f'<td class="detail" data-label="Source">'
+            f"<span{title}>{html.escape(row.source)}</span></td>"
+            f'<td class="when" data-label="Date"><span>{html.escape(row.as_of)}</span></td>'
+            "</tr>"
+        )
+    body.append("</tbody></table></div>")
+    return Markup("".join(body))
+
+
 templates.env.filters["whole"] = _whole
 templates.env.filters["when"] = _when
+templates.env.filters["indicator_table"] = _indicator_table
 
 
 def create_app(paths: WebPaths) -> FastAPI:
@@ -131,6 +167,28 @@ def create_app(paths: WebPaths) -> FastAPI:
             latest=latest,
             summary=ai_summary(latest.brief_markdown, spans) if latest else None,
             brief_href=f"/runs/{latest.id}" if latest else "",
+        )
+
+    @app.get("/stocks/{ticker}", response_class=HTMLResponse)
+    def stock_page(request: Request, ticker: str) -> HTMLResponse:
+        view = load_stock(paths, ticker)
+        if view is None:
+            return page(
+                request,
+                "stock.html",
+                status=404,
+                title="Not found",
+                nav="portfolio",
+                stock=None,
+                missing=ticker.strip().upper(),
+            )
+        return page(
+            request,
+            "stock.html",
+            title=f"{view.ticker} indicators",
+            nav="portfolio",
+            stock=view,
+            missing="",
         )
 
     @app.get("/holdings", response_class=HTMLResponse)

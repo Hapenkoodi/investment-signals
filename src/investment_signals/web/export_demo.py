@@ -24,6 +24,7 @@ from investment_signals.web.charts import load_charts
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
+from investment_signals.web.stock import load_stock
 from investment_signals.web.summary import ai_summary
 from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
@@ -92,6 +93,23 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
         def render(template: str, **context: object) -> str:
             return str(templates.env.get_template(template).render({**shared, **context}))
 
+        stock_pages: dict[str, str] = {}
+        seen: set[str] = set()
+        for ticker in [row.ticker for row in figures.rows] + [row.ticker for row in rows]:
+            if ticker in seen:
+                continue
+            seen.add(ticker)
+            view = load_stock(paths, ticker)
+            if view is None:
+                continue
+            stock_pages[f"stock-{ticker}.html"] = render(
+                "stock.html",
+                title=f"{view.ticker} indicators",
+                nav="portfolio",
+                stock=view,
+                missing="",
+            )
+
         written = {
             "index.html": render(
                 "dashboard.html",
@@ -140,6 +158,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 theme_default="dark",
                 csrf="",
             ),
+            **stock_pages,
         }
     for name, text in written.items():
         (out / name).write_text(text, encoding="utf-8")

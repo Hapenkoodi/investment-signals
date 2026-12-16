@@ -13,6 +13,7 @@ from typing import Any, Protocol
 import httpx
 import yaml
 
+from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
 
 # Deposit facility rate, last observation, SDMX CSV.
@@ -54,11 +55,11 @@ class FixtureMarket:
         self.directory = directory
         self._prices = _read_prices(directory / "prices.csv")
         self._fx = _read_fx(directory / "fx.csv") if (directory / "fx.csv").exists() else {}
+        fundamentals_path = directory / "fundamentals.yaml"
         self._fundamentals = (
-            _read_fundamentals(directory / "fundamentals.yaml")
-            if (directory / "fundamentals.yaml").exists()
-            else {}
+            _read_fundamentals(fundamentals_path) if fundamentals_path.exists() else {}
         )
+        self._statements = _read_statements(fundamentals_path) if fundamentals_path.exists() else {}
         policy_path = directory / "policy_rate.yaml"
         self._policy = (
             _read_policy(policy_path) if policy_path.exists() else _unavailable("fixture")
@@ -96,6 +97,23 @@ class FixtureMarket:
     def policy_rate(self) -> PolicyRate:
         return self._policy
 
+    def statement(self, ticker: str, *, retrieved: date) -> StatementFacts:
+        """Reported ratios from the fixture. ``retrieved`` is unused; the file has its own date."""
+
+        del retrieved
+        found = self._statements.get(ticker.upper())
+        if found is not None:
+            return found
+        return StatementFacts(
+            trailing_pe=None,
+            ev_to_ebitda=None,
+            profit_margin=None,
+            revenue_growth=None,
+            debt_to_equity=None,
+            source="Demo data (fictional)",
+            as_of=None,
+        )
+
 
 class YFinanceMarket:
     """Live prices and fundamentals through yfinance, plus an optional ECB rate."""
@@ -110,6 +128,7 @@ class YFinanceMarket:
         self._history: dict[str, list[Bar]] = {}
         self._fx: dict[str, list[FxBar]] = {}
         self._fundamentals: dict[str, Fundamentals] = {}
+        self._info: dict[str, dict[str, Any] | None] = {}
         self._policy: PolicyRate | None = None
 
     def history(self, ticker: str) -> list[Bar]:
@@ -125,9 +144,8 @@ class YFinanceMarket:
     def fundamentals(self, ticker: str) -> Fundamentals:
         key = ticker.upper()
         if key not in self._fundamentals:
-            try:
-                info = _ticker_info(ticker)
-            except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError):
+            info = self._load_info(ticker)
+            if info is None:
                 self._fundamentals[key] = Fundamentals(
                     ticker=key,
                     name=key,
@@ -140,6 +158,34 @@ class YFinanceMarket:
             else:
                 self._fundamentals[key] = fundamentals_from_info(key, info)
         return self._fundamentals[key]
+
+    def statement(self, ticker: str, *, retrieved: date) -> StatementFacts:
+        """Reported ratios from yfinance. Missing keys stay blank.
+
+        ``retrieved`` is the day the adapter was read, not a fiscal period.
+        """
+
+        info = self._load_info(ticker)
+        if info is None:
+            return StatementFacts(
+                trailing_pe=None,
+                ev_to_ebitda=None,
+                profit_margin=None,
+                revenue_growth=None,
+                debt_to_equity=None,
+                source=self.source,
+                as_of=retrieved,
+            )
+        return statement_from_info(info, source=self.source, as_of=retrieved)
+
+    def _load_info(self, ticker: str) -> dict[str, Any] | None:
+        key = ticker.upper()
+        if key not in self._info:
+            try:
+                self._info[key] = _ticker_info(ticker)
+            except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError):
+                self._info[key] = None
+        return self._info[key]
 
     def fx(self, currency: str) -> list[FxBar]:
         code = currency.upper()
@@ -219,6 +265,41 @@ def eur_per_unit_from_euro_pair(closes: list[tuple[date, float]]) -> list[FxBar]
             continue
         bars.append(FxBar(day, 1.0 / foreign_per_euro))
     return bars
+
+
+def statement_from_info(info: dict[str, Any], *, source: str, as_of: date | None) -> StatementFacts:
+    """Map yfinance ``info`` keys. Missing keys stay None.
+
+    ``debtToEquity`` is the ratio times 100 on Yahoo, so a raw value above 5
+    is divided by 100. A fixture file stores the ratio itself and does not
+    use this function. Profit margin and revenue growth are fractions.
+    """
+
+    raw_debt = info.get("debtToEquity")
+    if raw_debt is None and "debt_to_equity" in info:
+        debt = _optional_float(info.get("debt_to_equity"))
+    else:
+        debt = _yahoo_debt_to_equity(raw_debt)
+    return StatementFacts(
+        trailing_pe=_optional_float(info.get("trailingPE", info.get("trailing_pe"))),
+        ev_to_ebitda=_optional_float(info.get("enterpriseToEbitda", info.get("ev_to_ebitda"))),
+        profit_margin=_optional_float(info.get("profitMargins", info.get("profit_margin"))),
+        revenue_growth=_optional_float(info.get("revenueGrowth", info.get("revenue_growth"))),
+        debt_to_equity=debt,
+        source=source,
+        as_of=as_of,
+    )
+
+
+def _yahoo_debt_to_equity(value: object) -> float | None:
+    """Yahoo's debtToEquity is a percent. 47.5 becomes 0.475. A ratio at or below 5 is kept."""
+
+    number = _optional_float(value)
+    if number is None:
+        return None
+    if number > 5:
+        return number / 100.0
+    return number
 
 
 def fundamentals_from_info(ticker: str, info: dict[str, Any]) -> Fundamentals:
@@ -327,6 +408,34 @@ def _read_fx(path: Path) -> dict[str, list[FxBar]]:
     for bars in grouped.values():
         bars.sort(key=lambda bar: bar.date)
     return grouped
+
+
+def _read_statements(path: Path) -> dict[str, StatementFacts]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise MarketDataError(f"{path} must be a mapping of tickers")
+    parsed: dict[str, StatementFacts] = {}
+    for ticker, body in raw.items():
+        if not isinstance(body, dict):
+            raise MarketDataError(f"fundamentals for {ticker} must be a mapping")
+        key = str(ticker).upper()
+        as_of_raw = body.get("as_of")
+        as_of = None
+        if as_of_raw:
+            try:
+                as_of = date.fromisoformat(str(as_of_raw))
+            except ValueError as exc:
+                raise MarketDataError(f"fundamentals as_of for {ticker} is not a date") from exc
+        parsed[key] = StatementFacts(
+            trailing_pe=_optional_float(body.get("trailing_pe")),
+            ev_to_ebitda=_optional_float(body.get("ev_to_ebitda")),
+            profit_margin=_optional_float(body.get("profit_margin")),
+            revenue_growth=_optional_float(body.get("revenue_growth")),
+            debt_to_equity=_optional_float(body.get("debt_to_equity")),
+            source="Demo data (fictional)",
+            as_of=as_of,
+        )
+    return parsed
 
 
 def _read_fundamentals(path: Path) -> dict[str, Fundamentals]:
