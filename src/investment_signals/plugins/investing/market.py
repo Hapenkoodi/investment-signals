@@ -6,6 +6,7 @@ ECB policy-rate retrieval is optional and never blocks the brief.
 """
 
 import csv
+import re
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -367,7 +368,27 @@ def closing_price(ticker: str, day: date) -> Decimal | None:
     return Decimal(str(round(usable[-1], 6))) if usable else None
 
 
+_ISIN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+
+
+def looks_like_isin(ticker: str) -> bool:
+    """True for an ISIN such as ``IE00B53SZB19``, which is not an exchange ticker."""
+
+    return _ISIN.fullmatch(ticker.strip().upper()) is not None
+
+
+def _refuse_isin(ticker: str) -> None:
+    # yfinance treats an ISIN as a search: it can resolve to another security,
+    # or to an empty ticker that it then downloads. Neither is a price.
+    if looks_like_isin(ticker):
+        raise MarketDataError(
+            f"{ticker} is an ISIN, not an exchange ticker. Give the holding a Yahoo "
+            "ticker, or a manual euro price."
+        )
+
+
 def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> Any:
+    _refuse_isin(ticker)
     try:
         import yfinance as yf
     except ImportError as exc:
@@ -384,6 +405,7 @@ def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> 
 
 
 def _ticker_info(ticker: str) -> dict[str, Any]:
+    _refuse_isin(ticker)
     try:
         import yfinance as yf
     except ImportError as exc:
