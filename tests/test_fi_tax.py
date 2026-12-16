@@ -478,3 +478,13 @@ def _write_unlisted(directory: Path) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+def test_a_header_without_trades_is_an_empty_year(tmp_path: Path) -> None:
+    header = (ROOT / "examples" / "transactions.csv").read_text(encoding="utf-8").splitlines()[0]
+    path = tmp_path / "transactions.csv"
+    path.write_text(header + "\n", encoding="utf-8")
+    assert load_transactions(path) == []
+    report = calculate_taxes([])
+    assert report.sales == []
+    assert report.years == []
