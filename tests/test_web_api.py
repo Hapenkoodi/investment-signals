@@ -254,3 +254,12 @@ def test_stock_page_shows_fixture_indicators_and_blank_gaps(tmp_path: Path) -> N
     watch = client.get("/stocks/KESKO.HE")
     assert watch.status_code == 200
     assert "Kesko" in watch.text
+
+
+def test_holdings_show_a_share_count_without_a_currency(tmp_path: Path) -> None:
+    client = TestClient(create_app(_paths(tmp_path)))
+    page = client.get("/holdings").text
+    row = page.split("VOLV-B.ST", 1)[1].split("</tr>", 1)[0]
+    assert re.search(r'<td class="num">\s*70\s*</td>', row)
+    assert "70 SEK" not in row
+    assert "· SEK</small>" in row
