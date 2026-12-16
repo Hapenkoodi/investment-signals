@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block main %}
+  {% if stock is none %}
+    <div class="page-head">
+      <div>
+        <h1>Not in this book</h1>
+        <p class="lede">{{ missing }} is not in the portfolio or the watchlist.</p>
+      </div>
+    </div>
+  {% else %}
+    <div class="page-head">
+      <div>
+        <p class="kicker"><a href="{% if static_mode %}index.html{% else %}/{% endif %}">Portfolio</a></p>
+        <h1>{{ stock.ticker }}</h1>
+        <p class="lede">{{ stock.name }} · {{ stock.instrument }}. Each figure is calculated in code. A blank was missing from the source and is not estimated.</p>
+      </div>
+    </div>
+    {% if stock.note %}<p class="note">{{ stock.note }}</p>{% endif %}
+    <section class="split">
+      <article class="panel">
+        <h2>Financials</h2>
+        {{ stock.financial | indicator_table }}
+      </article>
+      <article class="panel">
+        <h2>Risk</h2>
+        <p class="note">From daily closes. Volatility uses a 252-day year. VaR is a 95 percent one-day historical loss. Beta needs a benchmark series.</p>
+        {{ stock.risk | indicator_table }}
+      </article>
+    </section>
+  {% endif %}
+{% endblock %}

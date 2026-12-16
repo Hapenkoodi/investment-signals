@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from investment_signals import __version__
 from investment_signals.web.app import create_app
 from investment_signals.web.paths import WebPaths, ensure_demo_files
 
@@ -212,3 +213,40 @@ def test_an_etf_on_an_equity_savings_account_is_warned(tmp_path: Path) -> None:
     assert "ETF" in created.text
     home = client.get("/")
     assert "equity savings account" in home.text
+
+
+def test_stock_page_shows_fixture_indicators_and_blank_gaps(tmp_path: Path) -> None:
+    client = TestClient(create_app(_paths(tmp_path)))
+    home = client.get("/")
+    assert f"Version {__version__}." in home.text
+    assert 'href="/stocks/NOKIA.HE"' in home.text
+    nokia = client.get("/stocks/NOKIA.HE")
+    assert nokia.status_code == 200
+    assert "17.40×" in nokia.text
+    assert "8.40×" in nokia.text
+    assert "6.2%" in nokia.text
+    assert "4.1%" in nokia.text
+    assert "0.35" in nokia.text
+    assert "Example fixture" in nokia.text
+    assert "2026-12-11" in nokia.text
+    assert "Volatility" in nokia.text
+    assert "Max drawdown" in nokia.text
+    assert "1-day 95% VaR" in nokia.text
+    assert "other holdings" in nokia.text
+    assert f"Version {__version__}." in nokia.text
+    fortum = client.get("/stocks/FORTUM.HE")
+    assert "12.10×" in fortum.text
+    assert "EV/EBITDA" in fortum.text
+    assert fortum.text.split("EV/EBITDA", 1)[1].split("</tr>", 1)[0].count("—") >= 1
+    etf = client.get("/stocks/NORD.ETF")
+    assert etf.status_code == 200
+    assert "Nordic Equity ETF" in etf.text
+    assert etf.text.count("—") >= 4
+    fund = client.get("/stocks/POHJOINEN")
+    assert "manual euro price" in fund.text
+    assert "—" in fund.text
+    missing = client.get("/stocks/NOT-A-NAME")
+    assert missing.status_code == 404
+    watch = client.get("/stocks/KESKO.HE")
+    assert watch.status_code == 200
+    assert "Kesko" in watch.text

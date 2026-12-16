@@ -6,6 +6,11 @@ NOKIA.HE:
   dividend_yield: 0.025
   market_cap: 28000000000
   currency: EUR
+  as_of: 2026-12-11
+  ev_to_ebitda: 8.4
+  profit_margin: 0.062
+  revenue_growth: 0.041
+  debt_to_equity: 0.35
 FORTUM.HE:
   name: Fortum
   sector: Utilities
@@ -13,6 +18,7 @@ FORTUM.HE:
   dividend_yield: 0.041
   market_cap: 13000000000
   currency: EUR
+  as_of: 2026-12-11
 NDA-FI.HE:
   name: Nordea Bank
   sector: Financials
@@ -20,6 +26,7 @@ NDA-FI.HE:
   dividend_yield: 0.068
   market_cap: 42000000000
   currency: EUR
+  as_of: 2026-12-11
 VOLV-B.ST:
   name: Volvo B
   sector: Industrials
@@ -27,6 +34,7 @@ VOLV-B.ST:
   dividend_yield: 0.032
   market_cap: 55000000000
   currency: SEK
+  as_of: 2026-12-11
 AAPL:
   name: Apple
   sector: Technology
@@ -34,6 +42,7 @@ AAPL:
   dividend_yield: 0.005
   market_cap: 3400000000000
   currency: USD
+  as_of: 2026-12-11
 MSFT:
   name: Microsoft
   sector: Technology
@@ -41,6 +50,7 @@ MSFT:
   dividend_yield: 0.008
   market_cap: 3100000000000
   currency: USD
+  as_of: 2026-12-11
 KESKO.HE:
   name: Kesko
   sector: Consumer staples
@@ -48,6 +58,7 @@ KESKO.HE:
   dividend_yield: 0.034
   market_cap: 8000000000
   currency: EUR
+  as_of: 2026-12-11
 NESTE.HE:
   name: Neste
   sector: Energy
@@ -55,3 +66,4 @@ NESTE.HE:
   dividend_yield: 0.029
   market_cap: 14000000000
   currency: EUR
+  as_of: 2026-12-11
