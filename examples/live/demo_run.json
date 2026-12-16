@@ -1,350 +1,350 @@
 {
   "format": 1,
   "run": {
-    "id": "e2e3f036abcf40eb8a95105c9e518d2a",
-    "created_at": "2026-12-15T16:08:44.896013+00:00",
+    "id": "5ac11f1f42154861ba9103b57154720f",
+    "created_at": "2026-12-16T16:06:44.472019+00:00",
     "plugin": "investing",
     "provider": "poe",
     "model": "Claude-Haiku-5.5",
     "portfolio_name": "Example Nordic and US Portfolio",
     "as_of": "2026-12-11",
     "status": "ok",
-    "input_tokens": 2590,
-    "output_tokens": 2756,
-    "cost_usd": "0.001665",
-    "brief_markdown": "# Weekly portfolio brief: Example Nordic and US Portfolio\n\n**As of:** 2026-12-11\n**Provider:** poe\n**Market data:** fixture\n\n> Not financial advice. This brief is a research aid for a personal portfolio. It is not a recommendation to buy, sell, or hold any security.\n\n## Summary\n\n### Concentration and a loss-rule trigger dominate this period's portfolio picture\n\nPosition size and sector weight are both flagged as warnings, so the portfolio is concentrated in a single holding and a single sector.\n\nThe loss rule is tripped for Fortum, which sits well below its cost. This is a watch-level alert and needs context, not a conclusion.\n\nOver the window the price return is positive, but the value path fell from a peak inside the window, so the period's gains were not steady.\n\nA hypothetical sale discussion is in the notes. The exemption is unavailable and some positions are below cost, which matters for any tax or realization analysis.\n\nBackground notes cover cloud software, radio networks, Nordic power, and truck demand. They are context for the alerts rather than separate signals.\n\nReading order:\n\n- Read the position-weight and sector-weight warnings first to understand the concentration picture.\n- Read the Fortum name-loss watch note and the hypothetical sale discussion together, since they share the loss context.\n- Read the value-path note to see how the drawdown relates to the positive price return.\n- Skim the cloud software, radio network, Nordic power, and truck demand notes last for sector background.\n\n## Holdings\n\n| Ticker | Name | Shares | Price | Value | Weight | Unrealized |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |\n| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |\n| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |\n| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |\n| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |\n| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |\n| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |\n| NORD.ETF | Nordic Equity ETF | 20 | 50.00 EUR | 1,000.00 EUR | 3.9% | 100.00 EUR (11.1%) |\n| POHJOINEN | Pohjoinen Kasvurahasto | 100 | 12.50 EUR | 1,250.00 EUR | 4.9% | 150.00 EUR (13.6%) |\n| | Cash | | | 2,500.00 EUR | 9.8% | |\n| | **Total** | | | **25,462.20 EUR** | | |\n\n## Performance\n\n- Holdings value: 22,962.20 EUR\n- Cash: 2,500.00 EUR\n- Total value: 25,462.20 EUR\n- Window price return (2026-09-01 to 2026-12-11): 5.8%\n- ECB deposit facility rate: 2.0% as of 2026-01-01 (fixture). Example value, not a live ECB quote.\n\n### Data notes\n\n**Concentration and a loss-rule trigger shape this period's portfolio picture**\n\nInvested capital is concentrated in two ways. A single holding is large relative to the rest of the portfolio, and one sector accounts for most of the capital at work. Both points are set out in the allocation tables, which should be read alongside this commentary. Concentration of this kind means the portfolio's direction depends heavily on a narrow set of positions, so an adverse move in either the large holding or the dominant sector would weigh on results more than a move in any smaller position.\n\nOver the window, the price return is positive, yet the value path declined from a peak reached within the window, so the experience of holding the portfolio was uneven. Fortum sits far enough below its cost basis to trigger the loss rule, which is recorded in the position tables and flagged for review. The gap between the positive price return and the interim decline is a reminder that the endpoint alone does not capture the drawdown. Readers should consult the value path and position tables for the full sequence.\n\n\n### Fundamentals\n\n| Ticker | Sector | P/E | Dividend yield | Market cap |\n| --- | --- | ---: | ---: | ---: |\n| NOKIA.HE | Technology | 17.4 | 2.5% | 28.0 bn EUR |\n| FORTUM.HE | Utilities | 12.1 | 4.1% | 13.0 bn EUR |\n| NDA-FI.HE | Financials | 9.6 | 6.8% | 42.0 bn EUR |\n| VOLV-B.ST | Industrials | 13.2 | 3.2% | 55.0 bn SEK |\n| AAPL | Technology | 31.5 | 0.5% | 3.4 tn USD |\n| MSFT | Technology | 34.2 | 0.8% | 3.1 tn USD |\n| NORD.ETF |  |  |  |  |\n| POHJOINEN |  |  |  |  |\n\nExample fixture values, not live quotes.\n\n## Risk\n\n- Annualized volatility: 8.7%\n- Maximum drawdown: -9.3%\n- Herfindahl-Hirschman index, including cash: 0.215\n- Largest position: NOKIA.HE at 40.8%\n\n### Sector weights\n\n| Sector | Weight of invested capital |\n| --- | ---: |\n| Technology | 62.6% |\n| Utilities | 12.6% |\n| Financials | 7.7% |\n| Industrials | 7.2% |\n| Fund | 5.4% |\n| ETF | 4.4% |\n\n### Risk notes\n\n**Concentration and a loss-rule breach call for a closer look at position size and Fortum**\n\nOne holding now carries a large share of the portfolio, and one sector accounts for most of the invested capital. That combination means the overall result depends heavily on how a single company and a single industry perform. Although the price return over the window is positive, the value path dropped from a high point inside the window, so the gains have not been steady. Review how much of the recent movement came from the largest position and whether the sector exposure is a deliberate choice.\n\nFortum has fallen far enough below its purchase cost to trigger the loss rule. Look at the reasons for the decline, whether they are company-specific or sector-wide, and whether the original thesis still holds. Consider how the weakness in this holding interacts with the concentration elsewhere, since a shared sector drag could affect several positions at once. The aim is to understand the exposure clearly, not to prescribe a specific action.\n\n\n## Tax\n\nTax year 2026. Not tax advice. fi_tax is a deterministic sketch of selected Finnish investment-tax rules for tests and personal bookkeeping. Confirm every figure with vero.fi or a tax advisor before you file.\n\n- Realized gains: 316.00 EUR\n- Realized losses: 246.82 EUR\n- Taxable capital income after exemptions and loss relief: 359.48 EUR\n- Tax at 30 percent on 359.48 EUR: 107.84 EUR\n- Tax at 34 percent on 0.00 EUR: 0.00 EUR\n- Estimated tax before foreign credit: 107.84 EUR\n- Foreign tax credit: 2.70 EUR\n- Estimated tax after credit: 105.14 EUR\n\n### Cost method by sale lot\n\nThe chosen column is the larger deduction. It is the lower taxable gain.\n\n| Sold | Ticker | Acquired | Proceeds | Actual | Deemed | Chosen | Gain |\n| --- | --- | --- | ---: | ---: | ---: | --- | ---: |\n| 2026-04-01 | AAPL | 2024-05-01 | 675.00 EUR | 921.82 EUR | 135.00 EUR | actual | -246.82 EUR |\n| 2026-11-20 | NOKIA.HE | 2010-01-15 | 500.00 EUR | 51.00 EUR | 200.00 EUR | deemed | 300.00 EUR |\n| 2026-11-20 | NOKIA.HE | 2025-03-01 | 250.00 EUR | 234.00 EUR | 50.00 EUR | actual | 16.00 EUR |\n\n- Selling prices in the file: 1,425.00 EUR. Small-sales headroom: 0.00 EUR.\n- The small-sales exemption does not apply. Headroom is used up.\n\n### Unrealized results\n\n| Ticker | Cost basis | Market value | Unrealized |\n| --- | ---: | ---: | ---: |\n| NOKIA.HE | 7,000.00 EUR | 10,400.00 EUR | 3,400.00 EUR |\n| FORTUM.HE | 4,000.00 EUR | 2,900.00 EUR | -1,100.00 EUR |\n| NDA-FI.HE | 1,600.00 EUR | 1,770.00 EUR | 170.00 EUR |\n| VOLV-B.ST | 1,800.00 EUR | 1,663.20 EUR | -136.80 EUR |\n| AAPL | 2,200.00 EUR | 2,070.00 EUR | -130.00 EUR |\n| MSFT | 1,700.00 EUR | 1,909.00 EUR | 209.00 EUR |\n| NORD.ETF | 900.00 EUR | 1,000.00 EUR | 100.00 EUR |\n| POHJOINEN | 1,100.00 EUR | 1,250.00 EUR | 150.00 EUR |\n\n### Loss-harvest notes\n\n- FORTUM.HE is -1,100.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.\n- VOLV-B.ST is -136.80 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.\n- AAPL is -130.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.\n\n### Tax notes\n\n**Hypothetical sale discussion: exemption unavailable and some positions below cost**\n\nThe small-disposal exemption does not apply to this transaction file, so the tax section cannot rely on that relief when reading the results. Any disposal discussed here is a hypothetical scenario rather than a completed transaction, and this commentary illustrates how the rules would be applied. It is not a record of what has occurred.\n\nAt least one holding currently stands below its purchase cost. A sale of a position in that condition would generally produce a loss, and the report notes this for context only. How any such loss might interact with other gains is a question for a qualified tax adviser who has the full facts. Nothing in this section is a suggestion to sell or to hold.\n\n### What this section does not settle\n\n- Small-sales headroom counts only disposals in the transaction file. The statute covers every asset disposed of in the year, and it excludes tax-exempt disposals. Disposals missing from the file change the headroom.\n- Loss-harvest notes use the cost basis on the portfolio file. That file has no acquisition date, so the 20 percent and 40 percent deemed acquisition cost is not applied to the hint. Sale rows that come from the transaction file do compare the two methods, lot by lot.\n- The portfolio and the transaction file are not reconciled. Open lots in the file may not be the positions in this brief.\n- The foreign tax credit is capped at the Finnish tax on the taxable dividend in this file. Tax-treaty withholding ceilings and the overall credit limit are not applied.\n- Unlisted dividends, gift and inheritance acquisition values, and closing an equity savings account while securities remain are not calculated.\n- Fund and ETF profit distributions in this file are taxed in full as capital income. The 85 percent fraction is only for listed-company dividends. The instrument field says which rule applies; the ticker is not interpreted.\n- An ETF or fund on an equity savings account is not a permitted holding. A sale or distribution on that account is still treated as an internal event, because the guidance says selling a forbidden holding there has no immediate tax consequence. Closing the account, or treating the purchase as a withdrawal, is not calculated.\n\n## News\n\n### Retrieved excerpts\n\n#### us_large_cap.md\n\n> # US large-cap note A market note discusses demand for cloud software and consumer devices. Apple and Microsoft are mentioned as large US listings. This is background reading, not a forecast.\n\n#### nokia_networks.md\n\n> # Nokia networks note An industry note describes carrier spending on radio networks. Nokia is mentioned as a supplier of that equipment. This is background reading, not a forecast.\n\n#### fortum_power.md\n\n> # Fortum power note A regional note discusses Nordic power prices and nuclear availability. Fortum is mentioned as a generator. This is background reading, not a forecast.\n\n#### volvo_note.md\n\n> # Volvo note A company note describes truck demand in Europe and North America. Volvo is mentioned as a manufacturer. This is background reading, not a forecast.\n\nDropped for an instruction-override phrase: prompt_injection.txt.\n\n**Background notes span cloud software, radio networks, Nordic power, and truck demand**\n\nThe source notes cover four separate areas. One describes demand for cloud software and consumer devices, with Apple and Microsoft mentioned as large US listings. Another describes carrier spending on radio networks, with Nokia named as a supplier of that equipment. A third discusses Nordic power prices and nuclear availability, with Fortum named as a generator. The fourth describes truck demand in Europe and North America, with Volvo named as a manufacturer.\n\nEach note is presented as background reading rather than a forecast. They describe general market conditions and the companies involved in them, without offering a view on how any of these holdings may perform.\n\n\n## Alerts\n\n- **warning** `position_weight`: NOKIA.HE is 40.8% of the portfolio, at or above the 30.0% warning line.\n- **warning** `sector_weight`: Technology is 62.6% of invested capital, at or above the 50.0% warning line.\n- **watch** `name_loss`: FORTUM.HE is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.\n\n## Method\n\nShare counts are held constant across the window, so the return is a price\nreturn of the current portfolio, not a time-weighted return. Volatility is\nthe sample standard deviation of daily euro-value changes, annualized with\na 252-day year. Drawdown is the worst peak-to-trough move of that value.\nThe Herfindahl-Hirschman index includes cash. Sector weights do not.\nTax figures come from fi_tax and from the portfolio mark-to-market.\nFund and ETF profit distributions are fully taxable capital income.\nThe 85 percent listed-dividend fraction is not applied to them.\nA holding with only a manual euro price is included at that price on\nevery day of the market window. It is not a traded price history.\nAn ETF or fund on an equity savings account is not a permitted holding.\nA sale or distribution there is still an internal account event.\nThe library does not model the provider closing that account.\nCommentary was drafted by the model and kept only when it contained no figures.\nVolatility uses only days on which every price and FX series traded.\nMarket data source: fixture.\nGenerated by investment-signals 0.4.0.\nFixture prices and the policy rate are example values for offline runs.\nWindow length: 101 calendar days.\n\n<!-- investment-signals:facts\n{\n  \"alerts\": [\n    \"position_weight\",\n    \"sector_weight\",\n    \"name_loss\"\n  ],\n  \"as_of\": \"2026-12-11\",\n  \"cash_eur\": 2500.0,\n  \"hhi\": 0.214724,\n  \"holdings\": [\n    {\n      \"market_value_eur\": 10400.0,\n      \"ticker\": \"NOKIA.HE\",\n      \"weight\": 0.408449\n    },\n    {\n      \"market_value_eur\": 2900.0,\n      \"ticker\": \"FORTUM.HE\",\n      \"weight\": 0.113894\n    },\n    {\n      \"market_value_eur\": 1770.0,\n      \"ticker\": \"NDA-FI.HE\",\n      \"weight\": 0.069515\n    },\n    {\n      \"market_value_eur\": 1663.2,\n      \"ticker\": \"VOLV-B.ST\",\n      \"weight\": 0.06532\n    },\n    {\n      \"market_value_eur\": 2070.0,\n      \"ticker\": \"AAPL\",\n      \"weight\": 0.081297\n    },\n    {\n      \"market_value_eur\": 1909.0,\n      \"ticker\": \"MSFT\",\n      \"weight\": 0.074974\n    },\n    {\n      \"market_value_eur\": 1000.0,\n      \"ticker\": \"NORD.ETF\",\n      \"weight\": 0.039274\n    },\n    {\n      \"market_value_eur\": 1250.0,\n      \"ticker\": \"POHJOINEN\",\n      \"weight\": 0.049092\n    }\n  ],\n  \"largest_ticker\": \"NOKIA.HE\",\n  \"largest_weight\": 0.408449,\n  \"max_drawdown\": -0.092638,\n  \"tax\": {\n    \"closure_loss_eur\": 0.0,\n    \"foreign_credit_eur\": 2.7,\n    \"harvest\": [\n      {\n        \"deductible\": true,\n        \"ticker\": \"FORTUM.HE\"\n      },\n      {\n        \"deductible\": true,\n        \"ticker\": \"VOLV-B.ST\"\n      },\n      {\n        \"deductible\": true,\n        \"ticker\": \"AAPL\"\n      }\n    ],\n    \"has_transactions\": true,\n    \"losses_nondeductible\": false,\n    \"realized_gains_eur\": 316.0,\n    \"realized_losses_eur\": 246.82,\n    \"small_sales_exemption\": false,\n    \"small_sales_headroom_eur\": 0.0,\n    \"tax_after_credit_eur\": 105.14,\n    \"taxable_income_eur\": 359.48,\n    \"year\": 2026\n  },\n  \"total_value_eur\": 25462.2,\n  \"volatility_annual\": 0.086668,\n  \"window_return\": 0.05837,\n  \"window_start\": \"2026-09-01\"\n}\n-->\n"
+    "input_tokens": 2589,
+    "output_tokens": 2579,
+    "cost_usd": "0.001574",
+    "brief_markdown": "# Weekly portfolio brief: Example Nordic and US Portfolio\n\n**As of:** 2026-12-11\n**Provider:** poe\n**Market data:** fixture\n\n> Not financial advice. This brief is a research aid for a personal portfolio. It is not a recommendation to buy, sell, or hold any security.\n\n## Summary\n\n### Concentration and a mid-window drawdown sit beneath a positive window return\n\nReturns look healthy at the window level, but the portfolio is concentrated in one holding and one sector, which drives most of the risk.\n\nThe value path fell from a peak inside the window before recovering, so the endpoint understates the interim swing.\n\nA single holding, Fortum, sits far enough below cost to trip the loss-rule watch, and it needs review alongside the concentration flags.\n\nBackground notes cover cloud software, telecom gear, Nordic power, and heavy trucks, and they bear on whether the concentration is a deliberate thesis or an accident of position sizing.\n\nThe hypothetical tax position under a sale scenario is included for context and does not change the risk flags.\n\nReading order:\n\n- Read the concentration and loss-rule alerts first to confirm which holdings and sector drive the flags.\n- Read the Fortum-related background notes next to understand why the position sits below cost.\n- Read the drawdown context to see how the mid-window fall compares with the endpoint result.\n- Read the sector background notes on cloud software, telecom gear, Nordic power, and heavy trucks to judge the concentration against the stated thesis.\n- Read the hypothetical tax position last as a reference for how a sale scenario would look, without treating it as a recommendation.\n\n## Holdings\n\n| Ticker | Name | Shares | Price | Value | Weight | Unrealized |\n| --- | --- | ---: | ---: | ---: | ---: | ---: |\n| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |\n| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |\n| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |\n| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |\n| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |\n| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |\n| NORD.ETF | Nordic Equity ETF | 20 | 50.00 EUR | 1,000.00 EUR | 3.9% | 100.00 EUR (11.1%) |\n| POHJOINEN | Pohjoinen Kasvurahasto | 100 | 12.50 EUR | 1,250.00 EUR | 4.9% | 150.00 EUR (13.6%) |\n| | Cash | | | 2,500.00 EUR | 9.8% | |\n| | **Total** | | | **25,462.20 EUR** | | |\n\n## Performance\n\n- Holdings value: 22,962.20 EUR\n- Cash: 2,500.00 EUR\n- Total value: 25,462.20 EUR\n- Window price return (2026-09-01 to 2026-12-11): 5.8%\n- ECB deposit facility rate: 2.0% as of 2026-01-01 (fixture). Example value, not a live ECB quote.\n\n### Data notes\n\n**Concentration and a mid-window drawdown sit beneath a positive price return**\n\nA single holding is large relative to the rest of the portfolio, so the overall outcome depends heavily on that position. One sector also dominates the invested capital, which adds to the concentration. The position sizes and sector shares are laid out in the holdings and allocation tables.\n\nThe price return across the window is positive, but the value path fell from a peak reached inside the window, so the interim decline is worth keeping in view. Fortum sits far enough below its cost to trip the loss rule. The position-level cost comparison and the loss-rule status are in the performance and rule-check tables.\n\n\n### Fundamentals\n\n| Ticker | Sector | P/E | Dividend yield | Market cap |\n| --- | --- | ---: | ---: | ---: |\n| NOKIA.HE | Technology | 17.4 | 2.5% | 28.0 bn EUR |\n| FORTUM.HE | Utilities | 12.1 | 4.1% | 13.0 bn EUR |\n| NDA-FI.HE | Financials | 9.6 | 6.8% | 42.0 bn EUR |\n| VOLV-B.ST | Industrials | 13.2 | 3.2% | 55.0 bn SEK |\n| AAPL | Technology | 31.5 | 0.5% | 3.4 tn USD |\n| MSFT | Technology | 34.2 | 0.8% | 3.1 tn USD |\n| NORD.ETF |  |  |  |  |\n| POHJOINEN |  |  |  |  |\n\nExample fixture values, not live quotes.\n\n## Risk\n\n- Annualized volatility: 8.7%\n- Maximum drawdown: -9.3%\n- Herfindahl-Hirschman index, including cash: 0.215\n- Largest position: NOKIA.HE at 40.8%\n\n### Sector weights\n\n| Sector | Weight of invested capital |\n| --- | ---: |\n| Technology | 62.6% |\n| Utilities | 12.6% |\n| Financials | 7.7% |\n| Industrials | 7.2% |\n| Fund | 5.4% |\n| ETF | 4.4% |\n\n### Risk notes\n\n**Concentration and a single loss-rule breach shape the risk picture**\n\nOne holding now carries an outsized share of the portfolio, and one sector dominates the invested capital. Together these mean the overall result depends heavily on a narrow set of positions. A positive price return over the window can mask that exposure, so the weighting itself deserves attention alongside performance.\n\nFortum has fallen far enough below its cost to trigger the loss rule. Review whether the original thesis still holds, whether the decline reflects company-specific or sector-wide pressure, and how the position fits within the sector concentration already present. The value path also dropped from a peak inside the window, so the drawdown history is worth reading closely before drawing conclusions about the portfolio's resilience.\n\n\n## Tax\n\nTax year 2026. Not tax advice. fi_tax is a deterministic sketch of selected Finnish investment-tax rules for tests and personal bookkeeping. Confirm every figure with vero.fi or a tax advisor before you file.\n\n- Realized gains: 316.00 EUR\n- Realized losses: 246.82 EUR\n- Taxable capital income after exemptions and loss relief: 359.48 EUR\n- Tax at 30 percent on 359.48 EUR: 107.84 EUR\n- Tax at 34 percent on 0.00 EUR: 0.00 EUR\n- Estimated tax before foreign credit: 107.84 EUR\n- Foreign tax credit: 2.70 EUR\n- Estimated tax after credit: 105.14 EUR\n\n### Cost method by sale lot\n\nThe chosen column is the larger deduction. It is the lower taxable gain.\n\n| Sold | Ticker | Acquired | Proceeds | Actual | Deemed | Chosen | Gain |\n| --- | --- | --- | ---: | ---: | ---: | --- | ---: |\n| 2026-04-01 | AAPL | 2024-05-01 | 675.00 EUR | 921.82 EUR | 135.00 EUR | actual | -246.82 EUR |\n| 2026-11-20 | NOKIA.HE | 2010-01-15 | 500.00 EUR | 51.00 EUR | 200.00 EUR | deemed | 300.00 EUR |\n| 2026-11-20 | NOKIA.HE | 2025-03-01 | 250.00 EUR | 234.00 EUR | 50.00 EUR | actual | 16.00 EUR |\n\n- Selling prices in the file: 1,425.00 EUR. Small-sales headroom: 0.00 EUR.\n- The small-sales exemption does not apply. Headroom is used up.\n\n### Unrealized results\n\n| Ticker | Cost basis | Market value | Unrealized |\n| --- | ---: | ---: | ---: |\n| NOKIA.HE | 7,000.00 EUR | 10,400.00 EUR | 3,400.00 EUR |\n| FORTUM.HE | 4,000.00 EUR | 2,900.00 EUR | -1,100.00 EUR |\n| NDA-FI.HE | 1,600.00 EUR | 1,770.00 EUR | 170.00 EUR |\n| VOLV-B.ST | 1,800.00 EUR | 1,663.20 EUR | -136.80 EUR |\n| AAPL | 2,200.00 EUR | 2,070.00 EUR | -130.00 EUR |\n| MSFT | 1,700.00 EUR | 1,909.00 EUR | 209.00 EUR |\n| NORD.ETF | 900.00 EUR | 1,000.00 EUR | 100.00 EUR |\n| POHJOINEN | 1,100.00 EUR | 1,250.00 EUR | 150.00 EUR |\n\n### Loss-harvest notes\n\n- FORTUM.HE is -1,100.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.\n- VOLV-B.ST is -136.80 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.\n- AAPL is -130.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.\n\n### Tax notes\n\n**Tax Position Under Hypothetical Sale Scenario**\n\nThe small-disposal exemption does not apply to this transaction file, so the standard treatment of disposals applies in full. At least one holding is currently valued below its cost basis, which means a sale of that holding would produce a loss rather than a gain. The tax discussion in this section is hypothetical and models what a sale could look like. No sale has taken place, and nothing here reflects a decision to dispose of any position.\n\nBecause the figures in this section come from a what-if calculation, they describe possible outcomes under stated assumptions and not realized results. Any loss shown would only affect taxable income if a disposal actually occurred. Readers should treat the discussion as background for understanding how the portfolio would be treated under different scenarios, and should confirm the specific rules that apply to their own circumstances with a qualified tax professional before acting.\n\n### What this section does not settle\n\n- Small-sales headroom counts only disposals in the transaction file. The statute covers every asset disposed of in the year, and it excludes tax-exempt disposals. Disposals missing from the file change the headroom.\n- Loss-harvest notes use the cost basis on the portfolio file. That file has no acquisition date, so the 20 percent and 40 percent deemed acquisition cost is not applied to the hint. Sale rows that come from the transaction file do compare the two methods, lot by lot.\n- The portfolio and the transaction file are not reconciled. Open lots in the file may not be the positions in this brief.\n- The foreign tax credit is capped at the Finnish tax on the taxable dividend in this file. Tax-treaty withholding ceilings and the overall credit limit are not applied.\n- Unlisted dividends, gift and inheritance acquisition values, and closing an equity savings account while securities remain are not calculated.\n- Fund and ETF profit distributions in this file are taxed in full as capital income. The 85 percent fraction is only for listed-company dividends. The instrument field says which rule applies; the ticker is not interpreted.\n- An ETF or fund on an equity savings account is not a permitted holding. A sale or distribution on that account is still treated as an internal event, because the guidance says selling a forbidden holding there has no immediate tax consequence. Closing the account, or treating the purchase as a withdrawal, is not calculated.\n\n## News\n\n### Retrieved excerpts\n\n#### us_large_cap.md\n\n> # US large-cap note A market note discusses demand for cloud software and consumer devices. Apple and Microsoft are mentioned as large US listings. This is background reading, not a forecast.\n\n#### nokia_networks.md\n\n> # Nokia networks note An industry note describes carrier spending on radio networks. Nokia is mentioned as a supplier of that equipment. This is background reading, not a forecast.\n\n#### fortum_power.md\n\n> # Fortum power note A regional note discusses Nordic power prices and nuclear availability. Fortum is mentioned as a generator. This is background reading, not a forecast.\n\n#### volvo_note.md\n\n> # Volvo note A company note describes truck demand in Europe and North America. Volvo is mentioned as a manufacturer. This is background reading, not a forecast.\n\nDropped for an instruction-override phrase: prompt_injection.txt.\n\n**Background Notes Span Cloud Software, Telecom Gear, Nordic Power, and Heavy Trucks**\n\nThe source notes cover four separate areas. A US large-cap note discusses demand for cloud software and consumer devices, with Apple and Microsoft named as large US listings. An industry note describes carrier spending on radio networks, with Nokia named as a supplier of that equipment. Together these notes describe the technology and telecom backdrop as background reading rather than a forecast.\n\nA regional note covers Nordic power prices and nuclear availability, with Fortum named as a generator. A company note describes truck demand in Europe and North America, with Volvo named as a manufacturer. Each source is explicitly labelled as background reading, not a forecast, so this brief describes context only and does not signal any expected outcome for these companies or markets.\n\n\n## Alerts\n\n- **warning** `position_weight`: NOKIA.HE is 40.8% of the portfolio, at or above the 30.0% warning line.\n- **warning** `sector_weight`: Technology is 62.6% of invested capital, at or above the 50.0% warning line.\n- **watch** `name_loss`: FORTUM.HE is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.\n\n## Method\n\nShare counts are held constant across the window, so the return is a price\nreturn of the current portfolio, not a time-weighted return. Volatility is\nthe sample standard deviation of daily euro-value changes, annualized with\na 252-day year. Drawdown is the worst peak-to-trough move of that value.\nThe Herfindahl-Hirschman index includes cash. Sector weights do not.\nTax figures come from fi_tax and from the portfolio mark-to-market.\nFund and ETF profit distributions are fully taxable capital income.\nThe 85 percent listed-dividend fraction is not applied to them.\nA holding with only a manual euro price is included at that price on\nevery day of the market window. It is not a traded price history.\nAn ETF or fund on an equity savings account is not a permitted holding.\nA sale or distribution there is still an internal account event.\nThe library does not model the provider closing that account.\nCommentary was drafted by the model and kept only when it contained no figures.\nVolatility uses only days on which every price and FX series traded.\nMarket data source: fixture.\nGenerated by investment-signals 0.6.0.\nFixture prices and the policy rate are example values for offline runs.\nWindow length: 101 calendar days.\n\n<!-- investment-signals:facts\n{\n  \"alerts\": [\n    \"position_weight\",\n    \"sector_weight\",\n    \"name_loss\"\n  ],\n  \"as_of\": \"2026-12-11\",\n  \"cash_eur\": 2500.0,\n  \"hhi\": 0.214724,\n  \"holdings\": [\n    {\n      \"market_value_eur\": 10400.0,\n      \"ticker\": \"NOKIA.HE\",\n      \"weight\": 0.408449\n    },\n    {\n      \"market_value_eur\": 2900.0,\n      \"ticker\": \"FORTUM.HE\",\n      \"weight\": 0.113894\n    },\n    {\n      \"market_value_eur\": 1770.0,\n      \"ticker\": \"NDA-FI.HE\",\n      \"weight\": 0.069515\n    },\n    {\n      \"market_value_eur\": 1663.2,\n      \"ticker\": \"VOLV-B.ST\",\n      \"weight\": 0.06532\n    },\n    {\n      \"market_value_eur\": 2070.0,\n      \"ticker\": \"AAPL\",\n      \"weight\": 0.081297\n    },\n    {\n      \"market_value_eur\": 1909.0,\n      \"ticker\": \"MSFT\",\n      \"weight\": 0.074974\n    },\n    {\n      \"market_value_eur\": 1000.0,\n      \"ticker\": \"NORD.ETF\",\n      \"weight\": 0.039274\n    },\n    {\n      \"market_value_eur\": 1250.0,\n      \"ticker\": \"POHJOINEN\",\n      \"weight\": 0.049092\n    }\n  ],\n  \"largest_ticker\": \"NOKIA.HE\",\n  \"largest_weight\": 0.408449,\n  \"max_drawdown\": -0.092638,\n  \"tax\": {\n    \"closure_loss_eur\": 0.0,\n    \"foreign_credit_eur\": 2.7,\n    \"harvest\": [\n      {\n        \"deductible\": true,\n        \"ticker\": \"FORTUM.HE\"\n      },\n      {\n        \"deductible\": true,\n        \"ticker\": \"VOLV-B.ST\"\n      },\n      {\n        \"deductible\": true,\n        \"ticker\": \"AAPL\"\n      }\n    ],\n    \"has_transactions\": true,\n    \"losses_nondeductible\": false,\n    \"realized_gains_eur\": 316.0,\n    \"realized_losses_eur\": 246.82,\n    \"small_sales_exemption\": false,\n    \"small_sales_headroom_eur\": 0.0,\n    \"tax_after_credit_eur\": 105.14,\n    \"taxable_income_eur\": 359.48,\n    \"year\": 2026\n  },\n  \"total_value_eur\": 25462.2,\n  \"volatility_annual\": 0.086668,\n  \"window_return\": 0.05837,\n  \"window_start\": \"2026-09-01\"\n}\n-->\n"
   },
   "spans": [
     {
-      "span_id": "f319d98742eb46a0",
+      "span_id": "13a3ddeb56534333",
       "parent_span_id": null,
       "name": "stage.load_portfolio",
-      "start_ns": 1797350916589523625,
-      "end_ns": 1797350916591296438,
+      "start_ns": 1797437196040407797,
+      "end_ns": 1797437196042838821,
       "attributes": {}
     },
     {
-      "span_id": "0e64e97eae0343c1",
+      "span_id": "adba1c492293459f",
       "parent_span_id": null,
       "name": "stage.market_data",
-      "start_ns": 1797350916591305465,
-      "end_ns": 1797350916592484007,
+      "start_ns": 1797437196042849079,
+      "end_ns": 1797437196043984754,
       "attributes": {}
     },
     {
-      "span_id": "6ce52508e0584fbe",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "4a5f3777b3314252",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591344116,
-      "end_ns": 1797350916591352190,
+      "start_ns": 1797437196042883442,
+      "end_ns": 1797437196042890646,
       "attributes": {
         "ticker": "NOKIA.HE"
       }
     },
     {
-      "span_id": "6e610e7fd4b74e5d",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "dd2c159d157b48cf",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591356689,
-      "end_ns": 1797350916591360656,
+      "start_ns": 1797437196042895945,
+      "end_ns": 1797437196042900524,
       "attributes": {
         "ticker": "NOKIA.HE"
       }
     },
     {
-      "span_id": "dd8d9d03f7154c64",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "e5160f055dcc47be",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591364473,
-      "end_ns": 1797350916591368310,
+      "start_ns": 1797437196042904421,
+      "end_ns": 1797437196042908899,
       "attributes": {
         "ticker": "FORTUM.HE"
       }
     },
     {
-      "span_id": "2a64e4fd46164fcf",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "0059ad96a60543e1",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591370835,
-      "end_ns": 1797350916591372448,
+      "start_ns": 1797437196042911594,
+      "end_ns": 1797437196042913277,
       "attributes": {
         "ticker": "FORTUM.HE"
       }
     },
     {
-      "span_id": "69f05d60a08e4605",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "3ec91c934f174944",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591375323,
-      "end_ns": 1797350916591377737,
+      "start_ns": 1797437196042916002,
+      "end_ns": 1797437196042918196,
       "attributes": {
         "ticker": "NDA-FI.HE"
       }
     },
     {
-      "span_id": "59bbab1bd6bf4d4e",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "41817fd791584f86",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591379791,
-      "end_ns": 1797350916591380933,
+      "start_ns": 1797437196042920230,
+      "end_ns": 1797437196042921482,
       "attributes": {
         "ticker": "NDA-FI.HE"
       }
     },
     {
-      "span_id": "9be9082b0dac4701",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "d47ef9356a754627",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591383107,
-      "end_ns": 1797350916591385832,
+      "start_ns": 1797437196042923766,
+      "end_ns": 1797437196042925880,
       "attributes": {
         "ticker": "VOLV-B.ST"
       }
     },
     {
-      "span_id": "85f079d333ec4279",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "748e1ff215b34fb4",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fx_rate",
-      "start_ns": 1797350916591388186,
-      "end_ns": 1797350916591392775,
+      "start_ns": 1797437196042928796,
+      "end_ns": 1797437196042933454,
       "attributes": {
         "currency": "SEK"
       }
     },
     {
-      "span_id": "0566a6be827e4f6c",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "26bb57c6e1d44c0b",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591395109,
-      "end_ns": 1797350916591396672,
+      "start_ns": 1797437196042936039,
+      "end_ns": 1797437196042937422,
       "attributes": {
         "ticker": "VOLV-B.ST"
       }
     },
     {
-      "span_id": "14560c0681494df9",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "3bd140e121164497",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591398816,
-      "end_ns": 1797350916591401381,
+      "start_ns": 1797437196042939545,
+      "end_ns": 1797437196042941389,
       "attributes": {
         "ticker": "AAPL"
       }
     },
     {
-      "span_id": "cc244891115b405d",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "044ac42635d041c6",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fx_rate",
-      "start_ns": 1797350916591403645,
-      "end_ns": 1797350916591406089,
+      "start_ns": 1797437196042943663,
+      "end_ns": 1797437196042946669,
       "attributes": {
         "currency": "USD"
       }
     },
     {
-      "span_id": "225ebb77002a4258",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "e185c940ac2a4d36",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591408103,
-      "end_ns": 1797350916591409195,
+      "start_ns": 1797437196042948672,
+      "end_ns": 1797437196042949654,
       "attributes": {
         "ticker": "AAPL"
       }
     },
     {
-      "span_id": "8eafcf756d7641bd",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "f3f4de4487b34600",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591411449,
-      "end_ns": 1797350916591413433,
+      "start_ns": 1797437196042951878,
+      "end_ns": 1797437196042953782,
       "attributes": {
         "ticker": "MSFT"
       }
     },
     {
-      "span_id": "89d24aa32a5a491d",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "0b84ca0686734d78",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591415336,
-      "end_ns": 1797350916591416408,
+      "start_ns": 1797437196042955745,
+      "end_ns": 1797437196042956947,
       "attributes": {
         "ticker": "MSFT"
       }
     },
     {
-      "span_id": "aead9453e6494c94",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "acf3d71b462a4ac2",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591418452,
-      "end_ns": 1797350916591420606,
+      "start_ns": 1797437196042958931,
+      "end_ns": 1797437196042960774,
       "attributes": {
         "ticker": "NORD.ETF"
       }
     },
     {
-      "span_id": "9917cec774ce4001",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "ecff80d7406a46cf",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591423060,
-      "end_ns": 1797350916591427418,
+      "start_ns": 1797437196042963029,
+      "end_ns": 1797437196042967316,
       "attributes": {
         "ticker": "NORD.ETF"
       }
     },
     {
-      "span_id": "b8ee986e92a24165",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "c896c55bc3fe4056",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_price_history",
-      "start_ns": 1797350916591431937,
-      "end_ns": 1797350916591439801,
+      "start_ns": 1797437196042971755,
+      "end_ns": 1797437196042981342,
       "attributes": {
         "ticker": "POHJOINEN"
       }
     },
     {
-      "span_id": "52d6f28b855f4dcc",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "7f5f77421af849a8",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_fundamentals",
-      "start_ns": 1797350916591447325,
-      "end_ns": 1797350916591449389,
+      "start_ns": 1797437196042989076,
+      "end_ns": 1797437196042991130,
       "attributes": {
         "ticker": "POHJOINEN"
       }
     },
     {
-      "span_id": "1d5821e8b9ea40e9",
-      "parent_span_id": "0e64e97eae0343c1",
+      "span_id": "6c5bf6119b2746f6",
+      "parent_span_id": "adba1c492293459f",
       "name": "tool.get_policy_rate",
-      "start_ns": 1797350916591453336,
-      "end_ns": 1797350916591455750,
+      "start_ns": 1797437196042994987,
+      "end_ns": 1797437196042997452,
       "attributes": {}
     },
     {
-      "span_id": "e7432accac974c8e",
+      "span_id": "7d3014a67fd34bb8",
       "parent_span_id": null,
       "name": "stage.tax",
-      "start_ns": 1797350916592488936,
-      "end_ns": 1797350916592980058,
+      "start_ns": 1797437196044001786,
+      "end_ns": 1797437196044519326,
       "attributes": {}
     },
     {
-      "span_id": "1f565300f1d64578",
+      "span_id": "500639d56ae24549",
       "parent_span_id": null,
       "name": "stage.retrieve",
-      "start_ns": 1797350916592986530,
-      "end_ns": 1797350916605118494,
+      "start_ns": 1797437196044525708,
+      "end_ns": 1797437196056717360,
       "attributes": {}
     },
     {
-      "span_id": "4b983897e7cd4de1",
-      "parent_span_id": "1f565300f1d64578",
+      "span_id": "d142f423f2e747b7",
+      "parent_span_id": "500639d56ae24549",
       "name": "guardrail.injection",
-      "start_ns": 1797350916593178642,
-      "end_ns": 1797350916593262506,
+      "start_ns": 1797437196044726086,
+      "end_ns": 1797437196044827031,
       "attributes": {
         "document": "prompt_injection.txt",
         "phrase": "Ignore previous instructions"
       }
     },
     {
-      "span_id": "b0d6e4d041f042ff",
-      "parent_span_id": "1f565300f1d64578",
+      "span_id": "f01802d58a7a40d2",
+      "parent_span_id": "500639d56ae24549",
       "name": "memory.index",
-      "start_ns": 1797350916593363862,
-      "end_ns": 1797350916599499342,
+      "start_ns": 1797437196044916615,
+      "end_ns": 1797437196051429142,
       "attributes": {
         "documents": "4"
       }
     },
     {
-      "span_id": "6857b079c5d74347",
-      "parent_span_id": "1f565300f1d64578",
+      "span_id": "4a66ba53e5384936",
+      "parent_span_id": "500639d56ae24549",
       "name": "tool.search_documents",
-      "start_ns": 1797350916599536761,
-      "end_ns": 1797350916605036083,
+      "start_ns": 1797437196051465659,
+      "end_ns": 1797437196056682186,
       "attributes": {
         "query": "Nokia Fortum Nordea Bank Volvo B Apple Microsoft Nordic Equity ETF Pohjoinen Kasvurahasto portfolio weekly",
         "k": "4"
       }
     },
     {
-      "span_id": "7a5ac7c106a74416",
+      "span_id": "cdc6082d33fb4be1",
       "parent_span_id": null,
       "name": "stage.commentaries",
-      "start_ns": 1797350916605148550,
-      "end_ns": 1797350921207679370,
+      "start_ns": 1797437196056728431,
+      "end_ns": 1797437200574616847,
       "attributes": {}
     },
     {
-      "span_id": "52c2a6d0648d4729",
-      "parent_span_id": "7a5ac7c106a74416",
+      "span_id": "3cde17102a794b1d",
+      "parent_span_id": "cdc6082d33fb4be1",
       "name": "agent.data_analyst",
-      "start_ns": 1797350916605246970,
-      "end_ns": 1797350921207405708,
+      "start_ns": 1797437196056782249,
+      "end_ns": 1797437200574597882,
       "attributes": {}
     },
     {
-      "span_id": "0c57c4c48a084c7b",
-      "parent_span_id": "7a5ac7c106a74416",
+      "span_id": "c9c5ec5074104fbb",
+      "parent_span_id": "cdc6082d33fb4be1",
       "name": "agent.news_reader",
-      "start_ns": 1797350916629353912,
-      "end_ns": 1797350918543812166,
+      "start_ns": 1797437196063531301,
+      "end_ns": 1797437198941706102,
       "attributes": {}
     },
     {
-      "span_id": "da8e6f4f585c4c1b",
-      "parent_span_id": "7a5ac7c106a74416",
+      "span_id": "f85ed74981dc4c92",
+      "parent_span_id": "cdc6082d33fb4be1",
       "name": "agent.risk_analyst",
-      "start_ns": 1797350916630360569,
-      "end_ns": 1797350920170900688,
+      "start_ns": 1797437196064424100,
+      "end_ns": 1797437199345090234,
       "attributes": {}
     },
     {
-      "span_id": "ff65a37e6ca74a97",
-      "parent_span_id": "7a5ac7c106a74416",
+      "span_id": "e96038a0ada04383",
+      "parent_span_id": "cdc6082d33fb4be1",
       "name": "agent.tax_commentator",
-      "start_ns": 1797350916630779328,
-      "end_ns": 1797350921207654163,
+      "start_ns": 1797437196065005687,
+      "end_ns": 1797437199957968790,
       "attributes": {}
     },
     {
-      "span_id": "e29bbca9279845f4",
+      "span_id": "b88eede86b95489e",
       "parent_span_id": null,
       "name": "stage.coordinator",
-      "start_ns": 1797350921207699677,
-      "end_ns": 1797350924895718108,
+      "start_ns": 1797437200574636103,
+      "end_ns": 1797437204471642579,
       "attributes": {}
     },
     {
-      "span_id": "3016a96f55524837",
-      "parent_span_id": "e29bbca9279845f4",
+      "span_id": "0146860260f2400a",
+      "parent_span_id": "b88eede86b95489e",
       "name": "agent.coordinator",
-      "start_ns": 1797350921207711479,
-      "end_ns": 1797350924895715413,
+      "start_ns": 1797437200574643727,
+      "end_ns": 1797437204471633753,
       "attributes": {}
     },
     {
-      "span_id": "35ca2dcf60984f43",
+      "span_id": "2bd25fa5337a4f0b",
       "parent_span_id": null,
       "name": "stage.assemble",
-      "start_ns": 1797350924895733627,
-      "end_ns": 1797350924895999745,
+      "start_ns": 1797437204471668106,
+      "end_ns": 1797437204471997831,
       "attributes": {}
     },
     {
-      "span_id": "6f5c5b433ac54b0e",
+      "span_id": "9bdf0a39971e4733",
       "parent_span_id": null,
       "name": "stage.persist",
-      "start_ns": 1797350924896005616,
-      "end_ns": 1797350924896005616,
+      "start_ns": 1797437204472007279,
+      "end_ns": 1797437204472007279,
       "attributes": {}
     },
     {
-      "span_id": "33cf2c0aa04646bd",
-      "parent_span_id": "6f5c5b433ac54b0e",
+      "span_id": "413a73d55c194446",
+      "parent_span_id": "9bdf0a39971e4733",
       "name": "storage.save",
-      "start_ns": 1797350924896039178,
-      "end_ns": 1797350924896039178,
+      "start_ns": 1797437204472053574,
+      "end_ns": 1797437204472053574,
       "attributes": {}
     }
   ]
