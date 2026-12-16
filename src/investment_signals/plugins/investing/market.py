@@ -7,6 +7,7 @@ ECB policy-rate retrieval is optional and never blocks the brief.
 
 import csv
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -357,7 +358,16 @@ def fetch_ecb_deposit_rate(client: httpx.Client | None = None) -> PolicyRate:
     return parse_ecb_csv(response.text)
 
 
-def _download(ticker: str, start: date, end: date) -> Any:
+def closing_price(ticker: str, day: date) -> Decimal | None:
+    """The unadjusted close on ``day`` or the last trading day before it."""
+
+    frame = _download(ticker, day - timedelta(days=7), day, adjusted=False)
+    closes = closes_from_frame(frame)
+    usable = [close for when, close in closes if when <= day]
+    return Decimal(str(round(usable[-1], 6))) if usable else None
+
+
+def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> Any:
     try:
         import yfinance as yf
     except ImportError as exc:
@@ -368,7 +378,7 @@ def _download(ticker: str, start: date, end: date) -> Any:
         start=start.isoformat(),
         end=(end + timedelta(days=1)).isoformat(),
         progress=False,
-        auto_adjust=True,
+        auto_adjust=adjusted,
     )
     return frame
 

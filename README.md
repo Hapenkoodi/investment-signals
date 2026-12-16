@@ -366,7 +366,24 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 
 ## Broker CSV import
 
-Nordnet and OP exports were not available to check against a live file. The importer accepts the columns below and names them again when a header does not match. Samples in `examples/imports/` are fictional.
+**Nordnet Finland's own export** is read as it comes, and was checked against a real file. In Nordnet, open *Sivuni → Tapahtumat ja laskelmat*, choose the whole history, and press *Vie CSV-tiedostoon*. The file is UTF-16, tab-separated, with Finnish headers and decimal commas.
+
+```bash
+uv run investment-signals import-csv --source nordnet \
+  --file ~/Lataukset/transactions-and-notes-export.csv --replace --transfer-cost close
+```
+
+- The export is the full history, so it replaces `data/private/transactions.csv`. `--replace` is required when that file already has trades.
+- Nordnet has no exchange tickers, only names and ISINs. Add `isin:` to each holding in the portfolio, and trades are written under that holding's ticker. Securities without a matching holding stay keyed by ISIN, and the command lists them.
+- Trades are written in euros from Nordnet's euro amount, fees included. `OSINKO` rows are dividends, and a `LÄHDEVERO` row on the same day is their foreign tax. A `LÄHDEVERO` row on a deposit-interest day, `ENNAKKOPIDÄTYS`, and cash rows are skipped. A reinvested distribution is a buy.
+- `JÄTTÖ SIIRTO`, shares transferred in from elsewhere, carries no cost in the export. `--transfer-cost close` uses that day's unadjusted closing price for holdings with a ticker, which suits shares received from an employer. Otherwise the cost is zero and the deemed acquisition cost applies on sale.
+- A fund conversion (`VAIHTO AP-OTTO` and `VAIHTO AP-JÄTTÖ` on one day) moves the earlier lots to the new fund, quantities scaled by the conversion ratio and euro cost kept.
+- A sale of shares bought before the export starts gets a zero-cost lot on the export's first day, so the deemed cost applies.
+- The portfolio is compared with the imported quantities, not changed. The command prints any difference.
+
+This is bookkeeping, not tax advice. Compare the result with Nordnet's annual tax report. [`examples/imports/nordnet_fi_export.csv`](examples/imports/nordnet_fi_export.csv) is a fictional file in the same format.
+
+The comma-separated Nordnet layout and the OP layout below were not available to check against a live file. The importer accepts the columns below and names them again when a header does not match. Samples in `examples/imports/` are fictional.
 
 Nordnet is comma-separated: Trade date or Kauppapäivä, Transaction type or Tapahtumatyyppi (`Buy`/`Osto`, `Sell`/`Myynti`, `Dividend`/`Osinko`), Symbol or Tunnus, Security name or Arvopaperi, Quantity or Määrä, Price or Kurssi, Currency or Valuutta, Amount or Summa, Charges or Kokonaiskulut, Exchange rate or Vaihtokurssi. The exchange rate is euros per one unit of the trade currency. Other rows, such as a cash deposit, are skipped.
 
