@@ -32,7 +32,7 @@ Every label in the dashboard, the demo, and the brief page is English. Tax rules
 
 ## Per-stock indicators
 
-A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA, profit margin, revenue growth, debt to equity) are copied from the market source. Risk figures (volatility, max drawdown, 1-day 95% VaR, beta) are calculated from daily closes. Volatility uses the same 252-day sample standard deviation as the portfolio. VaR is the nearest-rank historical loss and stays blank below 20 returns. Beta is the sample OLS slope against the other holdings' euro value, or against the whole book for a name that is only on the watchlist. A missing input is a blank, with the source and the date still shown. The page does not estimate a figure the source did not provide, and it does not include a trend threshold or a market gauge.
+A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA, profit margin, revenue growth, debt to equity) are copied from the market source. Risk figures (volatility, max drawdown, 1-day 95% VaR, beta) are calculated from daily closes. Volatility uses the same 252-day sample standard deviation as the portfolio. VaR is the nearest-rank historical loss and stays blank below 20 returns. Beta is the sample OLS slope against the other holdings' euro value, or against the whole book for a name that is only on the watchlist. A missing input is a blank. The source column is a short label, such as "Demo data (fictional)" or "Price history", and the date stays on one line. The method for each risk figure sits in the card note and in a tooltip. The page does not estimate a figure the source did not provide, and it does not include a trend threshold or a market gauge.
 
 ## Watchlist and settings
 

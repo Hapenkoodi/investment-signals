@@ -80,7 +80,7 @@ def test_financial_indicators_copy_reported_values_and_leave_gaps() -> None:
         profit_margin=0.062,
         revenue_growth=None,
         debt_to_equity=0.35,
-        source="Example fixture",
+        source="Demo data (fictional)",
         as_of=date(2026, 12, 11),
     )
     rows = {item.label: item for item in financial_indicators(facts)}
@@ -89,7 +89,7 @@ def test_financial_indicators_copy_reported_values_and_leave_gaps() -> None:
     assert rows["Profit margin"].value == 0.062
     assert rows["Revenue growth"].value is None
     assert rows["Debt to equity"].value == 0.35
-    assert rows["P/E"].source == "Example fixture"
+    assert rows["P/E"].source == "Demo data (fictional)"
     assert rows["P/E"].as_of == date(2026, 12, 11)
     assert rows["EV/EBITDA"].as_of == date(2026, 12, 11)
 
@@ -99,6 +99,10 @@ def test_risk_indicators_leave_beta_blank_without_a_benchmark() -> None:
         (date(2026, 1, day), price) for day, price in enumerate([100.0, 110.0, 90.0], start=1)
     ]
     rows = {item.label: item for item in risk_indicators(closes, None, benchmark_source="No book.")}
+    assert rows["Volatility"].source == "Price history"
+    assert "252" in rows["Volatility"].detail
+    assert rows["Max drawdown"].source == "Price history"
+    assert rows["1-day 95% VaR"].source == "Price history"
     assert rows["Volatility"].value is not None
     assert rows["Max drawdown"].value == 90.0 / 110.0 - 1.0
     assert rows["1-day 95% VaR"].value is None
@@ -146,7 +150,7 @@ def test_fixture_statement_reads_nokia_and_leaves_an_etf_blank() -> None:
     assert nokia.revenue_growth == 0.041
     assert nokia.debt_to_equity == 0.35
     assert nokia.as_of == date(2026, 12, 11)
-    assert nokia.source == "Example fixture"
+    assert nokia.source == "Demo data (fictional)"
     fortum = market.statement("FORTUM.HE", retrieved=date(2026, 12, 16))
     assert fortum.trailing_pe == 12.1
     assert fortum.ev_to_ebitda is None

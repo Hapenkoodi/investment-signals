@@ -227,7 +227,11 @@ def test_stock_page_shows_fixture_indicators_and_blank_gaps(tmp_path: Path) -> N
     assert "6.2%" in nokia.text
     assert "4.1%" in nokia.text
     assert "0.35" in nokia.text
-    assert "Example fixture" in nokia.text
+    assert "Demo data (fictional)" in nokia.text
+    assert 'data-label="Source"><span title="' in nokia.text
+    assert ">Price history</span>" in nokia.text
+    assert ">Other holdings</span>" in nokia.text
+    assert "252-day year" in nokia.text
     assert "2026-12-11" in nokia.text
     assert "Volatility" in nokia.text
     assert "Max drawdown" in nokia.text

@@ -110,7 +110,7 @@ class FixtureMarket:
             profit_margin=None,
             revenue_growth=None,
             debt_to_equity=None,
-            source="Example fixture",
+            source="Demo data (fictional)",
             as_of=None,
         )
 
@@ -432,7 +432,7 @@ def _read_statements(path: Path) -> dict[str, StatementFacts]:
             profit_margin=_optional_float(body.get("profit_margin")),
             revenue_growth=_optional_float(body.get("revenue_growth")),
             debt_to_equity=_optional_float(body.get("debt_to_equity")),
-            source="Example fixture",
+            source="Demo data (fictional)",
             as_of=as_of,
         )
     return parsed

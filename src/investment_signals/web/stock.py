@@ -23,12 +23,15 @@ from investment_signals.web.format import instrument_label, percent
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.snapshot import dashboard_market
 
-_OWN_BOOK = (
+_OWN_LABEL = "Other holdings"
+_OWN_DETAIL = (
     "OLS beta of daily returns on the other holdings' euro value. Sample covariance, common dates."
 )
-_WHOLE_BOOK = (
+_WHOLE_LABEL = "Portfolio"
+_WHOLE_DETAIL = (
     "OLS beta of daily returns on the portfolio euro value. Sample covariance, common dates."
 )
+_NO_BENCHMARK = "No benchmark"
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class IndicatorRow:
     source: str
     as_of: str
     tone: str
+    detail: str
 
 
 @dataclass(frozen=True)
@@ -85,14 +89,20 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
                 "This name has no price history in the current market source, "
                 "so the risk figures are blank."
             )
-    benchmark, bench_source = _benchmark(paths, market, portfolio, key)
+    benchmark, bench_source, bench_detail = _benchmark(paths, market, portfolio, key)
     return StockView(
         ticker=key,
         name=name,
         instrument=instrument,
         financial=tuple(_row(item) for item in financial_indicators(facts)),
         risk=tuple(
-            _row(item) for item in risk_indicators(closes, benchmark, benchmark_source=bench_source)
+            _row(item)
+            for item in risk_indicators(
+                closes,
+                benchmark,
+                benchmark_source=bench_source,
+                benchmark_detail=bench_detail,
+            )
         ),
         note=note,
     )
@@ -113,28 +123,32 @@ def _benchmark(
     market: MarketData,
     portfolio: Portfolio | None,
     ticker: str,
-) -> tuple[list[tuple[date, float]] | None, str]:
+) -> tuple[list[tuple[date, float]] | None, str, str]:
     """Beta uses the other holdings when this name is owned, otherwise the whole book."""
 
     if portfolio is None:
-        return None, "No portfolio file, so beta is blank."
+        return None, _NO_BENCHMARK, "No portfolio file, so beta is blank."
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     try:
         priced, prices, fx, _sectors, marks, mark_as_of, _skipped = mark_portfolio(
             portfolio, market, book
         )
     except (MarketDataError, PortfolioError, RiskError, OSError, ValueError):
-        return None, "The portfolio could not be marked, so beta is blank."
+        return None, _NO_BENCHMARK, "The portfolio could not be marked, so beta is blank."
     owned = any(item.ticker.upper() == ticker for item in portfolio.holdings)
     universe: list[Holding]
     if owned:
         universe = [item for item in priced if item.ticker.upper() != ticker]
-        source = _OWN_BOOK
+        source, detail = _OWN_LABEL, _OWN_DETAIL
     else:
         universe = list(priced)
-        source = _WHOLE_BOOK
+        source, detail = _WHOLE_LABEL, _WHOLE_DETAIL
     if not universe:
-        return None, "No other priced holding to use as a benchmark, so beta is blank."
+        return (
+            None,
+            _NO_BENCHMARK,
+            "No other priced holding to use as a benchmark, so beta is blank.",
+        )
     covered = Portfolio(
         name=portfolio.name,
         base_currency=portfolio.base_currency,
@@ -144,10 +158,10 @@ def _benchmark(
     try:
         series = euro_value_series(covered, prices, fx, euro_marks=marks, mark_as_of=mark_as_of)
     except (MarketDataError, RiskError, ValueError):
-        return None, "The benchmark series could not be built, so beta is blank."
+        return None, _NO_BENCHMARK, "The benchmark series could not be built, so beta is blank."
     if len(series) < 3:
-        return None, "The benchmark series is too short, so beta is blank."
-    return series, source
+        return None, _NO_BENCHMARK, "The benchmark series is too short, so beta is blank."
+    return series, source, detail
 
 
 def _portfolio(paths: WebPaths) -> Portfolio | None:
@@ -179,4 +193,4 @@ def _row(item: Indicator) -> IndicatorRow:
         shown = percent(item.value)
         tone = "down" if item.value < 0 else ""
     when = item.as_of.isoformat() if item.as_of else "—"
-    return IndicatorRow(item.label, shown, item.source, when, tone)
+    return IndicatorRow(item.label, shown, item.source, when, tone, item.detail)

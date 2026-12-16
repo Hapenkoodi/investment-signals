@@ -15,13 +15,12 @@ TRADING_DAYS = 252
 VAR_CONFIDENCE = 0.95
 MIN_VAR_RETURNS = 20
 
-VOLATILITY_SOURCE = (
-    "Sample standard deviation of daily simple returns, annualized with 252 days. Price history."
-)
-DRAWDOWN_SOURCE = "Worst peak-to-trough move of the close. Price history."
-VAR_SOURCE = (
-    "Historical 95% 1-day VaR. Nearest rank ceil(5% of the return count), "
-    "as a positive loss. Blank when fewer than 20 returns. Price history."
+PRICE_SOURCE = "Price history"
+VOLATILITY_DETAIL = "Sample standard deviation of daily simple returns, annualized with 252 days."
+DRAWDOWN_DETAIL = "Worst peak-to-trough move of the close."
+VAR_DETAIL = (
+    "Historical 95% 1-day loss. Nearest rank ceil(5% of the return count). "
+    "Blank when fewer than 20 returns."
 )
 
 
@@ -34,6 +33,7 @@ class Indicator:
     unit: str
     source: str
     as_of: date | None
+    detail: str = ""
 
 
 @dataclass(frozen=True)
@@ -175,15 +175,19 @@ def risk_indicators(
     benchmark: Sequence[tuple[date, float]] | None,
     *,
     benchmark_source: str,
+    benchmark_detail: str = "",
 ) -> tuple[Indicator, ...]:
-    """Volatility, drawdown, and VaR from this name. Beta only with a benchmark."""
+    """Volatility, drawdown, and VaR from this name. Beta only with a benchmark.
+
+    ``benchmark_source`` is the short label shown in the table. ``benchmark_detail``
+    is the method sentence, shown beside the table rather than in the column.
+    """
 
     ordered = sorted(closes, key=lambda item: item[0])
     values = [value for _, value in ordered]
     as_of = ordered[-1][0] if ordered else None
     beta_value: float | None = None
     beta_as_of = as_of
-    beta_source = benchmark_source
     if benchmark:
         asset_aligned, bench_aligned = align_closes(ordered, benchmark)
         beta_value = beta(asset_aligned, bench_aligned)
@@ -191,8 +195,19 @@ def risk_indicators(
         overlap = [day for day, _ in ordered if day in common_days]
         beta_as_of = overlap[-1] if overlap else None
     return (
-        Indicator("Volatility", annualized_volatility(values), "percent", VOLATILITY_SOURCE, as_of),
-        Indicator("Max drawdown", max_drawdown(values), "percent", DRAWDOWN_SOURCE, as_of),
-        Indicator("1-day 95% VaR", historical_var(values), "percent", VAR_SOURCE, as_of),
-        Indicator("Beta", beta_value, "ratio", beta_source, beta_as_of),
+        Indicator(
+            "Volatility",
+            annualized_volatility(values),
+            "percent",
+            PRICE_SOURCE,
+            as_of,
+            VOLATILITY_DETAIL,
+        ),
+        Indicator(
+            "Max drawdown", max_drawdown(values), "percent", PRICE_SOURCE, as_of, DRAWDOWN_DETAIL
+        ),
+        Indicator(
+            "1-day 95% VaR", historical_var(values), "percent", PRICE_SOURCE, as_of, VAR_DETAIL
+        ),
+        Indicator("Beta", beta_value, "ratio", benchmark_source, beta_as_of, benchmark_detail),
     )

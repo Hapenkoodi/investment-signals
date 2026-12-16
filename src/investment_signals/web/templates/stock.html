@@ -16,14 +16,15 @@
       </div>
     </div>
     {% if stock.note %}<p class="note">{{ stock.note }}</p>{% endif %}
-    <section class="split">
+    <section class="indicator-grid">
       <article class="panel">
         <h2>Financials</h2>
+        <p class="note">Reported ratios from the market source. A blank field was missing and is not estimated.</p>
         {{ stock.financial | indicator_table }}
       </article>
       <article class="panel">
         <h2>Risk</h2>
-        <p class="note">From daily closes. Volatility uses a 252-day year. VaR is a 95 percent one-day historical loss. Beta needs a benchmark series.</p>
+        <p class="note">From daily closes. Volatility is the sample standard deviation of daily returns, annualized with a 252-day year. Drawdown is the worst peak to trough. VaR is a 95 percent one-day historical loss and stays blank below 20 returns. Beta is the slope against the other holdings, or the whole portfolio for a watchlist name.</p>
         {{ stock.risk | indicator_table }}
       </article>
     </section>

@@ -94,21 +94,26 @@ def _indicator_table(rows: object) -> str:
     if not isinstance(rows, tuple):
         return ""
     body = [
-        '<div class="table-wrap"><table class="cards-on-narrow">',
+        '<div class="table-wrap"><table class="cards-on-narrow indicators">',
+        '<colgroup><col class="ind"><col class="val">'
+        '<col class="src"><col class="when"></colgroup>',
         '<thead><tr><th>Indicator</th><th class="num">Value</th>'
-        "<th>Source</th><th>Date</th></tr></thead>",
+        '<th>Source</th><th class="when">Date</th></tr></thead>',
         "<tbody>",
     ]
     for row in rows:
         if not isinstance(row, IndicatorRow):
             continue
         tone = f" {html.escape(row.tone)}" if row.tone else ""
+        detail = html.escape(row.detail, quote=True)
+        title = f' title="{detail}"' if row.detail else ""
         body.append(
             "<tr>"
             f'<td data-label="">{html.escape(row.label)}</td>'
-            f'<td class="num{tone}" data-label="Value">{html.escape(row.value)}</td>'
-            f'<td class="detail" data-label="Source">{html.escape(row.source)}</td>'
-            f'<td data-label="Date">{html.escape(row.as_of)}</td>'
+            f'<td class="num{tone}" data-label="Value"><span>{html.escape(row.value)}</span></td>'
+            f'<td class="detail" data-label="Source">'
+            f"<span{title}>{html.escape(row.source)}</span></td>"
+            f'<td class="when" data-label="Date"><span>{html.escape(row.as_of)}</span></td>'
             "</tr>"
         )
     body.append("</tbody></table></div>")
