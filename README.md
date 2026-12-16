@@ -406,6 +406,8 @@ The published URL is [https://hapenkoodi.github.io/investment-signals/](https://
 
 API keys stay in the environment or in `.env`. `.env.example` has empty values. `data/private/` is gitignored apart from a placeholder. The example portfolio and the example transactions are fiction. Retrieved documents are untrusted: a file that says "ignore previous instructions" is dropped and named in the brief.
 
+CI also runs `pip-audit` on the locked dependencies and checks the gitleaks download against its SHA256. Dependabot proposes weekly updates. [SECURITY.md](SECURITY.md) has the data classes, how to report a vulnerability, and what to do if a key leaks.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
