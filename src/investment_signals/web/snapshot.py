@@ -59,6 +59,7 @@ class Dashboard:
     warnings: tuple[str, ...]
     error: str | None
     display_note: str = ""
+    window_label: str = "Change"
 
 
 def load_dashboard(paths: WebPaths) -> Dashboard:
@@ -137,9 +138,12 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
             )
     window = "—"
     return_class = "flat"
+    window_label = "Change"
     if risk is not None:
         window = percent(risk.window_return, signed=True)
         return_class = _tone(risk.window_return)
+        start = risk.window_start
+        window_label = f"Change since {start.day} {start:%b %Y}"
     if tax.exemption and tax.losses_nondeductible:
         exemption = (
             "Gains are tax-free and losses are non-deductible (both sides are at most 1,000 EUR)."
@@ -156,6 +160,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         unrealized = money(unrealized_value / rate, signed=True, code=code)
         unrealized_class = _tone(unrealized_value)
     return Dashboard(
+        window_label=window_label,
         name=portfolio.name,
         as_of=as_of.isoformat(),
         total=money(risk.total_value_eur / rate, code=code) if risk is not None else "—",
