@@ -305,6 +305,14 @@ The Nokia lot bought in 2010 uses the 40 percent deemed acquisition cost (200.00
 
 YAML is the full portfolio: a name, euro cash, and holdings. CSV is the same positions with a `kind` column (`holding` or `cash`). v0.1 reports in EUR.
 
+**Holdings from transactions.** Once the transactions file holds the whole trade history, for example after a Nordnet import, turn on *Holdings from transactions* in Settings (or set `INVESTMENT_HOLDINGS_FROM_TRANSACTIONS=true`). Units and euro cost then come from the open FIFO lots in the trades, so the portfolio file only has to say how to price each holding: ticker, name, currency, instrument, ISIN, and any manual price. A holding with no trades keeps its own numbers, a holding sold out in the trades is dropped, and open lots with no holding are added under their own key. Before turning it on, check the differences on the Holdings page or with:
+
+```bash
+uv run investment-signals reconcile
+```
+
+It prints one line per difference and exits with 2 when there is one. Costs within one euro count as equal, because a hand-typed portfolio is often in whole euros.
+
 `examples/transactions.csv` is the contract for the tax library:
 
 | Column | Meaning |

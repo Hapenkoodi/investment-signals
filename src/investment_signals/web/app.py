@@ -56,7 +56,7 @@ from investment_signals.web.ledger import (
 )
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.render import render_brief_html
-from investment_signals.web.snapshot import load_dashboard
+from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
 from investment_signals.web.summary import ai_summary
 from investment_signals.web.timeline import build_timeline_chart
@@ -643,6 +643,8 @@ def _holding_context(paths: WebPaths, prefill: str = "") -> dict[str, Any]:
         cash = portfolio.cash_eur
     draft, origin = _prefill(paths, prefill)
     return {
+        "differences": _differences(paths, portfolio),
+        "from_trades": holdings_from_trades(paths),
         "portfolio": portfolio,
         "holdings": holdings,
         "cash": cash,
@@ -652,6 +654,25 @@ def _holding_context(paths: WebPaths, prefill: str = "") -> dict[str, Any]:
         "account_label": account_label,
         "instrument_label": instrument_label,
     }
+
+
+def _differences(paths: WebPaths, portfolio: PortfolioModel | None) -> list[str]:
+    """Where the trades and the portfolio file disagree, or why they cannot be compared."""
+
+    from investment_signals.plugins.investing.positions import read_trades, reconcile
+
+    trades = read_trades(paths.transactions_path)
+    if portfolio is None or not trades:
+        return []
+    try:
+        # A holding with no trades at all is usually held elsewhere. reconcile lists it.
+        return [
+            item.describe()
+            for item in reconcile(portfolio, trades)
+            if item.kind != "only_portfolio"
+        ]
+    except TaxInputError as exc:
+        return [f"The trades could not be read as lots: {exc}"]
 
 
 def _portfolio_or_none(paths: WebPaths) -> PortfolioModel | None:
@@ -772,6 +793,8 @@ def _settings_from_form(form: Any) -> StoredSettings:
             "web_search": str(form.get("web_search", "")).lower() == "true",
             "market": form.get("market", "fixture"),
             "include_watchlist": str(form.get("include_watchlist", "")).lower() == "true",
+            "holdings_from_transactions": str(form.get("holdings_from_transactions", "")).lower()
+            == "true",
             "theme": form.get("theme", "dark"),
             "base_currency": form.get("base_currency", "EUR"),
         }

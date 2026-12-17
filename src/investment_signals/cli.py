@@ -98,6 +98,7 @@ def brief(
         transactions_path=transactions,
         db_path=db,
         include_watchlist=include,
+        holdings_from_transactions=resolved.holdings_from_transactions,
         watchlist_path=portfolio.parent / "watchlist.yaml",
         web_search=stored.web_search,
         reasoning_effort=stored.reasoning_effort,
@@ -230,6 +231,34 @@ def import_csv(
         raise typer.Exit(code=1) from exc
     skipped = f" skipped={len(result.skipped)}" if result.skipped else ""
     typer.echo(f"imported={result.imported}{skipped} holdings={','.join(result.holdings)}")
+
+
+@app.command("reconcile")
+def reconcile_command(
+    portfolio: Annotated[Path, typer.Option(help="YAML portfolio.")] = Path(
+        "data/private/portfolio.yaml"
+    ),
+    transactions: Annotated[Path, typer.Option(help="Transactions CSV.")] = Path(
+        "data/private/transactions.csv"
+    ),
+) -> None:
+    """Compare the portfolio file with the units and cost left in the trades."""
+
+    from fi_tax.errors import TaxInputError
+    from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+    from investment_signals.plugins.investing.positions import read_trades, reconcile
+
+    try:
+        differences = reconcile(load_portfolio(portfolio), read_trades(transactions))
+    except (PortfolioError, TaxInputError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    if not differences:
+        typer.echo("The portfolio and the trades agree.")
+        return
+    for item in differences:
+        typer.echo(item.describe())
+    raise typer.Exit(code=2)
 
 
 @app.command("export-demo")

@@ -7,6 +7,15 @@
     </div>
   </div>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if differences %}
+  <details class="panel" id="reconcile">
+    <summary>The trades and this file disagree on {{ differences | length }} {{ "holding" if differences | length == 1 else "holdings" }}</summary>
+    <p class="note">{% if from_trades %}Holdings from transactions is on, so the dashboard and briefs use the trades. The numbers in the table below are the file's.{% else %}The dashboard and briefs use this file. Turn on Holdings from transactions in Settings to use the trades instead.{% endif %}</p>
+    <ul>
+      {% for line in differences %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
   {% if request.query_params.get('error') %}<p class="error">The change could not be saved.</p>{% endif %}
 
   <section class="split">

@@ -66,6 +66,8 @@ _AMOUNT = 13
 _TOTAL = 19
 _TEXT = 22
 _PLACES = Decimal("0.000001")
+# A remainder below this many units, left when Nordnet shows a zero balance, is rounding.
+_DUST_LIMIT = Decimal("0.1")
 
 _BUY = {"OSTO", "UUDELLEENSIJ OSINKO"}
 _SELL = {"MYYNTI"}
@@ -230,19 +232,29 @@ def read_nordnet_export(
                 )
                 held[isin] += missing
             price = (row.amount + row.fee) / quantity
+            sold = quantity
+            dust = held[isin] - quantity
+            if row.total == 0 and Decimal("0") < dust < _DUST_LIMIT:
+                # Nordnet's balance is zero after this sale. Reinvested fractions
+                # rounded differently leave a remainder; it goes with the sale,
+                # so no lot outlives the position.
+                sold = _tidy(held[isin])
+                notes.append(
+                    f"{row.name}: the sale on {row.traded_on.isoformat()} also closes a "
+                    f"rounding remainder of {_tidy(dust)} units."
+                )
             out.append(
                 _make(
                     action="sell",
-                    quantity=quantity,
+                    quantity=sold,
                     unit_price=price,
                     fee=row.fee,
                     notes="Nordnet myynti",
                     **common,
                 )
             )
-            held[isin] -= quantity
+            held[isin] -= sold
             if row.total == 0:
-                # Nordnet's own balance. Reinvested fractions can leave dust.
                 held[isin] = Decimal("0")
         elif row.kind in _DIVIDEND:
             withheld = foreign_tax.pop(row.traded_on, Decimal("0"))

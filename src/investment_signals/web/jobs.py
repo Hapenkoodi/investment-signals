@@ -94,6 +94,7 @@ class JobBook:
             chosen = None
         stored_market = chosen.market if chosen is not None else "fixture"
         include = chosen.include_watchlist if chosen is not None else False
+        from_trades = chosen.holdings_from_transactions if chosen is not None else False
         config = BriefConfig(
             portfolio_path=self.paths.portfolio_path,
             provider=job.provider,
@@ -107,6 +108,7 @@ class JobBook:
             db_path=self.paths.db_path,
             model=job.model or None,
             include_watchlist=include,
+            holdings_from_transactions=from_trades,
             watchlist_path=self.paths.watchlist_path,
             web_search=stored.web_search,
             reasoning_effort=stored.reasoning_effort,

@@ -97,6 +97,7 @@ class BriefConfig:
     db_path: Path = Path("data/private/signals.db")
     model: str | None = None
     include_watchlist: bool = False
+    holdings_from_transactions: bool = False
     watchlist_path: Path | None = None
     web_search: bool | None = None
     reasoning_effort: str | None = None
@@ -220,6 +221,19 @@ def _stages(
             state.portfolio = load_portfolio(state.config.portfolio_path)
         except PortfolioError as exc:
             raise BriefError(str(exc)) from exc
+        if state.config.holdings_from_transactions:
+            from fi_tax.errors import TaxInputError
+            from investment_signals.plugins.investing.positions import (
+                from_transactions,
+                read_trades,
+            )
+
+            try:
+                state.portfolio = from_transactions(
+                    state.portfolio, read_trades(state.config.transactions_path)
+                )
+            except TaxInputError as exc:
+                raise BriefError(f"holdings from transactions: {exc}") from exc
 
     async def market_data() -> None:
         portfolio = _require_portfolio(state)
