@@ -6,6 +6,9 @@ ECB policy-rate retrieval is optional and never blocks the brief.
 """
 
 import csv
+import logging
+import re
+import time
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -27,6 +30,23 @@ ECB_DEPOSIT_FACILITY_URL = (
 
 class MarketDataError(RuntimeError):
     """A market-data request could not be satisfied."""
+
+
+# yfinance logs every 404, delisting guess, and expired Yahoo cookie at ERROR.
+# A missing price already reaches the user as a missing_data warning.
+logging.getLogger("yfinance").setLevel(logging.CRITICAL)
+
+# One yfinance adapter per end date, shared for this long. The dashboard
+# builds a market for each panel on each request; without this, every page
+# load fetched every ticker several times and Yahoo began refusing requests.
+LIVE_MARKET_TTL_SECONDS = 15 * 60
+_live_markets: dict[date, tuple[float, "YFinanceMarket"]] = {}
+
+
+def clear_live_markets() -> None:
+    """Forget cached yfinance adapters, for tests and for a forced refresh."""
+
+    _live_markets.clear()
 
 
 class MarketData(Protocol):
@@ -127,6 +147,7 @@ class YFinanceMarket:
         self.start = start
         self.end = end
         self._history: dict[str, list[Bar]] = {}
+        self._failed: dict[str, str] = {}
         self._fx: dict[str, list[FxBar]] = {}
         self._fundamentals: dict[str, Fundamentals] = {}
         self._info: dict[str, dict[str, Any] | None] = {}
@@ -134,11 +155,18 @@ class YFinanceMarket:
 
     def history(self, ticker: str) -> list[Bar]:
         key = ticker.upper()
+        if key in self._failed:
+            raise MarketDataError(self._failed[key])
         if key not in self._history:
-            frame = _download(ticker, self.start, self.end)
-            bars = [Bar(day, close) for day, close in closes_from_frame(frame)]
-            if not bars:
-                raise MarketDataError(f"yfinance returned no closes for {ticker}")
+            try:
+                frame = _download(ticker, self.start, self.end)
+                bars = [Bar(day, close) for day, close in closes_from_frame(frame)]
+                if not bars:
+                    raise MarketDataError(f"yfinance returned no closes for {ticker}")
+            except MarketDataError as exc:
+                # Remember the failure, so a ticker Yahoo does not know is asked once.
+                self._failed[key] = str(exc)
+                raise
             self._history[key] = bars
         return list(self._history[key])
 
@@ -220,7 +248,13 @@ def build_market(kind: str, market_dir: Path, today: date | None = None) -> Mark
         return FixtureMarket(market_dir)
     if kind == "yfinance":
         end = today or date.today()
-        return YFinanceMarket(end - timedelta(days=200), end)
+        now = time.monotonic()
+        cached = _live_markets.get(end)
+        if cached is not None and now - cached[0] < LIVE_MARKET_TTL_SECONDS:
+            return cached[1]
+        market = YFinanceMarket(end - timedelta(days=200), end)
+        _live_markets[end] = (now, market)
+        return market
     raise MarketDataError("market must be fixture or yfinance")
 
 
@@ -367,7 +401,27 @@ def closing_price(ticker: str, day: date) -> Decimal | None:
     return Decimal(str(round(usable[-1], 6))) if usable else None
 
 
+_ISIN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+
+
+def looks_like_isin(ticker: str) -> bool:
+    """True for an ISIN such as ``IE00B53SZB19``, which is not an exchange ticker."""
+
+    return _ISIN.fullmatch(ticker.strip().upper()) is not None
+
+
+def _refuse_isin(ticker: str) -> None:
+    # yfinance treats an ISIN as a search: it can resolve to another security,
+    # or to an empty ticker that it then downloads. Neither is a price.
+    if looks_like_isin(ticker):
+        raise MarketDataError(
+            f"{ticker} is an ISIN, not an exchange ticker. Give the holding a Yahoo "
+            "ticker, or a manual euro price."
+        )
+
+
 def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> Any:
+    _refuse_isin(ticker)
     try:
         import yfinance as yf
     except ImportError as exc:
@@ -384,6 +438,7 @@ def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> 
 
 
 def _ticker_info(ticker: str) -> dict[str, Any]:
+    _refuse_isin(ticker)
     try:
         import yfinance as yf
     except ImportError as exc:

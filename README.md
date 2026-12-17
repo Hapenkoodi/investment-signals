@@ -380,7 +380,7 @@ uv run investment-signals import-csv --source nordnet \
 ```
 
 - The export is the full history, so it replaces `data/private/transactions.csv`. `--replace` is required when that file already has trades.
-- Nordnet has no exchange tickers, only names and ISINs. Add `isin:` to each holding in the portfolio, and trades are written under that holding's ticker. Securities without a matching holding stay keyed by ISIN, and the command lists them.
+- Nordnet has no exchange tickers, only names and ISINs. Add `isin:` to each holding in the portfolio, and trades are written under that holding's ticker. Securities without a matching holding stay keyed by ISIN, and the command lists them. An ISIN is not sent to Yahoo, because Yahoo resolves it as a search and can return another security or none. Such a holding has no price until it gets a Yahoo ticker or a manual euro price.
 - Trades are written in euros from Nordnet's euro amount, fees included. `OSINKO` rows are dividends, and a `LÄHDEVERO` row on the same day is their foreign tax. A `LÄHDEVERO` row on a deposit-interest day, `ENNAKKOPIDÄTYS`, and cash rows are skipped. A reinvested distribution is a buy.
 - `JÄTTÖ SIIRTO`, shares transferred in from elsewhere, carries no cost in the export. `--transfer-cost close` uses that day's unadjusted closing price for holdings with a ticker, which suits shares received from an employer. Otherwise the cost is zero and the deemed acquisition cost applies on sale.
 - A fund conversion (`VAIHTO AP-OTTO` and `VAIHTO AP-JÄTTÖ` on one day) moves the earlier lots to the new fund, quantities scaled by the conversion ratio and euro cost kept.
