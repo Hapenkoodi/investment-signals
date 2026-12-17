@@ -5,15 +5,19 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![version](https://img.shields.io/badge/version-0.6.0-informational)](https://github.com/Hapenkoodi/investment-signals)
 
-A small multi-agent research platform. The core is domain-agnostic. Version 0.6 adds a per-stock page of financial and risk indicators on top of the local dashboard, charts, agent timeline, and static public demo of a fictional portfolio of Finnish, Nordic, and US stocks. The brief, the tax section, and every indicator are computed in code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
-
-**[Live demo](https://hapenkoodi.github.io/investment-signals/)** — the fictional example only. GitHub Pages serves it after the owner sets the Pages source to GitHub Actions. The steps are under [Deploy the demo](#deploy-the-demo).
-
-![Dashboard, value chart, and brief timeline](docs/screenshots/demo.gif)
+A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
 
 **Not financial advice.** Nothing in this repository is a recommendation to buy, sell, or hold any security. **Not tax advice.** `fi_tax` is a deterministic sketch of selected Finnish rules for tests and personal bookkeeping. Confirm every figure with [vero.fi](https://www.vero.fi) or a tax advisor before you file.
 
-The model writes prose. It does not compute returns, weights, risk, or tax. Those figures come from ordinary Python, and a guardrail drops any draft that contains a figure. A number that is part of a name, such as Q3, 5G, or S&P 500, is allowed.
+**[Live demo](https://hapenkoodi.github.io/investment-signals/)** — the fictional portfolio only. The site is already published.
+
+![Dashboard, value chart, and brief timeline](docs/screenshots/demo.gif)
+
+- **Figures come from code.** The model writes prose only. A guardrail drops a draft that contains a figure. A number inside a name, such as Q3, 5G, or S&P 500, is allowed.
+- **The run is visible.** Named stages, tool calls, a blocked injection, and cost are traced. CI runs the tests and the evals.
+- **Private data stays local.** `data/private/` is gitignored. The dashboard binds to `127.0.0.1`. The public demo is fiction.
+
+The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, v0.2, v0.3, v0.4, and v0.6. There is no v0.5.
 
 ## What this project demonstrates
 
@@ -33,15 +37,15 @@ The model writes prose. It does not compute returns, weights, risk, or tax. Thos
 
 AI coding agents developed this repository from written specifications. Each version was delivered as a pull request, and CI ran lint, types, tests, and evals on that pull request. The repository owner acted as product owner and architect: requirements, review, and the decisions in [`docs/adr/`](docs/adr/). Agents also wrote tests and evals, and were used in review.
 
-The versions so far are [PR #1](https://github.com/Hapenkoodi/investment-signals/pull/1) (merged), [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2), [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3), and [PR #5](https://github.com/Hapenkoodi/investment-signals/pull/5). v0.4 is stacked on #5.
+Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 are on `main`. The pull requests are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **104** tests: **97** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **115** tests: **108** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 104 (97 in `tests/`, 7 in `evals/`) |
+| Tests collected by `uv run pytest` | 115 (108 in `tests/`, 7 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 85%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -104,7 +108,7 @@ flowchart LR
     FAKE[Fake provider]
   end
 
-  FOREST[Forest listings] -. v0.5 .-> ORCH
+  FOREST[Forest listings] -. v0.8 .-> ORCH
 ```
 
 PydanticAI is the default agent runtime. The pipeline only depends on a text-completion port, so tests run the same agents against a scripted `FunctionModel`. OpenAI, Anthropic, and Ollama are constructed in `build_model` and are not required for this version.
@@ -358,11 +362,13 @@ Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and install `langfuse`, to 
 
 ## Roadmap
 
-- **v0.2.** The brief includes the tax section, LanceDB retrieval, and the expanded eval report.
-- **v0.3.** A local dashboard to view the portfolio, edit holdings and transactions, and start a brief.
-- **v0.4.** This version. Charts, an agent timeline, `investment-signals` with no arguments, Nordnet and OP CSV import, a Poe point cap, coverage in CI, and a static demo of the fictional portfolio. Scheduled runs are still ahead. Live cost, a real-model eval pass rate, and a model comparison are written by the commands above when a Poe key is present. They are not measured in this tree.
-- **v0.5.** An MCP server for the portfolio tools, and the forest-property plugin: listing tools, brochure retrieval, euros per hectare computed in code, and a monitoring note. The forest placeholder is `investment_signals.plugins.forest`. AWS CDK and hosted observability stay later than this demo.
-- **v0.6.** The dashboard and the static demo share the design in [docs/design.md](docs/design.md). The interface is English. The watchlist and the settings page store non-secret choices under `data/private/`.
+There is no v0.5 release. That number was skipped when the owner renamed the sequence. Details are in [CHANGELOG.md](CHANGELOG.md).
+
+- **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
+- **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
+- **v0.7. Next.** "Arkikäyttö": a scheduled weekly brief, delivery to a phone, signals, and an MCP server for the portfolio tools. Also the items moved here from the old v0.6 list: social-media trends, a fear-greed indicator, and watchlist suggestions.
+- **v0.8.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
+- **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not part of v0.7 or v0.8.
 
 ## Broker CSV import
 
@@ -414,16 +420,9 @@ uv run investment-signals compare-models --provider fake --out /tmp/model-compar
 
 ## Deploy the demo
 
-`investment-signals export-demo --out site` writes HTML and CSS for the fictional portfolio. The GitHub Actions workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs that command and deploys `site/` to GitHub Pages on pushes to `main`.
+`investment-signals export-demo --out site` writes HTML and CSS for the fictional portfolio. The GitHub Actions workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs that command and deploys `site/` to GitHub Pages on every push to `main`.
 
-This environment cannot change the repository's Pages setting. The owner turns the workflow on like this:
-
-1. Open the repository on GitHub.
-2. Choose **Settings**, then **Pages**.
-3. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-4. After this stack is on `main`, open **Actions**, select **Deploy demo**, and run it if the first push did not publish.
-
-The published URL is [https://hapenkoodi.github.io/investment-signals/](https://hapenkoodi.github.io/investment-signals/). The site has no private portfolio and no API key.
+The published site is [https://hapenkoodi.github.io/investment-signals/](https://hapenkoodi.github.io/investment-signals/). It has no private portfolio and no API key. A fork publishes the same way after its Pages source is set to GitHub Actions.
 
 ## Security
 

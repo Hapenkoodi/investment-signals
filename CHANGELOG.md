@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used as a release number. Scheduled weekly use, which had been sketched as 0.5, is 0.7.
+
+Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
+
+## [0.6.0] - 2026-12-16
+
+Through [4632542](https://github.com/Hapenkoodi/investment-signals/commit/46325427dffe49d354e1d99730e9ab3c44d2fa40).
+
+### Added
+
+- Dashboard redesign: dark theme by default, a light toggle, KPI cards, and the design notes in `docs/design.md`. The dashboard, the brief, and the public demo are in English ([#10](https://github.com/Hapenkoodi/investment-signals/pull/10)).
+- A watchlist separate from holdings (`data/private/watchlist.yaml`), with CLI commands and an optional brief section. A settings page for non-secret choices (`data/private/settings.yaml`). An environment variable wins over the file, and the file wins over the default, except `POE_REASONING_EFFORT`: when that variable is set, even to empty, it wins. `POE_API_KEY` is never typed or shown ([#11](https://github.com/Hapenkoodi/investment-signals/pull/11)).
+- A recorded Claude-Haiku-5.5 brief in the public demo, and live measurements in `docs/metrics/live-2026-12-15.md` ([#13](https://github.com/Hapenkoodi/investment-signals/pull/13)).
+- Layout polish for phones and charts: no sideways scroll at 390 px, the value line kept as a thin accent stroke, an "AI summary" with a "figures from code" badge, and the run timeline as a bar chart ([#14](https://github.com/Hapenkoodi/investment-signals/pull/14)).
+- Per-stock financial and risk indicators, computed in code. Financials are P/E, EV/EBITDA, profit margin, revenue growth, and debt to equity. Risk figures are annualized volatility, max drawdown, a 95% one-day historical VaR, and beta. A missing input stays blank. Each row shows its source and date ([#17](https://github.com/Hapenkoodi/investment-signals/pull/17)).
+- A reader for Nordnet Finland's own transaction export (UTF-16, tab-separated, Finnish headers). Trades are matched to holdings by ISIN ([#18](https://github.com/Hapenkoodi/investment-signals/pull/18)).
+- `SECURITY.md`, `pip-audit` in CI, a SHA256 check on the gitleaks download, and Dependabot ([#15](https://github.com/Hapenkoodi/investment-signals/pull/15)).
+
+### Fixed
+
+- Portfolio volatility uses only days when every price and FX series traded. Holdings with no price are named in a warning. The digit guardrail still rejects figures in model prose and allows a number inside a name, such as Q3, 5G, or S&P 500 ([#12](https://github.com/Hapenkoodi/investment-signals/pull/12)).
+- A transaction file that has a header and no rows is an empty book, not an error ([#18](https://github.com/Hapenkoodi/investment-signals/pull/18)).
+
+### Changed
+
+- GitHub Actions dependencies bumped by Dependabot ([#16](https://github.com/Hapenkoodi/investment-signals/pull/16)).
+
+## [0.4.0] - 2026-12-14
+
+Through [80bdc0b](https://github.com/Hapenkoodi/investment-signals/commit/80bdc0b713059db0e7b6b34c65fdd7b3406f05a2), which also includes [#5](https://github.com/Hapenkoodi/investment-signals/pull/5) through [#8](https://github.com/Hapenkoodi/investment-signals/pull/8).
+
+### Added
+
+- A "What this project demonstrates" section in the README and architecture decision records 0001–0006 ([#5](https://github.com/Hapenkoodi/investment-signals/pull/5)).
+- Nordnet and OP CSV import, a monthly Poe point cap, and `investment-signals` with no arguments to open the dashboard ([#6](https://github.com/Hapenkoodi/investment-signals/pull/6)).
+- An agent timeline and portfolio charts on the dashboard ([#7](https://github.com/Hapenkoodi/investment-signals/pull/7)).
+- A static public demo of the fictional portfolio, plus `live-eval` and `compare-models` ([#8](https://github.com/Hapenkoodi/investment-signals/pull/8)).
+- ETF and fund holdings. Fund profit distributions and listed ETF distributions are fully taxable capital income. Listed-company dividends stay at the 85% taxable fraction. A fund can carry a manual euro price. An ISIN is stored and is not used for pricing. An ETF or fund on an equity savings account is a warning. The dashboard can pick a Poe model. The default model is Claude-Haiku-5.5. Requests send web search off and reasoning effort `low` unless configured otherwise. Decision record 0007 ([#9](https://github.com/Hapenkoodi/investment-signals/pull/9)).
+
+## [0.3.0] - 2026-12-14
+
+Through [56531ab](https://github.com/Hapenkoodi/investment-signals/commit/56531abce1e2310480b78e81fee39c23154417d2).
+
+### Added
+
+- A dashboard that binds to `127.0.0.1`: view the portfolio, edit holdings and transactions, and start a brief. API tests and a Playwright walk-through. Start with `uv run investment-signals web` ([#3](https://github.com/Hapenkoodi/investment-signals/pull/3)).
+
+## [0.2.0] - 2026-12-14
+
+Through [2ad5858](https://github.com/Hapenkoodi/investment-signals/commit/2ad5858fd4df77c5242088cbaffc5aa2ddfaba93).
+
+### Added
+
+- A tax section in the brief, LanceDB retrieval, expanded evals, and an eval report uploaded from CI ([#2](https://github.com/Hapenkoodi/investment-signals/pull/2)).
+
+## [0.1.0] - 2026-12-14
+
+Through [c3fed06](https://github.com/Hapenkoodi/investment-signals/commit/c3fed0663727ab42675a031152e864860b8589f6).
+
+### Added
+
+- The domain-agnostic core and the investing plugin. PydanticAI agents write prose only. A guardrail rejects figures in that prose and drops a document that tries to override the instructions. SQLite stores traces and a cost log. CI uses a fake provider. `fi_tax` computes selected Finnish tax rules without calling a model ([#1](https://github.com/Hapenkoodi/investment-signals/pull/1)).
