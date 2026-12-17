@@ -7,6 +7,14 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.3] - 2026-12-17
+
+### Fixed
+
+- The dashboard's return card said "Period change" without the period. It now names the start of the price window, for example "Change since 1 Jun 2026".
+- The weights chart labelled bars by ticker, which says nothing for a fund such as `0P00006STJ.F`. Bars now show the holding's name, shortened when long, and the full name with the ticker on hover.
+- After a fund conversion, the Nordnet import named the holding after the old fund. It now uses the new fund's name.
+
 ## [0.6.2] - 2026-12-17
 
 ### Added

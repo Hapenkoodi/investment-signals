@@ -57,12 +57,16 @@ def load_charts(paths: WebPaths) -> Charts:
         risk = compute_risk(covered, prices, fx, sectors, euro_marks=marks, mark_as_of=mark_as_of)
     except (MarketDataError, RiskError) as exc:
         return _empty(str(exc))
-    weight_rows = [(item.ticker, item.weight) for item in risk.holdings]
+    # Names, not tickers: a fund ticker such as 0P00006STJ.F says nothing.
+    weight_rows = [
+        (_short(item.name or item.ticker), item.weight, f"{item.name} · {item.ticker}")
+        for item in risk.holdings
+    ]
     cash_weight = risk.cash_eur / risk.total_value_eur if risk.total_value_eur else 0.0
     return Charts(
         value=_value_chart(series),
         weights=_bar_chart(weight_rows, cash=("Cash", cash_weight)),
-        sectors=_bar_chart(list(risk.sector_weights)),
+        sectors=_bar_chart([(name, weight, "") for name, weight in risk.sector_weights]),
         error=None,
     )
 
@@ -125,14 +129,20 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
     )
 
 
+def _short(name: str, limit: int = 32) -> str:
+    return name if len(name) <= limit else name[: limit - 1].rstrip() + "…"
+
+
 def _bar_chart(
-    rows: list[tuple[str, float]],
+    rows: list[tuple[str, float, str]],
     *,
     cash: tuple[str, float] | None = None,
 ) -> Markup:
+    """Bars sorted by weight. Each row is a label, a weight, and a hover title."""
+
     ordered = sorted(rows, key=lambda item: item[1], reverse=True)
     parts = ['<div class="bars" role="img" aria-label="Bar chart">']
-    parts.extend(_bar(name, weight, "accent") for name, weight in ordered)
+    parts.extend(_bar(label, weight, "accent", title) for label, weight, title in ordered)
     if cash is not None:
         parts.append('<p class="bar-split">Cash, separate from holdings</p>')
         parts.append(_bar(cash[0], cash[1], "muted"))
@@ -140,10 +150,11 @@ def _bar_chart(
     return Markup("".join(parts))
 
 
-def _bar(name: str, weight: float, tone: str) -> str:
+def _bar(name: str, weight: float, tone: str, title: str = "") -> str:
     width = max(0.0, min(weight, 1.0)) * 100
+    hover = f' title="{escape(title)}"' if title else ""
     return (
-        f'<div class="bar-row">'
+        f'<div class="bar-row"{hover}>'
         f'<span class="bar-name">{escape(name)}</span>'
         f'<span class="bar-track"><span class="bar-fill {tone}" style="width:{width:.1f}%"></span>'
         f"</span>"

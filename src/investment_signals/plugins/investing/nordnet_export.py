@@ -147,8 +147,14 @@ def read_nordnet_export(
     aliases = _conversions(rows, notes)
     names: dict[str, str] = {}
     for row in rows:
-        if row.isin:
-            names[_final(row.isin, aliases)[0]] = row.name
+        if not row.isin:
+            continue
+        final = _final(row.isin, aliases)[0]
+        # After a conversion, the name is the new fund's, not the old one's.
+        if row.isin == final:
+            names[final] = row.name
+        else:
+            names.setdefault(final, row.name)
     foreign_tax = _foreign_tax(rows)
     held: dict[str, Decimal] = defaultdict(Decimal)
     out: list[Transaction] = []

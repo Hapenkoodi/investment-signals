@@ -72,6 +72,7 @@ def test_a_fund_conversion_moves_earlier_lots_with_their_cost() -> None:
     assert buys[0].unit_price == Decimal("25")
     assert buys[0].instrument == "fund"
     assert result.quantities["NO0000000004"] == Decimal("8")
+    assert result.names["NO0000000004"] == "Uusi Rahasto C"
     assert "NO0000000003" not in result.quantities
 
 

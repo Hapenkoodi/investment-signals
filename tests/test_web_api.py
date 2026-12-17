@@ -46,6 +46,9 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
     assert "Nokia" in response.text
     assert "Total value" in response.text
     assert "Unrealised gain" in response.text
+    # The fixture window starts on 1 September 2026, and the KPI says so.
+    assert "Change since 1 Sep 2026" in response.text
+    assert "Period change" not in response.text
     assert "<svg" in response.text
     assert "Sectors" in response.text
     assert "Not financial advice" in response.text

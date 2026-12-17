@@ -48,7 +48,9 @@ def test_dashboard_charts_name_the_largest_holding(tmp_path: Path) -> None:
     ensure_demo_files(paths)
     charts = load_charts(paths)
     assert charts.error is None
-    assert "NOKIA.HE" in str(charts.weights)
+    # Bars are labelled by name. The ticker stays in the hover title.
+    assert '<span class="bar-name">Nokia</span>' in str(charts.weights)
+    assert 'title="Nokia · NOKIA.HE"' in str(charts.weights)
     assert "Technology" in str(charts.sectors)
     assert "Cash, separate from holdings" in str(charts.weights)
     assert "bar-fill accent" in str(charts.weights)

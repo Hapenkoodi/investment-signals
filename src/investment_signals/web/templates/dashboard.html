@@ -20,7 +20,7 @@
       <span class="kpi-meta">Cash {{ figures.cash }}</span>
     </article>
     <article class="kpi">
-      <span class="kpi-label">Period change</span>
+      <span class="kpi-label">{{ figures.window_label }}</span>
       <strong class="kpi-value {{ figures.return_class }}">{{ figures.window_return }}</strong>
       <span class="kpi-meta">Last session <span class="{{ figures.day_class }}">{{ figures.day_change }}</span></span>
     </article>
