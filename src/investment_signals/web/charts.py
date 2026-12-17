@@ -15,11 +15,11 @@ from investment_signals.plugins.investing.manual_prices import (
 )
 from investment_signals.plugins.investing.market import MarketDataError, build_market
 from investment_signals.plugins.investing.models import Portfolio
-from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.web.format import money
 from investment_signals.web.paths import WebPaths
-from investment_signals.web.snapshot import dashboard_market
+from investment_signals.web.snapshot import dashboard_market, view_portfolio
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ def load_charts(paths: WebPaths) -> Charts:
     """Mark the private portfolio to the fixture and draw the three charts."""
 
     try:
-        portfolio = load_portfolio(paths.portfolio_path)
+        portfolio = view_portfolio(paths)
     except PortfolioError as exc:
         return _empty(str(exc))
     market = build_market(dashboard_market(paths), paths.market_dir)

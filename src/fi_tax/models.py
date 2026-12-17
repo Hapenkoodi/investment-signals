@@ -349,6 +349,7 @@ class TaxReport:
         closures: list[ClosureResult],
         years: list[YearResult],
         account_warnings: list[str] | None = None,
+        open_lots: dict[tuple[str, str], list[Lot]] | None = None,
     ) -> None:
         self.sales = sales
         self.dividends = dividends
@@ -356,3 +357,5 @@ class TaxReport:
         self.closures = closures
         self.years = years
         self.account_warnings = account_warnings or []
+        # Lots still held after the last row, keyed by (account, ticker).
+        self.open_lots = open_lots or {}

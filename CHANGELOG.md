@@ -7,6 +7,18 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.2] - 2026-12-17
+
+### Added
+
+- Holdings from transactions. With the setting on (Settings, or `INVESTMENT_HOLDINGS_FROM_TRANSACTIONS`), the dashboard, the charts, the stock page, and briefs take units and euro cost from the open FIFO lots in the transactions file. The portfolio file still names each holding and how to price it. A holding with no trades keeps its own numbers. Off by default.
+- The Holdings page lists where the trades and the portfolio file disagree, and `investment-signals reconcile` prints the same list (exit code 2 when there is a difference). Costs within one euro count as equal.
+- `fi_tax` reports the lots still open after the last row (`TaxReport.open_lots`).
+
+### Fixed
+
+- The Nordnet import closes a reinvestment rounding remainder with the sale that brings Nordnet's balance to zero, so no fraction of a unit outlives the position.
+
 ## [0.6.1] - 2026-12-17
 
 ### Fixed

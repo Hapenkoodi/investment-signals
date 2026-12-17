@@ -154,6 +154,11 @@ def calculate_taxes(
         closures=closures,
         years=years,
         account_warnings=_account_warnings(transactions),
+        open_lots={
+            key: [Lot(lot.acquired_on, lot.quantity, lot.cost_eur) for lot in bucket]
+            for key, bucket in lots.items()
+            if any(lot.quantity > 0 for lot in bucket)
+        },
     )
 
 

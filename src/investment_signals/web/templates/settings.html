@@ -42,6 +42,13 @@
           <option value="true" {% if stored.include_watchlist %}selected{% endif %}>On</option>
         </select>
       </label>
+      <label>Holdings from transactions
+        <select name="holdings_from_transactions">
+          <option value="false" {% if not stored.holdings_from_transactions %}selected{% endif %}>Off: units and cost from the portfolio file</option>
+          <option value="true" {% if stored.holdings_from_transactions %}selected{% endif %}>On: units and cost from the trades</option>
+        </select>
+      </label>
+      <p class="note">On counts units and euro cost from the open lots in the transactions file. The portfolio file still names each holding and how to price it. A holding with no trades keeps its own numbers. The Holdings page lists any difference.</p>
     </section>
     <section class="panel">
       <h2>Poe</h2>

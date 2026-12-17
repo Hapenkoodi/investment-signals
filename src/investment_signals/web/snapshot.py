@@ -65,7 +65,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
     """Mark the private portfolio to the fixture and attach the tax view."""
 
     try:
-        portfolio = load_portfolio(paths.portfolio_path)
+        portfolio = view_portfolio(paths)
     except PortfolioError as exc:
         return _empty(str(exc))
     market = build_market(dashboard_market(paths), paths.market_dir)
@@ -242,6 +242,33 @@ def _hint(ticker: str, deductible: bool, risk: object) -> str:
         "A sale would not be deductible, because sale prices and acquisition costs "
         "would stay at most 1,000 euros. This is not a sell recommendation."
     )
+
+
+def holdings_from_trades(paths: WebPaths) -> bool:
+    try:
+        stored, _error = try_stored(paths.settings_path)
+        return effective_settings(stored).holdings_from_transactions
+    except SettingsError:
+        return False
+
+
+def view_portfolio(paths: WebPaths) -> Portfolio:
+    """The portfolio the dashboard shows. Raises ``PortfolioError``.
+
+    With ``holdings_from_transactions`` on, units and cost come from the open
+    lots in the transactions file. A trade file the tax library cannot read
+    leaves the portfolio file's numbers in place.
+    """
+
+    from investment_signals.plugins.investing.positions import from_transactions, read_trades
+
+    portfolio = load_portfolio(paths.portfolio_path)
+    if not holdings_from_trades(paths):
+        return portfolio
+    try:
+        return from_transactions(portfolio, read_trades(paths.transactions_path))
+    except TaxInputError:
+        return portfolio
 
 
 def dashboard_market(paths: WebPaths) -> str:

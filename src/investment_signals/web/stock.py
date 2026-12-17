@@ -16,7 +16,7 @@ from investment_signals.plugins.investing.manual_prices import (
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
 from investment_signals.plugins.investing.models import Holding, Portfolio
-from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.risk import RiskError, euro_value_series
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.web.format import instrument_label, percent
@@ -165,8 +165,10 @@ def _benchmark(
 
 
 def _portfolio(paths: WebPaths) -> Portfolio | None:
+    from investment_signals.web.snapshot import view_portfolio
+
     try:
-        return load_portfolio(paths.portfolio_path)
+        return view_portfolio(paths)
     except PortfolioError:
         return None
 
