@@ -7,6 +7,18 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.1] - 2026-12-17
+
+### Fixed
+
+- An ISIN is never sent to yfinance as a ticker. yfinance treats it as a search, which priced one fund as another security and failed the brief, and printed `Empty ticker name` for another. Such a holding is left out with a `missing_data` warning.
+- The dashboard shares one yfinance adapter for 15 minutes instead of building one per panel per request, and a ticker Yahoo cannot price is asked once. On a 25-holding portfolio the first page load went from 101 s to 60 s and the next from 91 s to under a second, and Yahoo stopped answering `401 Invalid Crumb`.
+- yfinance's own error lines are no longer printed. A missing price still shows as a `missing_data` warning.
+
+### Changed
+
+- Every pull request that changes behavior raises the version and adds a changelog entry, and a test checks that `pyproject.toml`, `investment_signals.__version__`, `uv.lock`, and this file agree. See `AGENTS.md`.
+
 ## [0.6.0] - 2026-12-16
 
 Through [4632542](https://github.com/Hapenkoodi/investment-signals/commit/46325427dffe49d354e1d99730e9ab3c44d2fa40).
