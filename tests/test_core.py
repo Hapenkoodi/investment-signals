@@ -325,3 +325,27 @@ def test_an_isin_is_never_sent_to_yfinance(monkeypatch: pytest.MonkeyPatch) -> N
     with pytest.raises(MarketDataError, match="is an ISIN"):
         market.history("IE0009AT0XB8")
     assert market.fundamentals("IE0009AT0XB8").sector == ""
+
+
+def test_live_markets_are_shared_and_remember_failures(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import date as day
+
+    import investment_signals.plugins.investing.market as market_module
+
+    calls: list[str] = []
+
+    def no_prices(ticker: str, start: object, end: object, **kwargs: object) -> object:
+        calls.append(ticker)
+        raise market_module.MarketDataError(f"no closes for {ticker}")
+
+    monkeypatch.setattr(market_module, "_download", no_prices)
+    today = day(2026, 12, 17)
+    first = market_module.build_market("yfinance", Path("unused"), today)
+    second = market_module.build_market("yfinance", Path("unused"), today)
+    assert first is second
+    for _ in range(3):
+        with pytest.raises(market_module.MarketDataError):
+            second.history("UNKNOWN")
+    assert calls == ["UNKNOWN"]
+    market_module.clear_live_markets()
+    assert market_module.build_market("yfinance", Path("unused"), today) is not first
