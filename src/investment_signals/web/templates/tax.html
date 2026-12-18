@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Year-end tax {{ tax.year }}</h1>
+      <p class="lede">Realised gains and losses for the calendar year, lot by lot. Not tax advice. Confirm every figure with vero.fi or a tax advisor before you file.</p>
+    </div>
+  </div>
+  {% if tax.years|length > 1 %}
+  <form class="year-form" method="get" action="{% if static_mode %}tax.html{% else %}/tax{% endif %}">
+    <label for="tax-year">Year</label>
+    <select id="tax-year" name="year" onchange="this.form.submit()">
+      {% for item in tax.years %}
+      <option value="{{ item }}" {% if item == tax.year %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+  {% if tax.error %}<p class="error">{{ tax.error }}</p>{% endif %}
+  <section class="kpis" aria-label="Year-end tax summary">
+    <article class="kpi">
+      <span class="kpi-label">Selling prices</span>
+      <strong class="kpi-value">{{ tax.proceeds }}</strong>
+      <span class="kpi-meta">1,000 EUR rule</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">Calculated gains</span>
+      <strong class="kpi-value">{{ tax.gains }}</strong>
+      <span class="kpi-meta">After the rule {{ tax.taxable_gains }}</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">Calculated losses</span>
+      <strong class="kpi-value">{{ tax.losses }}</strong>
+      <span class="kpi-meta">After the rule {{ tax.deductible_losses }}</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">Headroom</span>
+      <strong class="kpi-value">{{ tax.headroom }}</strong>
+      <span class="kpi-meta">Room under 1,000 EUR of sales</span>
+    </article>
+  </section>
+  <p class="note">{{ tax.threshold }} Losses used this year: {{ tax.loss_used }}.</p>
+  <article class="panel">
+    <h2>Losses still available</h2>
+    {% if tax.remaining %}
+    <ul class="loss-list">
+      {% for row in tax.remaining %}
+      <li>From {{ row.year }}: {{ row.amount }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No deductible loss remains to carry forward.</p>
+    {% endif %}
+  </article>
+  <article class="panel">
+    <div class="panel-head">
+      <h2>Lots</h2>
+      {% if not static_mode %}
+      <a class="button" href="/tax.csv?year={{ tax.year }}">Download form 9A CSV</a>
+      {% endif %}
+    </div>
+    {% if tax.lots %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead>
+          <tr>
+            <th>Ticker</th>
+            <th class="num">Quantity</th>
+            <th>Sold</th>
+            <th>Acquired</th>
+            <th class="num">Proceeds</th>
+            <th>Method</th>
+            <th class="num">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in tax.lots %}
+          <tr>
+            <td data-label="">{{ row.ticker }}</td>
+            <td class="num" data-label="Quantity">{{ row.quantity }}</td>
+            <td data-label="Sold">{{ row.sold_on }}</td>
+            <td data-label="Acquired">{{ row.acquired_on }}</td>
+            <td class="num" data-label="Proceeds">{{ row.proceeds }}</td>
+            <td data-label="Method">{{ row.method }}</td>
+            <td class="num {{ row.result_class }}" data-label="Result">{{ row.result }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No taxable disposals in {{ tax.year }}.</p>
+    {% endif %}
+    <p class="note">{{ tax.note }}</p>
+  </article>
+{% endblock %}

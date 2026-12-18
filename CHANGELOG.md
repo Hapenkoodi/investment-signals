@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.7] - 2026-12-18
+
+### Added
+
+- A year-end tax page lists the year's disposals lot by lot, the 1,000 euro rule, and losses still available to carry forward. A CSV download uses the field names from the Tax Administration's 2026 form 9A record description. It is a comparison sheet, not a file for MyTax. The same year-end figures are what a later sale simulator would reuse.
+
 ## [0.6.6] - 2026-12-18
 
 ### Added
