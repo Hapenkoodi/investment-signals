@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.4] - 2026-12-18
+
+### Added
+
+- Live closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file, shows the date of the prices, and refreshes them in parallel in the background. The saved prices are used when the network is down. An ISIN is still not sent to the price source.
+
 ## [0.6.3] - 2026-12-17
 
 ### Fixed

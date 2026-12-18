@@ -1,5 +1,6 @@
 """Live dashboard figures. None of them come from the model."""
 
+import contextlib
 from dataclasses import dataclass
 from datetime import date
 
@@ -11,14 +12,20 @@ from investment_signals.plugins.investing.manual_prices import (
     manual_prices_path,
     mark_portfolio,
 )
-from investment_signals.plugins.investing.market import MarketDataError, build_market
+from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
 from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.price_store import (
+    DiskMarket,
+    PriceStore,
+    schedule_price_refresh,
+)
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.plugins.investing.tax_view import build_tax_view
+from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.settings import SettingsError, effective_settings, try_stored
 from investment_signals.web.format import account_label, instrument_label, money, percent
-from investment_signals.web.paths import WebPaths
+from investment_signals.web.paths import WebPaths, price_store_path
 
 
 @dataclass(frozen=True)
@@ -60,6 +67,7 @@ class Dashboard:
     error: str | None
     display_note: str = ""
     window_label: str = "Change"
+    price_note: str = ""
 
 
 def load_dashboard(paths: WebPaths) -> Dashboard:
@@ -69,7 +77,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         portfolio = view_portfolio(paths)
     except PortfolioError as exc:
         return _empty(str(exc))
-    market = build_market(dashboard_market(paths), paths.market_dir)
+    market = open_market(paths)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
@@ -183,6 +191,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         warnings=tuple(_osa_warnings(portfolio)),
         error=error,
         display_note=display_note,
+        price_note=_price_note(market, as_of),
     )
 
 
@@ -274,6 +283,52 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
         return from_transactions(portfolio, read_trades(paths.transactions_path))
     except TaxInputError:
         return portfolio
+
+
+def open_market(paths: WebPaths) -> MarketData:
+    """The market the dashboard reads.
+
+    A fixture is the example files. A live source is the SQLite file of
+    saved prices, and a refresh of those prices starts in the background.
+    The request itself does not call the network.
+    """
+
+    kind = dashboard_market(paths)
+    if kind != "yfinance":
+        return build_market(kind, paths.market_dir)
+    store = PriceStore(price_store_path(paths))
+    schedule_price_refresh(store, _refresh_names(paths), _refresh_currencies(paths))
+    return DiskMarket(store)
+
+
+def _refresh_names(paths: WebPaths) -> list[str]:
+    names: list[str] = []
+    try:
+        portfolio = load_portfolio(paths.portfolio_path)
+    except PortfolioError:
+        portfolio = None
+    if portfolio is not None:
+        names.extend(item.ticker for item in portfolio.holdings)
+    with contextlib.suppress(WatchlistError):
+        names.extend(item.ticker for item in load_watchlist(paths.watchlist_path))
+    return names
+
+
+def _refresh_currencies(paths: WebPaths) -> list[str]:
+    try:
+        portfolio = load_portfolio(paths.portfolio_path)
+    except PortfolioError:
+        return []
+    return [item.currency for item in portfolio.holdings]
+
+
+def _price_note(market: MarketData, as_of: date) -> str:
+    if isinstance(market, DiskMarket):
+        saved = market.store.latest_day()
+        if saved is None:
+            return "No saved prices yet. A refresh is running in the background."
+        return f"Prices as of {saved.isoformat()}, saved on this machine."
+    return f"Prices as of {as_of.isoformat()}, from the example series."
 
 
 def dashboard_market(paths: WebPaths) -> str:

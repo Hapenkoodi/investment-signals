@@ -14,14 +14,14 @@ from investment_signals.plugins.investing.manual_prices import (
     manual_prices_path,
     mark_portfolio,
 )
-from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
+from investment_signals.plugins.investing.market import MarketData, MarketDataError
 from investment_signals.plugins.investing.models import Holding, Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.risk import RiskError, euro_value_series
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.web.format import instrument_label, percent
 from investment_signals.web.paths import WebPaths
-from investment_signals.web.snapshot import dashboard_market
+from investment_signals.web.snapshot import open_market
 
 _OWN_LABEL = "Other holdings"
 _OWN_DETAIL = (
@@ -66,7 +66,7 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
         holding = next((item for item in portfolio.holdings if item.ticker.upper() == key), None)
     if holding is None and not _on_watchlist(paths, key):
         return None
-    market = build_market(dashboard_market(paths), paths.market_dir, today)
+    market = open_market(paths)
     facts = _statement(market, key, today or date.today())
     if holding is not None:
         name = holding.name or key

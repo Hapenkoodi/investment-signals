@@ -1,0 +1,400 @@
+"""Local price store and a background refresh.
+
+The dashboard reads this SQLite file and does not wait for the network.
+A refresh fetches tickers in parallel and writes the file. An old file
+still prices the book when the network is down. The file belongs next
+to the other private data and is not committed.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import threading
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import date, timedelta
+from pathlib import Path
+
+from investment_signals.plugins.investing.indicators import StatementFacts
+from investment_signals.plugins.investing.market import (
+    MarketDataError,
+    _download,
+    _refuse_isin,
+    _ticker_info,
+    closes_from_frame,
+    fundamentals_from_info,
+    looks_like_isin,
+    statement_from_info,
+)
+from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
+
+BarsFetcher = Callable[[str, date, date], list[tuple[date, float]]]
+InfoFetcher = Callable[[str], dict[str, object] | None]
+
+_REFRESH_DAYS = 200
+_WORKERS = 8
+_lock = threading.Lock()
+_running = False
+_stop = threading.Event()
+
+
+@dataclass(frozen=True)
+class RefreshResult:
+    saved: tuple[str, ...]
+    skipped: tuple[str, ...]
+    failed: tuple[str, ...]
+
+
+class PriceStore:
+    """Daily closes, FX, and fundamentals in one SQLite file."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as db:
+            db.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS bars (
+                    ticker TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    close REAL NOT NULL,
+                    PRIMARY KEY (ticker, day)
+                );
+                CREATE TABLE IF NOT EXISTS fx (
+                    currency TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    eur_per_unit REAL NOT NULL,
+                    PRIMARY KEY (currency, day)
+                );
+                CREATE TABLE IF NOT EXISTS fundamentals (
+                    ticker TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    sector TEXT NOT NULL,
+                    trailing_pe REAL,
+                    dividend_yield REAL,
+                    market_cap REAL,
+                    currency TEXT NOT NULL,
+                    ev_to_ebitda REAL,
+                    profit_margin REAL,
+                    revenue_growth REAL,
+                    debt_to_equity REAL,
+                    source TEXT NOT NULL,
+                    as_of TEXT
+                );
+                """
+            )
+
+    def replace_bars(self, ticker: str, rows: Sequence[tuple[date, float]]) -> None:
+        key = ticker.upper()
+        with self._connect() as db:
+            db.execute("DELETE FROM bars WHERE ticker = ?", (key,))
+            db.executemany(
+                "INSERT INTO bars (ticker, day, close) VALUES (?, ?, ?)",
+                [(key, day.isoformat(), close) for day, close in rows],
+            )
+
+    def bars(self, ticker: str) -> list[Bar]:
+        key = ticker.upper()
+        with self._connect() as db:
+            found = db.execute(
+                "SELECT day, close FROM bars WHERE ticker = ? ORDER BY day",
+                (key,),
+            ).fetchall()
+        return [Bar(date.fromisoformat(day), float(close)) for day, close in found]
+
+    def replace_fx(self, currency: str, rows: Sequence[tuple[date, float]]) -> None:
+        code = currency.upper()
+        with self._connect() as db:
+            db.execute("DELETE FROM fx WHERE currency = ?", (code,))
+            db.executemany(
+                "INSERT INTO fx (currency, day, eur_per_unit) VALUES (?, ?, ?)",
+                [(code, day.isoformat(), value) for day, value in rows],
+            )
+
+    def fx(self, currency: str) -> list[FxBar]:
+        code = currency.upper()
+        with self._connect() as db:
+            found = db.execute(
+                "SELECT day, eur_per_unit FROM fx WHERE currency = ? ORDER BY day",
+                (code,),
+            ).fetchall()
+        return [FxBar(date.fromisoformat(day), float(value)) for day, value in found]
+
+    def save_facts(self, facts: Fundamentals, statement: StatementFacts) -> None:
+        as_of = statement.as_of.isoformat() if statement.as_of else None
+        with self._connect() as db:
+            db.execute(
+                """
+                INSERT INTO fundamentals (
+                    ticker, name, sector, trailing_pe, dividend_yield, market_cap,
+                    currency, ev_to_ebitda, profit_margin, revenue_growth,
+                    debt_to_equity, source, as_of
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(ticker) DO UPDATE SET
+                    name = excluded.name,
+                    sector = excluded.sector,
+                    trailing_pe = excluded.trailing_pe,
+                    dividend_yield = excluded.dividend_yield,
+                    market_cap = excluded.market_cap,
+                    currency = excluded.currency,
+                    ev_to_ebitda = excluded.ev_to_ebitda,
+                    profit_margin = excluded.profit_margin,
+                    revenue_growth = excluded.revenue_growth,
+                    debt_to_equity = excluded.debt_to_equity,
+                    source = excluded.source,
+                    as_of = excluded.as_of
+                """,
+                (
+                    facts.ticker.upper(),
+                    facts.name,
+                    facts.sector,
+                    facts.trailing_pe,
+                    facts.dividend_yield,
+                    facts.market_cap,
+                    facts.currency,
+                    statement.ev_to_ebitda,
+                    statement.profit_margin,
+                    statement.revenue_growth,
+                    statement.debt_to_equity,
+                    statement.source,
+                    as_of,
+                ),
+            )
+
+    def facts(self, ticker: str) -> tuple[Fundamentals, StatementFacts] | None:
+        key = ticker.upper()
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM fundamentals WHERE ticker = ?",
+                (key,),
+            ).fetchone()
+        if row is None:
+            return None
+        as_of = date.fromisoformat(row["as_of"]) if row["as_of"] else None
+        basics = Fundamentals(
+            ticker=key,
+            name=row["name"],
+            sector=row["sector"],
+            trailing_pe=row["trailing_pe"],
+            dividend_yield=row["dividend_yield"],
+            market_cap=row["market_cap"],
+            currency=row["currency"],
+        )
+        statement = StatementFacts(
+            trailing_pe=row["trailing_pe"],
+            ev_to_ebitda=row["ev_to_ebitda"],
+            profit_margin=row["profit_margin"],
+            revenue_growth=row["revenue_growth"],
+            debt_to_equity=row["debt_to_equity"],
+            source=row["source"],
+            as_of=as_of,
+        )
+        return basics, statement
+
+    def latest_day(self) -> date | None:
+        with self._connect() as db:
+            row = db.execute("SELECT MAX(day) AS day FROM bars").fetchone()
+        if row is None or row["day"] is None:
+            return None
+        return date.fromisoformat(row["day"])
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path)
+        db.row_factory = sqlite3.Row
+        return db
+
+
+class DiskMarket:
+    """Prices and fundamentals already saved on this machine. No network."""
+
+    source = "stored"
+
+    def __init__(self, store: PriceStore) -> None:
+        self.store = store
+
+    def history(self, ticker: str) -> list[Bar]:
+        bars = self.store.bars(ticker)
+        if not bars:
+            raise MarketDataError(f"no saved prices for {ticker}")
+        return bars
+
+    def fundamentals(self, ticker: str) -> Fundamentals:
+        found = self.store.facts(ticker)
+        if found is None:
+            return Fundamentals(
+                ticker=ticker.upper(),
+                name=ticker.upper(),
+                sector="",
+                trailing_pe=None,
+                dividend_yield=None,
+                market_cap=None,
+                currency="",
+            )
+        return found[0]
+
+    def statement(self, ticker: str, *, retrieved: date) -> StatementFacts:
+        del retrieved
+        found = self.store.facts(ticker)
+        if found is None:
+            return StatementFacts(None, None, None, None, None, self.source, None)
+        return found[1]
+
+    def fx(self, currency: str) -> list[FxBar]:
+        code = currency.upper()
+        if code == "EUR":
+            return []
+        bars = self.store.fx(code)
+        if not bars:
+            raise MarketDataError(f"no saved euro FX series for {code}")
+        return bars
+
+    def policy_rate(self) -> PolicyRate:
+        return PolicyRate(name="Policy rate", rate=None, as_of=None, source=self.source)
+
+
+def refresh_store(
+    store: PriceStore,
+    tickers: Sequence[str],
+    currencies: Sequence[str],
+    *,
+    start: date,
+    end: date,
+    fetch_bars: BarsFetcher,
+    fetch_info: InfoFetcher,
+) -> RefreshResult:
+    """Fetch names in parallel, then write the store on this thread.
+
+    An ISIN is skipped and never passed to ``fetch_bars``. A failed fetch
+    leaves the previous rows in place.
+    """
+
+    saved: list[str] = []
+    skipped: list[str] = []
+    failed: list[str] = []
+    jobs = [item for item in dict.fromkeys(tickers)]
+    fx_jobs = [item.upper() for item in currencies if item.upper() != "EUR"]
+
+    def one_ticker(ticker: str) -> tuple[str, str, object]:
+        if _stop.is_set():
+            return "stop", ticker, None
+        if looks_like_isin(ticker):
+            return "skip", ticker, None
+        try:
+            bars = fetch_bars(ticker, start, end)
+            info = fetch_info(ticker)
+        except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            return "fail", ticker, str(exc)
+        return "ok", ticker, (bars, info)
+
+    def one_fx(code: str) -> tuple[str, str, object]:
+        if _stop.is_set():
+            return "stop", code, None
+        try:
+            closes = fetch_bars(f"EUR{code}=X", start, end)
+        except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
+            return "fail", code, str(exc)
+        bars = [(day, 1.0 / price) for day, price in closes if price > 0]
+        return "ok", code, bars
+
+    workers = min(_WORKERS, max(1, len(jobs) + len(fx_jobs)))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        ticker_rows = list(pool.map(one_ticker, jobs))
+        fx_rows = list(pool.map(one_fx, fx_jobs))
+    for status, ticker, payload in ticker_rows:
+        if status == "skip":
+            skipped.append(ticker.upper())
+            continue
+        if status != "ok" or not isinstance(payload, tuple):
+            if status == "fail":
+                failed.append(ticker.upper())
+            continue
+        bars, info = payload
+        if not isinstance(bars, list) or not bars:
+            failed.append(ticker.upper())
+            continue
+        store.replace_bars(ticker, bars)
+        if isinstance(info, dict):
+            key = ticker.upper()
+            store.save_facts(
+                fundamentals_from_info(key, info),
+                statement_from_info(info, source="yfinance", as_of=end),
+            )
+        saved.append(ticker.upper())
+    for status, code, payload in fx_rows:
+        if status == "ok" and isinstance(payload, list) and payload:
+            store.replace_fx(code, payload)
+        elif status == "fail":
+            failed.append(code)
+    return RefreshResult(tuple(saved), tuple(skipped), tuple(failed))
+
+
+def yfinance_bars(symbol: str, start: date, end: date) -> list[tuple[date, float]]:
+    """One yfinance close series. An ISIN raises before the download."""
+
+    _refuse_isin(symbol)
+    return closes_from_frame(_download(symbol, start, end))
+
+
+def yfinance_info(ticker: str) -> dict[str, object] | None:
+    """Yahoo's info dict, or None when the name has none. An ISIN is refused."""
+
+    _refuse_isin(ticker)
+    try:
+        info = _ticker_info(ticker)
+    except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError):
+        return None
+    return info
+
+
+def schedule_price_refresh(
+    store: PriceStore,
+    tickers: Sequence[str],
+    currencies: Sequence[str],
+    *,
+    today: date | None = None,
+    fetch_bars: BarsFetcher | None = None,
+    fetch_info: InfoFetcher | None = None,
+) -> None:
+    """Start one background refresh. A second call does nothing while it runs."""
+
+    global _running
+    end = today or date.today()
+    start = end - timedelta(days=_REFRESH_DAYS)
+    bars_fn = fetch_bars or yfinance_bars
+    info_fn = fetch_info or yfinance_info
+    names = list(tickers)
+    codes = list(currencies)
+    with _lock:
+        if _running:
+            return
+        _running = True
+        _stop.clear()
+
+    def job() -> None:
+        global _running
+        try:
+            refresh_store(
+                store,
+                names,
+                codes,
+                start=start,
+                end=end,
+                fetch_bars=bars_fn,
+                fetch_info=info_fn,
+            )
+        finally:
+            with _lock:
+                _running = False
+
+    threading.Thread(target=job, name="price-refresh", daemon=True).start()
+
+
+def reset_price_refresh() -> None:
+    """Stop a refresh left by a test and allow the next one to start."""
+
+    global _running
+    _stop.set()
+    with _lock:
+        _running = False
+    _stop.clear()

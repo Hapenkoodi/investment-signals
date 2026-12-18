@@ -3,7 +3,7 @@
   <div class="page-head">
     <div>
       <h1>{{ figures.name }}</h1>
-      <p class="lede">As of {{ figures.as_of }}. Prices come from the local example series. Tax comes from the transaction file.</p>
+      <p class="lede">As of {{ figures.as_of }}. {{ figures.price_note }} Tax comes from the transaction file.</p>
     </div>
   </div>
   {% if figures.error %}

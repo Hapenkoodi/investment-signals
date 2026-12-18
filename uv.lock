@@ -1069,7 +1069,7 @@ wheels = [
 
 [[package]]
 name = "investment-signals"
-version = "0.6.3"
+version = "0.6.4"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

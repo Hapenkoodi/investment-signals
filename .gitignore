@@ -12,5 +12,6 @@ dist/
 data/private/*
 !data/private/.gitkeep
 *.db
+*.sqlite
 *.lance/
 .DS_Store
