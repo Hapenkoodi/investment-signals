@@ -73,6 +73,12 @@ def default_paths(root: Path | None = None) -> WebPaths:
     )
 
 
+def price_store_path(paths: WebPaths) -> Path:
+    """SQLite file of saved closes and fundamentals, next to the portfolio."""
+
+    return paths.db_path.parent / "prices.sqlite"
+
+
 def ensure_demo_files(paths: WebPaths) -> None:
     """Copy the fictional examples into the private folder when it is empty."""
 

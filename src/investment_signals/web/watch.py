@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 from markupsafe import Markup
 
-from investment_signals.plugins.investing.market import build_market
 from investment_signals.plugins.investing.watchlist import (
     WatchlistError,
     WatchSnapshot,
@@ -13,7 +12,7 @@ from investment_signals.plugins.investing.watchlist import (
 )
 from investment_signals.web.format import percent
 from investment_signals.web.paths import WebPaths
-from investment_signals.web.snapshot import dashboard_market
+from investment_signals.web.snapshot import open_market
 
 
 @dataclass(frozen=True)
@@ -44,7 +43,7 @@ def load_watch_rows(paths: WebPaths) -> tuple[list[WatchRow], str]:
         items = load_watchlist(paths.watchlist_path)
     except WatchlistError as exc:
         return [], str(exc)
-    market = build_market(dashboard_market(paths), paths.market_dir)
+    market = open_market(paths)
     return [_row(item) for item in quote_watchlist(items, market)], ""
 
 

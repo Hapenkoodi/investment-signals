@@ -3,7 +3,7 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.6.0-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![version](https://img.shields.io/badge/version-0.6.4-informational)](https://github.com/Hapenkoodi/investment-signals)
 
 A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
 
@@ -41,12 +41,12 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **115** tests: **108** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **130** tests: **123** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 115 (108 in `tests/`, 7 in `evals/`) |
-| Line coverage of `investment_signals` and `fi_tax` | 85%, from `pytest tests --cov` then `pytest evals --cov-append` |
+| Tests collected by `uv run pytest` | 130 (123 in `tests/`, 7 in `evals/`) |
+| Line coverage of `investment_signals` and `fi_tax` | 86%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
 | Guardrails with a real model | Haiku, Sonnet, and Gemini Flash each kept the figure rule on the first draft, and the planted injection was dropped. One run per model. |
@@ -212,7 +212,7 @@ uv run investment-signals watchlist add KESKO.HE --note "Fictional name" --targe
 uv run investment-signals watchlist remove KESKO.HE
 ```
 
-Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, and the display currency. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server still binds to `127.0.0.1`.
+Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, and the display currency. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server still binds to `127.0.0.1`.
 
 | Setting | Environment variable |
 | --- | --- |

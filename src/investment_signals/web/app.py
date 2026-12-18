@@ -850,13 +850,12 @@ def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]
         return None, ""
     name = match.ticker
     try:
-        from investment_signals.plugins.investing.market import build_market
         from investment_signals.plugins.investing.watchlist import WatchItem, quote_watchlist
-        from investment_signals.web.snapshot import dashboard_market
+        from investment_signals.web.snapshot import open_market
 
         quoted = quote_watchlist(
             [WatchItem(ticker=match.ticker, note=match.note, target_price=match.target_price)],
-            build_market(dashboard_market(paths), paths.market_dir),
+            open_market(paths),
         )
         if quoted and quoted[0].name:
             name = quoted[0].name
