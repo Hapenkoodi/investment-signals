@@ -60,6 +60,7 @@ from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
 from investment_signals.web.summary import ai_summary
+from investment_signals.web.tax_page import load_tax_year
 from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
 
@@ -172,6 +173,28 @@ def create_app(paths: WebPaths) -> FastAPI:
             latest=latest,
             summary=ai_summary(latest.brief_markdown, spans) if latest else None,
             brief_href=f"/runs/{latest.id}" if latest else "",
+        )
+
+    @app.get("/tax", response_class=HTMLResponse)
+    def tax_year(request: Request, year: int | None = None) -> HTMLResponse:
+        view = load_tax_year(paths, year)
+        return page(
+            request,
+            "tax.html",
+            title=f"Tax {view.year}",
+            nav="portfolio",
+            sub="tax",
+            tax=view,
+        )
+
+    @app.get("/tax.csv")
+    def tax_csv(year: int | None = None) -> Response:
+        view = load_tax_year(paths, year)
+        filename = f"form-9a-{view.year}.csv"
+        return Response(
+            content=view.csv_text,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
     @app.get("/stocks/{ticker}", response_class=HTMLResponse)

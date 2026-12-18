@@ -3,7 +3,7 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.6.4-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![version](https://img.shields.io/badge/version-0.6.7-informational)](https://github.com/Hapenkoodi/investment-signals)
 
 A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
 
@@ -41,11 +41,11 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **130** tests: **123** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **140** tests: **133** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 130 (123 in `tests/`, 7 in `evals/`) |
+| Tests collected by `uv run pytest` | 140 (133 in `tests/`, 7 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 86%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -335,7 +335,7 @@ Regenerate the example price files with `uv run python scripts/generate_example_
 
 ## Finnish tax library
 
-`fi_tax` does not call a model. The defaults follow the Finnish Tax Administration's public pages for the 2026 rules, and the code cites those pages:
+`fi_tax` does not call a model. The defaults follow the Finnish Tax Administration's public pages for the 2026 rules, and the code cites those pages. The dashboard's Tax page shows one calendar year's disposals lot by lot, the 1,000 euro rule, and losses still available to carry forward. Download `form-9a-YYYY.csv` to compare with a broker's annual summary. The column names are the Tax Administration's 2026 form 9A record description. The file is not a MyTax upload, and it is not tax advice.
 
 - [Capital income rates](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/maksa-vero-sijoituksista/): 30% up to 30,000 euros, 34% above.
 - [Selling shares](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osakkeiden_myynt/) and the [detailed disposal guidance](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48262/arvopaperien-luovutusten-verotus4/): FIFO inside an account, deemed acquisition cost of 20% or 40% after ten years, the 1,000 euro disposal rule, and losses usable in the loss year and the five following years.
