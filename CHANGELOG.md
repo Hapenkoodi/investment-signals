@@ -7,6 +7,13 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.6] - 2026-12-18
+
+### Added
+
+- A period picker on the dashboard: 1M, 3M, 6M, YTD, 1Y, and 2Y, with 6M by default. The return card and the value chart cover the chosen period. The card says "Change, 6 months" and, below, the start date, or that the saved history begins later than the period.
+- Saved dashboard prices go back about two years instead of 200 days, so every period has data after the next background refresh. Briefs keep their own window.
+
 ## [0.6.5] - 2026-12-18
 
 ### Fixed

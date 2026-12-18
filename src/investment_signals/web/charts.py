@@ -17,6 +17,7 @@ from investment_signals.plugins.investing.market import MarketDataError
 from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
+from investment_signals.web import periods
 from investment_signals.web.format import money
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.snapshot import open_market, view_portfolio
@@ -32,8 +33,8 @@ class Charts:
     error: str | None
 
 
-def load_charts(paths: WebPaths) -> Charts:
-    """Mark the private portfolio to the fixture and draw the three charts."""
+def load_charts(paths: WebPaths, period: str = periods.DEFAULT) -> Charts:
+    """Mark the private portfolio and draw the three charts for ``period``."""
 
     try:
         portfolio = view_portfolio(paths)
@@ -44,6 +45,9 @@ def load_charts(paths: WebPaths) -> Charts:
     priced, prices, fx, sectors, marks, mark_as_of, _skipped = mark_portfolio(
         portfolio, market, book
     )
+    chosen = periods.parse(period)
+    start = periods.start_of(chosen, periods.latest_day(prices, date.today()))
+    prices, fx = periods.trim_all(prices, fx, start)
     if not priced:
         return _empty("No priced holdings.")
     covered = Portfolio(

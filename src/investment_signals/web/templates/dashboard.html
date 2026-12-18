@@ -13,6 +13,13 @@
     <p class="error">{{ warning }}</p>
   {% endfor %}
   {% if figures.display_note %}<p class="note">{{ figures.display_note }}</p>{% endif %}
+  {% if periods and not static_mode %}
+  <nav class="periods" aria-label="Period">
+    {% for item in periods %}
+      <a href="?period={{ item.code }}" title="{{ item.long }}"{% if item.code == figures.period %} aria-current="true"{% endif %}>{{ item.short }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
       <span class="kpi-label">Total value</span>
@@ -22,7 +29,7 @@
     <article class="kpi">
       <span class="kpi-label">{{ figures.window_label }}</span>
       <strong class="kpi-value {{ figures.return_class }}">{{ figures.window_return }}</strong>
-      <span class="kpi-meta">Last session <span class="{{ figures.day_class }}">{{ figures.day_change }}</span></span>
+      <span class="kpi-meta">{% if figures.window_since %}{{ figures.window_since }} · {% endif %}Last session <span class="{{ figures.day_class }}">{{ figures.day_change }}</span></span>
     </article>
     <article class="kpi">
       <span class="kpi-label">Unrealised gain</span>
