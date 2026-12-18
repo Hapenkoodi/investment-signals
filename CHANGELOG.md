@@ -7,6 +7,27 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.6] - 2026-12-18
+
+### Added
+
+- A period picker on the dashboard: 1M, 3M, 6M, YTD, 1Y, and 2Y, with 6M by default. The return card and the value chart cover the chosen period. The card says "Change, 6 months" and, below, the start date, or that the saved history begins later than the period.
+- Saved dashboard prices go back about two years instead of 200 days, so every period has data after the next background refresh. Briefs keep their own window.
+
+## [0.6.5] - 2026-12-18
+
+### Fixed
+
+- News excerpts in a brief rendered as page-size headings, because an excerpt kept the source's `# Title` inside a blockquote. Excerpts drop Markdown heading and emphasis marks, and headings inside a blockquote use the body size.
+- The portfolio value chart started its axis at zero, so a 25 percent fall looked like a level line. The axis now spans a rounded range around the values and its labels say where it starts.
+- The dashboard's AI summary showed the latest brief even when it was about another portfolio, such as the fictional example. It shows only a brief about the current portfolio.
+- Weight labels stay on one line, shortened with an ellipsis, instead of wrapping to two or three lines.
+- At 390 px with a wider font, the dashboard's Holdings and Tax panels and the Settings form were 3 to 9 px wider than the screen. Grid panels and form fields may now shrink, and wide tables scroll inside their own box. CI reports failing tests as annotations on the checks page.
+- The note for holdings without a price no longer speaks of "the example series" when prices come from Yahoo.
+- A brief's header repeated the provider when the model had the same name ("fake · fake").
+- Briefs of a private portfolio used the fictional example notes about Apple, Fortum, Nokia, and Volvo. Briefs started from the dashboard now read `data/private/news/` and `data/private/reports/` when they exist, use the example notes only for the example portfolio, and otherwise run without documents.
+- Loss-harvest hints repeated the same two sentences for every holding. They are a table of ticker, amount versus cost, and whether a sale would be deductible, with one shared note.
+
 ## [0.6.4] - 2026-12-18
 
 ### Added

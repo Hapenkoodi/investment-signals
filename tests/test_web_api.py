@@ -46,8 +46,10 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
     assert "Nokia" in response.text
     assert "Total value" in response.text
     assert "Unrealised gain" in response.text
-    # The fixture window starts on 1 September 2026, and the KPI says so.
-    assert "Change since 1 Sep 2026" in response.text
+    # Six months by default. The fixture starts on 1 September 2026, and the
+    # card says the saved history is shorter than the period.
+    assert "Change, 6 months" in response.text
+    assert "Since 1 Sep 2026, the first saved price" in response.text
     assert "Period change" not in response.text
     assert "<svg" in response.text
     assert "Sectors" in response.text
@@ -266,3 +268,30 @@ def test_holdings_show_a_share_count_without_a_currency(tmp_path: Path) -> None:
     assert re.search(r'<td class="num">\s*70\s*</td>', row)
     assert "70 SEK" not in row
     assert "· SEK</small>" in row
+
+
+def test_example_news_is_only_for_the_example_portfolio(tmp_path: Path) -> None:
+    from investment_signals.web.paths import document_dirs
+
+    paths = _paths(tmp_path)
+    assert document_dirs(paths) == (paths.news_dir, paths.reports_dir)
+    text = paths.portfolio_path.read_text(encoding="utf-8")
+    renamed = text.replace("name: Example Nordic and US Portfolio", "name: My own")
+    assert renamed != text
+    paths.portfolio_path.write_text(renamed, encoding="utf-8")
+    assert document_dirs(paths) == (None, None)
+    own = tmp_path / "news"
+    own.mkdir()
+    assert document_dirs(paths) == (own, None)
+
+
+def test_the_period_chips_change_the_return_and_the_chart(tmp_path: Path) -> None:
+    client = TestClient(create_app(_paths(tmp_path)))
+    month = client.get("/?period=1m").text
+    assert "Change, 1 month" in month
+    # 30 days before 11 Dec is 11 Nov. The opening value is the close before it.
+    assert "Since 10 Nov 2026" in month
+    assert '<a href="?period=1m" title="1 month" aria-current="true">1M</a>' in month
+    assert "2026-11-10" in month  # the value chart starts with the period
+    assert "Change, 6 months" in client.get("/?period=bogus").text
+    assert "Change, year to date" in client.get("/?period=ytd").text

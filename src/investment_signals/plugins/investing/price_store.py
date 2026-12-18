@@ -32,7 +32,8 @@ from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar
 BarsFetcher = Callable[[str, date, date], list[tuple[date, float]]]
 InfoFetcher = Callable[[str], dict[str, object] | None]
 
-_REFRESH_DAYS = 200
+# Two years and a margin, so the dashboard can show every period up to 2Y.
+_REFRESH_DAYS = 760
 _WORKERS = 8
 _lock = threading.Lock()
 _running = False

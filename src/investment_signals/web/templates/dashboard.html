@@ -13,6 +13,13 @@
     <p class="error">{{ warning }}</p>
   {% endfor %}
   {% if figures.display_note %}<p class="note">{{ figures.display_note }}</p>{% endif %}
+  {% if periods and not static_mode %}
+  <nav class="periods" aria-label="Period">
+    {% for item in periods %}
+      <a href="?period={{ item.code }}" title="{{ item.long }}"{% if item.code == figures.period %} aria-current="true"{% endif %}>{{ item.short }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
       <span class="kpi-label">Total value</span>
@@ -22,7 +29,7 @@
     <article class="kpi">
       <span class="kpi-label">{{ figures.window_label }}</span>
       <strong class="kpi-value {{ figures.return_class }}">{{ figures.window_return }}</strong>
-      <span class="kpi-meta">Last session <span class="{{ figures.day_class }}">{{ figures.day_change }}</span></span>
+      <span class="kpi-meta">{% if figures.window_since %}{{ figures.window_since }} · {% endif %}Last session <span class="{{ figures.day_class }}">{{ figures.day_change }}</span></span>
     </article>
     <article class="kpi">
       <span class="kpi-label">Unrealised gain</span>
@@ -80,7 +87,7 @@
         {% if not static_mode %}<a class="button" href="/holdings">Edit holdings</a>{% endif %}
       </div>
       {% if figures.unpriced %}
-        <p class="note">These tickers have no price in the example series: {{ figures.unpriced | join(", ") }}. They are left out of the totals.</p>
+        <p class="note">No price was found for {{ figures.unpriced | join(", ") }}. They are left out of the totals. Give each a market ticker or a manual euro price.</p>
       {% endif %}
       <div class="table-wrap">
         <table class="cards-on-narrow">
@@ -115,11 +122,23 @@
         <div><dt>Taxable capital income</dt><dd>{{ figures.taxable }}</dd></div>
         <div><dt>Small-sales headroom</dt><dd>{{ figures.headroom }}</dd></div>
       </dl>
-      {% if figures.hints %}
+      {% if figures.harvest %}
         <h3>Loss harvest</h3>
-        {% for hint in figures.hints %}
-          <p class="hint">{{ hint }}</p>
-        {% endfor %}
+        <div class="table-wrap">
+          <table class="harvest">
+            <thead><tr><th>Ticker</th><th class="num">Versus cost</th><th>On a sale</th></tr></thead>
+            <tbody>
+            {% for row in figures.harvest %}
+              <tr>
+                <td>{{ row.ticker }}</td>
+                <td class="num down">{{ row.amount }}</td>
+                <td>{% if row.deductible %}Deductible{% else %}Not deductible{% endif %}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="note">At the latest price and actual cost. "Not deductible" means sale prices and acquisition costs would both stay within 1,000 EUR this year. This is not a sell recommendation.</p>
       {% else %}
         <p class="note">No holding is below its cost.</p>
       {% endif %}

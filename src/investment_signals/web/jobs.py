@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.settings import SettingsError, effective_settings, try_stored
-from investment_signals.web.paths import WebPaths
+from investment_signals.web.paths import WebPaths, document_dirs
 
 STAGE_LABELS = {
     "load_portfolio": "Reading the portfolio",
@@ -95,13 +95,14 @@ class JobBook:
         stored_market = chosen.market if chosen is not None else "fixture"
         include = chosen.include_watchlist if chosen is not None else False
         from_trades = chosen.holdings_from_transactions if chosen is not None else False
+        news_dir, reports_dir = document_dirs(self.paths)
         config = BriefConfig(
             portfolio_path=self.paths.portfolio_path,
             provider=job.provider,
             market=stored_market,
             market_dir=self.paths.market_dir,
-            news_dir=self.paths.news_dir,
-            reports_dir=self.paths.reports_dir,
+            news_dir=news_dir,
+            reports_dir=reports_dir,
             transactions_path=self.paths.transactions_path
             if self.paths.transactions_path.exists()
             else None,

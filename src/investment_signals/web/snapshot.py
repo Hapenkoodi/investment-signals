@@ -24,6 +24,7 @@ from investment_signals.plugins.investing.risk import RiskError, compute_risk, e
 from investment_signals.plugins.investing.tax_view import build_tax_view
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.settings import SettingsError, effective_settings, try_stored
+from investment_signals.web import periods
 from investment_signals.web.format import account_label, instrument_label, money, percent
 from investment_signals.web.paths import WebPaths, price_store_path
 
@@ -63,15 +64,22 @@ class Dashboard:
     rows: tuple[HoldingRow, ...]
     unpriced: tuple[str, ...]
     hints: tuple[str, ...]
+    harvest: tuple["HarvestRow", ...]
     warnings: tuple[str, ...]
     error: str | None
     display_note: str = ""
     window_label: str = "Change"
+    window_since: str = ""
+    period: str = "6m"
     price_note: str = ""
 
 
-def load_dashboard(paths: WebPaths) -> Dashboard:
-    """Mark the private portfolio to the fixture and attach the tax view."""
+def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
+    """Mark the private portfolio to the fixture and attach the tax view.
+
+    ``period`` is a code from ``periods.PERIODS``. Prices are trimmed to it,
+    so the change and the value series cover the same span.
+    """
 
     try:
         portfolio = view_portfolio(paths)
@@ -82,6 +90,9 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
     )
+    chosen = periods.parse(period)
+    requested = periods.start_of(chosen, periods.latest_day(prices, date.today()))
+    prices, fx = periods.trim_all(prices, fx, requested)
     code, rate, display_note = _display(paths, fx)
     risk = None
     error = None
@@ -147,11 +158,11 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
     window = "—"
     return_class = "flat"
     window_label = "Change"
+    window_since = ""
     if risk is not None:
         window = percent(risk.window_return, signed=True)
         return_class = _tone(risk.window_return)
-        start = risk.window_start
-        window_label = f"Change since {start.day} {start:%b %Y}"
+        window_label, window_since = periods.label(chosen, risk.window_start, requested)
     if tax.exemption and tax.losses_nondeductible:
         exemption = (
             "Gains are tax-free and losses are non-deductible (both sides are at most 1,000 EUR)."
@@ -169,6 +180,8 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         unrealized_class = _tone(unrealized_value)
     return Dashboard(
         window_label=window_label,
+        window_since=window_since,
+        period=chosen.code,
         name=portfolio.name,
         as_of=as_of.isoformat(),
         total=money(risk.total_value_eur / rate, code=code) if risk is not None else "—",
@@ -188,6 +201,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         rows=tuple(rows),
         unpriced=tuple(unpriced),
         hints=tuple(_hint(hint.ticker, hint.deductible, risk) for hint in tax.hints),
+        harvest=tuple(_harvest_row(hint.ticker, hint.deductible, risk) for hint in tax.hints),
         warnings=tuple(_osa_warnings(portfolio)),
         error=error,
         display_note=display_note,
@@ -231,10 +245,30 @@ def _empty(message: str) -> Dashboard:
         rows=(),
         unpriced=(),
         hints=(),
+        harvest=(),
         warnings=(),
         error=message,
         display_note="",
     )
+
+
+@dataclass(frozen=True)
+class HarvestRow:
+    """One holding below its cost, for the dashboard's loss-harvest table."""
+
+    ticker: str
+    amount: str
+    deductible: bool
+
+
+def _harvest_row(ticker: str, deductible: bool, risk: object) -> HarvestRow:
+    amount = "below cost"
+    if risk is not None:
+        for snapshot in risk.holdings:  # type: ignore[attr-defined]
+            if snapshot.ticker == ticker:
+                amount = money(snapshot.unrealized_pnl_eur, signed=True)
+                break
+    return HarvestRow(ticker=ticker, amount=amount, deductible=deductible)
 
 
 def _hint(ticker: str, deductible: bool, risk: object) -> str:
