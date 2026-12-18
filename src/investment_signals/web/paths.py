@@ -73,6 +73,40 @@ def default_paths(root: Path | None = None) -> WebPaths:
     )
 
 
+def document_dirs(paths: WebPaths) -> tuple[Path | None, Path | None]:
+    """News and report folders for a brief of the private portfolio.
+
+    The owner's own ``news/`` and ``reports/`` next to the portfolio come
+    first. The fictional example notes are only for the example portfolio:
+    notes about Apple or Volvo say nothing about someone else's holdings.
+    """
+
+    private = paths.portfolio_path.parent
+    own_news, own_reports = private / "news", private / "reports"
+    if own_news.is_dir() or own_reports.is_dir():
+        return (
+            own_news if own_news.is_dir() else None,
+            own_reports if own_reports.is_dir() else None,
+        )
+    if _is_example(paths):
+        return (
+            paths.news_dir if paths.news_dir.is_dir() else None,
+            paths.reports_dir if paths.reports_dir.is_dir() else None,
+        )
+    return None, None
+
+
+def _is_example(paths: WebPaths) -> bool:
+    from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+
+    try:
+        mine = load_portfolio(paths.portfolio_path).name
+        example = load_portfolio(paths.example_portfolio).name
+    except (PortfolioError, OSError):
+        return False
+    return mine == example
+
+
 def price_store_path(paths: WebPaths) -> Path:
     """SQLite file of saved closes and fundamentals, next to the portfolio."""
 

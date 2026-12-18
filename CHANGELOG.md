@@ -17,6 +17,7 @@ Tags and GitHub releases are not published by this file. The commit named under 
 - Weight labels stay on one line, shortened with an ellipsis, instead of wrapping to two or three lines.
 - The note for holdings without a price no longer speaks of "the example series" when prices come from Yahoo.
 - A brief's header repeated the provider when the model had the same name ("fake · fake").
+- Briefs of a private portfolio used the fictional example notes about Apple, Fortum, Nokia, and Volvo. Briefs started from the dashboard now read `data/private/news/` and `data/private/reports/` when they exist, use the example notes only for the example portfolio, and otherwise run without documents.
 - Loss-harvest hints repeated the same two sentences for every holding. They are a table of ticker, amount versus cost, and whether a sale would be deductible, with one shared note.
 
 ## [0.6.4] - 2026-12-18

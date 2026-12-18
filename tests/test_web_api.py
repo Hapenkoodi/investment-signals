@@ -266,3 +266,18 @@ def test_holdings_show_a_share_count_without_a_currency(tmp_path: Path) -> None:
     assert re.search(r'<td class="num">\s*70\s*</td>', row)
     assert "70 SEK" not in row
     assert "· SEK</small>" in row
+
+
+def test_example_news_is_only_for_the_example_portfolio(tmp_path: Path) -> None:
+    from investment_signals.web.paths import document_dirs
+
+    paths = _paths(tmp_path)
+    assert document_dirs(paths) == (paths.news_dir, paths.reports_dir)
+    text = paths.portfolio_path.read_text(encoding="utf-8")
+    renamed = text.replace("name: Example Nordic and US Portfolio", "name: My own")
+    assert renamed != text
+    paths.portfolio_path.write_text(renamed, encoding="utf-8")
+    assert document_dirs(paths) == (None, None)
+    own = tmp_path / "news"
+    own.mkdir()
+    assert document_dirs(paths) == (own, None)
