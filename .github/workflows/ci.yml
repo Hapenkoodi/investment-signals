@@ -50,7 +50,17 @@ jobs:
         run: uv run playwright install --with-deps chromium
 
       - name: Tests
-        run: uv run pytest tests --cov=investment_signals --cov=fi_tax --cov-report=xml:coverage-tests.xml
+        run: |
+          set -o pipefail
+          uv run pytest tests -rfE --cov=investment_signals --cov=fi_tax --cov-report=xml:coverage-tests.xml 2>&1 | tee "$RUNNER_TEMP/pytest.txt"
+
+      - name: Report test failures as annotations
+        if: failure()
+        run: |
+          # Annotations are public on the checks page, unlike the raw log.
+          grep -E "^(FAILED|ERROR) |^E  " "$RUNNER_TEMP/pytest.txt" | head -40 | while IFS= read -r line; do
+            echo "::error title=pytest::${line}"
+          done
 
       - name: Evals
         run: uv run pytest evals --cov=investment_signals --cov=fi_tax --cov-append --cov-report=term-missing --cov-report=xml
