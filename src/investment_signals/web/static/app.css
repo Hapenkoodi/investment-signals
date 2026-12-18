@@ -299,6 +299,12 @@ h2 { font-size: 18px; }
 .chart .muted { fill: var(--muted); }
 
 .table-wrap { overflow-x: auto; margin: 0 -6px 8px; }
+/* Grid items default to their content width. Let panels shrink to the column,
+   so a wide table scrolls inside its wrapper instead of widening the page. */
+.kpis > *, .charts > *, .split > *, .indicator-grid > *, .grid-form > *,
+form.stack > *, label > * { min-width: 0; }
+/* A long option label must not widen the form past the screen. */
+select, input, textarea { max-width: 100%; }
 
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }

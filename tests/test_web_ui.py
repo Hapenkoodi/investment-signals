@@ -115,5 +115,10 @@ def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_
             client = page.evaluate("() => document.documentElement.clientWidth")
             assert scroll <= client + 1
             page.screenshot(path=str(tmp_path / f"watchlist-{width}-{scheme}.png"))
+            page.goto(app_url + "/settings")
+            page.wait_for_selector("text=Holdings from transactions")
+            scroll = page.evaluate("() => document.documentElement.scrollWidth")
+            client = page.evaluate("() => document.documentElement.clientWidth")
+            assert scroll <= client + 1
             page.close()
         browser.close()

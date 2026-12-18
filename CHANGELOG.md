@@ -15,6 +15,7 @@ Tags and GitHub releases are not published by this file. The commit named under 
 - The portfolio value chart started its axis at zero, so a 25 percent fall looked like a level line. The axis now spans a rounded range around the values and its labels say where it starts.
 - The dashboard's AI summary showed the latest brief even when it was about another portfolio, such as the fictional example. It shows only a brief about the current portfolio.
 - Weight labels stay on one line, shortened with an ellipsis, instead of wrapping to two or three lines.
+- At 390 px with a wider font, the dashboard's Holdings and Tax panels and the Settings form were 3 to 9 px wider than the screen. Grid panels and form fields may now shrink, and wide tables scroll inside their own box. CI reports failing tests as annotations on the checks page.
 - The note for holdings without a price no longer speaks of "the example series" when prices come from Yahoo.
 - A brief's header repeated the provider when the model had the same name ("fake · fake").
 - Briefs of a private portfolio used the fictional example notes about Apple, Fortum, Nokia, and Volvo. Briefs started from the dashboard now read `data/private/news/` and `data/private/reports/` when they exist, use the example notes only for the example portfolio, and otherwise run without documents.
