@@ -379,6 +379,13 @@ button.quiet, .button.quiet {
   font-variant-numeric: tabular-nums;
 }
 .brief tr > :first-child { text-align: left; }
+.brief blockquote h1, .brief blockquote h2, .brief blockquote h3,
+.brief blockquote h4, .brief blockquote h5, .brief blockquote h6 {
+  font-size: inherit;
+  font-weight: inherit;
+  margin: 0;
+}
+.brief blockquote p { margin: 0; }
 .brief blockquote {
   margin: 0 0 16px;
   padding: 12px 14px;
@@ -461,9 +468,15 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   font-size: 13px;
 }
 .bars { display: grid; gap: 8px; }
+.bar-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .bar-row {
   display: grid;
-  grid-template-columns: minmax(72px, 1fr) minmax(0, 2fr) auto;
+  grid-template-columns: minmax(96px, 1.4fr) minmax(0, 2fr) auto;
   gap: 8px;
   align-items: center;
   font-size: 13px;

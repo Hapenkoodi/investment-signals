@@ -7,6 +7,18 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.5] - 2026-12-18
+
+### Fixed
+
+- News excerpts in a brief rendered as page-size headings, because an excerpt kept the source's `# Title` inside a blockquote. Excerpts drop Markdown heading and emphasis marks, and headings inside a blockquote use the body size.
+- The portfolio value chart started its axis at zero, so a 25 percent fall looked like a level line. The axis now spans a rounded range around the values and its labels say where it starts.
+- The dashboard's AI summary showed the latest brief even when it was about another portfolio, such as the fictional example. It shows only a brief about the current portfolio.
+- Weight labels stay on one line, shortened with an ellipsis, instead of wrapping to two or three lines.
+- The note for holdings without a price no longer speaks of "the example series" when prices come from Yahoo.
+- A brief's header repeated the provider when the model had the same name ("fake · fake").
+- Loss-harvest hints repeated the same two sentences for every holding. They are a table of ticker, amount versus cost, and whether a sale would be deductible, with one shared note.
+
 ## [0.6.4] - 2026-12-18
 
 ### Added

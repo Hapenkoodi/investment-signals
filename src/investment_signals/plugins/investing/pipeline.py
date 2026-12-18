@@ -709,7 +709,11 @@ def _load_documents(directory: Path | None) -> list[tuple[str, str]]:
 
 
 def _excerpt(text: str) -> str:
-    collapsed = re.sub(r"\s+", " ", text).strip()
+    # Drop Markdown heading and emphasis marks. In a blockquote, "# Title" would
+    # render as a page-size heading.
+    plain = re.sub(r"(?m)^\s{0,3}#{1,6}\s*", "", text)
+    plain = re.sub(r"[*_`]{1,3}", "", plain)
+    collapsed = re.sub(r"\s+", " ", plain).strip()
     if len(collapsed) <= 400:
         return collapsed
     return collapsed[:397].rstrip() + "..."

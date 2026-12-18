@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
   <h1>Brief</h1>
-  <p class="lede">{{ record.created_at | when }} · {{ record.provider }} · {{ record.model }} · input {{ record.input_tokens }} · output {{ record.output_tokens }} · cost {{ cost }} USD</p>
+  <p class="lede">{{ record.created_at | when }} · {{ record.provider }}{% if record.model and record.model != record.provider %} · {{ record.model }}{% endif %} · input {{ record.input_tokens }} · output {{ record.output_tokens }} · cost {{ cost }} USD</p>
   <article class="panel brief">{{ brief_html }}</article>
   <section class="panel">
     <h2>Timeline</h2>

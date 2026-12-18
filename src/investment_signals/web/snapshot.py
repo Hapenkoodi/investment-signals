@@ -63,6 +63,7 @@ class Dashboard:
     rows: tuple[HoldingRow, ...]
     unpriced: tuple[str, ...]
     hints: tuple[str, ...]
+    harvest: tuple["HarvestRow", ...]
     warnings: tuple[str, ...]
     error: str | None
     display_note: str = ""
@@ -188,6 +189,7 @@ def load_dashboard(paths: WebPaths) -> Dashboard:
         rows=tuple(rows),
         unpriced=tuple(unpriced),
         hints=tuple(_hint(hint.ticker, hint.deductible, risk) for hint in tax.hints),
+        harvest=tuple(_harvest_row(hint.ticker, hint.deductible, risk) for hint in tax.hints),
         warnings=tuple(_osa_warnings(portfolio)),
         error=error,
         display_note=display_note,
@@ -231,10 +233,30 @@ def _empty(message: str) -> Dashboard:
         rows=(),
         unpriced=(),
         hints=(),
+        harvest=(),
         warnings=(),
         error=message,
         display_note="",
     )
+
+
+@dataclass(frozen=True)
+class HarvestRow:
+    """One holding below its cost, for the dashboard's loss-harvest table."""
+
+    ticker: str
+    amount: str
+    deductible: bool
+
+
+def _harvest_row(ticker: str, deductible: bool, risk: object) -> HarvestRow:
+    amount = "below cost"
+    if risk is not None:
+        for snapshot in risk.holdings:  # type: ignore[attr-defined]
+            if snapshot.ticker == ticker:
+                amount = money(snapshot.unrealized_pnl_eur, signed=True)
+                break
+    return HarvestRow(ticker=ticker, amount=amount, deductible=deductible)
 
 
 def _hint(ticker: str, deductible: bool, risk: object) -> str:

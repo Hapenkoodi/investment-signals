@@ -77,7 +77,11 @@ def _empty(message: str) -> Charts:
 
 
 def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
-    """Straight segments on a zero baseline, with axis labels and hover points.
+    """Straight segments on an axis fitted to the values, with labels and hover points.
+
+    A zero baseline flattened a 25 percent fall into a nearly level line. The
+    axis now spans a rounded range around the values, and its labels say where
+    it starts, so the scale stays readable.
 
     The viewBox matches the drawn box, so the stroke is not stretched. A
     non-scaling stroke keeps it at about 2 px in both themes.
@@ -86,7 +90,8 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
     if not series:
         return Markup("")
     high = max(value for _day, value in series)
-    _zero, mid, ceiling = _ticks(high)
+    low = min(value for _day, value in series)
+    floor, mid, ceiling = _range(low, high)
     width, height = 720.0, 180.0
     top, bottom = 12.0, 164.0
     coords: list[str] = []
@@ -94,14 +99,15 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
     last = len(series) - 1
     for index, (day, value) in enumerate(series):
         x = 8.0 if last == 0 else 8.0 + index / last * (width - 16.0)
-        y = bottom if ceiling == 0 else bottom - (value / ceiling) * (bottom - top)
+        span = ceiling - floor
+        y = bottom if span <= 0 else bottom - ((value - floor) / span) * (bottom - top)
         coords.append(f"{x:.1f},{y:.1f}")
         tip = escape(f"{day.isoformat()} · {money(value)}")
         points.append(
             f'<circle class="chart-point" cx="{x:.1f}" cy="{y:.1f}" r="8" '
             f'fill="transparent" stroke="none" data-tip="{tip}"></circle>'
         )
-    grid = [(top, ceiling), ((top + bottom) / 2, mid), (bottom, 0.0)]
+    grid = [(top, ceiling), ((top + bottom) / 2, mid), (bottom, floor)]
     lines = "".join(
         f'<line x1="8" y1="{y:.1f}" x2="{width - 8:.0f}" y2="{y:.1f}" '
         f'stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>'
@@ -116,7 +122,7 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
         f'<div class="y-axis" aria-hidden="true">{labels}</div>'
         f'<div class="value-plot">'
         f'<svg class="chart" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        f'aria-label="Portfolio value {label}, axis from 0 EUR">'
+        f'aria-label="Portfolio value {label}, axis from {escape(_axis(floor))}">'
         f"{lines}"
         f'<polyline class="value-line" fill="none" stroke="var(--accent)" '
         f'stroke-width="2" vector-effect="non-scaling-stroke" '
@@ -177,6 +183,27 @@ def _ticks(high: float) -> tuple[float, float, float]:
         if ceiling >= raw:
             return 0.0, ceiling / 2, ceiling
     return 0.0, raw, raw * 2
+
+
+def _range(low: float, high: float) -> tuple[float, float, float]:
+    """A rounded floor and ceiling around the values, and their midpoint.
+
+    The step is a tidy number, so 111,363 to 149,160 becomes 100,000 to 160,000.
+    A flat series gets a band of 10 percent around its value.
+    """
+
+    if high <= 0:
+        _zero, mid, ceiling = _ticks(high)
+        return 0.0, mid, ceiling
+    spread = high - low if high > low else high * 0.1
+    raw_step = spread / 4
+    magnitude = 10 ** math.floor(math.log10(raw_step))
+    step = next(m * magnitude for m in (1, 2, 2.5, 5, 10) if m * magnitude >= raw_step)
+    floor = max(0.0, math.floor((low - spread * 0.05) / step) * step)
+    ceiling = math.ceil((high + spread * 0.05) / step) * step
+    if ceiling <= floor:
+        ceiling = floor + step
+    return floor, (floor + ceiling) / 2, ceiling
 
 
 def _axis(value: float) -> str:

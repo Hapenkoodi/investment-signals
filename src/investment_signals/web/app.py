@@ -154,7 +154,9 @@ def create_app(paths: WebPaths) -> FastAPI:
     def dashboard(request: Request) -> HTMLResponse:
         figures = load_dashboard(paths)
         runs = _history(paths)
-        latest = runs[0] if runs else None
+        # Only a brief about this portfolio. An older brief of the fictional
+        # example would otherwise sit above the owner's own figures.
+        latest = next((run for run in runs if run.portfolio_name == figures.name), None)
         spans = _spans(paths, latest.id if latest else "")
         return page(
             request,

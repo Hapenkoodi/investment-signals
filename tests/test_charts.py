@@ -55,9 +55,10 @@ def test_dashboard_charts_name_the_largest_holding(tmp_path: Path) -> None:
     assert "Cash, separate from holdings" in str(charts.weights)
     assert "bar-fill accent" in str(charts.weights)
     assert "bar-fill accent" in str(charts.sectors)
-    assert "0 EUR" in str(charts.value)
-    assert "30,000 EUR" in str(charts.value)
-    assert "15,000 EUR" in str(charts.value)
+    # The axis spans the values, not zero to the top, so a fall stays visible.
+    assert "axis from 22,000 EUR" in str(charts.value)
+    assert "26,000 EUR" in str(charts.value)
+    assert "24,000 EUR" in str(charts.value)
     assert 'stroke="var(--accent)"' in str(charts.value)
     assert 'vector-effect="non-scaling-stroke"' in str(charts.value)
     assert "preserveAspectRatio" not in str(charts.value)
@@ -91,3 +92,12 @@ def test_the_summary_counts_agents_and_skips_table_figures() -> None:
     assert summary.injections == 1
     assert summary.model_numbers == 0
     assert summary.status == "1 agent · 1 injection blocked · 0 numbers from the model"
+
+
+def test_value_axis_is_a_rounded_range_around_the_values() -> None:
+    from investment_signals.web.charts import _range
+
+    assert _range(111_363, 149_160) == (100_000, 130_000, 160_000)
+    low, _mid, high = _range(100, 100)
+    assert low < 100 < high
+    assert _range(0, 0)[0] == 0
