@@ -34,6 +34,10 @@ Every label in the dashboard, the demo, and the brief page is English. Tax rules
 
 A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA, profit margin, revenue growth, debt to equity) are copied from the market source. Risk figures (volatility, max drawdown, 1-day 95% VaR, beta) are calculated from daily closes. Volatility uses the same 252-day sample standard deviation as the portfolio. VaR is the nearest-rank historical loss and stays blank below 20 returns. Beta is the sample OLS slope against the other holdings' euro value, or against the whole book for a name that is only on the watchlist. A missing input is a blank. The source column is a short label, such as "Demo data (fictional)" or "Price history", and the date stays on one line. The method for each risk figure sits in the card note and in a tooltip. The page does not estimate a figure the source did not provide, and it does not include a trend threshold or a market gauge.
 
+## Look-through
+
+A fund or ETF is split by country and by sector when an allocation is known. The price source is used when it has a split. A split entered on the holding is used only for a dimension the source does not provide. The sector chart, the country chart, and the sector alert use that opened exposure. A fund with no sector split stays in the ETF or Fund group. A missing country is Unknown. Nothing is filled in by guessing.
+
 ## Fund costs
 
 Each fund and ETF on the portfolio page shows its ongoing charge as a percent, the source, and the date. The price source is used when it has a charge. A percent entered on the holding is used only when the source has none. The yearly euro amount is that charge times the current euro value, calculated in code. A missing charge is an empty cell, and that holding is left out of the total. The total says the costs are about that many euros a year. It is not a bill.

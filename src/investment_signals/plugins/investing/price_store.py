@@ -8,6 +8,7 @@ to the other private data and is not committed.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import threading
 from collections.abc import Callable, Sequence
@@ -18,11 +19,13 @@ from pathlib import Path
 
 from investment_signals.plugins.investing.fees import Charge, expense_ratio_from_info
 from investment_signals.plugins.investing.indicators import StatementFacts
+from investment_signals.plugins.investing.lookthrough import Allocation, allocation_from_maps
 from investment_signals.plugins.investing.market import (
     MarketDataError,
     _download,
     _refuse_isin,
     _ticker_info,
+    allocation_from_info,
     closes_from_frame,
     fundamentals_from_info,
     looks_like_isin,
@@ -83,13 +86,19 @@ class PriceStore:
                     debt_to_equity REAL,
                     source TEXT NOT NULL,
                     as_of TEXT,
-                    expense_ratio REAL
+                    expense_ratio REAL,
+                    country TEXT,
+                    sector_weights TEXT,
+                    country_weights TEXT
                 );
                 """
             )
             columns = {row[1] for row in db.execute("PRAGMA table_info(fundamentals)")}
             if "expense_ratio" not in columns:
                 db.execute("ALTER TABLE fundamentals ADD COLUMN expense_ratio REAL")
+            for column in ("country", "sector_weights", "country_weights"):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE fundamentals ADD COLUMN {column} TEXT")
 
     def replace_bars(self, ticker: str, rows: Sequence[tuple[date, float]]) -> None:
         key = ticker.upper()
@@ -132,6 +141,7 @@ class PriceStore:
         facts: Fundamentals,
         statement: StatementFacts,
         expense_ratio: float | None = None,
+        allocation: Allocation | None = None,
     ) -> None:
         as_of = statement.as_of.isoformat() if statement.as_of else None
         with self._connect() as db:
@@ -140,8 +150,9 @@ class PriceStore:
                 INSERT INTO fundamentals (
                     ticker, name, sector, trailing_pe, dividend_yield, market_cap,
                     currency, ev_to_ebitda, profit_margin, revenue_growth,
-                    debt_to_equity, source, as_of, expense_ratio
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    debt_to_equity, source, as_of, expense_ratio,
+                    country, sector_weights, country_weights
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(ticker) DO UPDATE SET
                     name = excluded.name,
                     sector = excluded.sector,
@@ -155,7 +166,10 @@ class PriceStore:
                     debt_to_equity = excluded.debt_to_equity,
                     source = excluded.source,
                     as_of = excluded.as_of,
-                    expense_ratio = excluded.expense_ratio
+                    expense_ratio = excluded.expense_ratio,
+                    country = excluded.country,
+                    sector_weights = excluded.sector_weights,
+                    country_weights = excluded.country_weights
                 """,
                 (
                     facts.ticker.upper(),
@@ -172,6 +186,15 @@ class PriceStore:
                     statement.source,
                     as_of,
                     expense_ratio,
+                    facts.country,
+                    (
+                        json.dumps(dict(allocation.sectors))
+                        if allocation and allocation.sectors
+                        else None
+                    ),
+                    json.dumps(dict(allocation.countries))
+                    if allocation and allocation.countries
+                    else None,
                 ),
             )
 
@@ -193,6 +216,7 @@ class PriceStore:
             dividend_yield=row["dividend_yield"],
             market_cap=row["market_cap"],
             currency=row["currency"],
+            country=row["country"] or "",
         )
         statement = StatementFacts(
             trailing_pe=row["trailing_pe"],
@@ -217,6 +241,23 @@ class PriceStore:
         as_of = date.fromisoformat(row["as_of"]) if row["as_of"] else None
         return Charge(float(row["expense_ratio"]), "Price source", as_of)
 
+    def allocation(self, ticker: str) -> Allocation | None:
+        key = ticker.upper()
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT sector_weights, country_weights, as_of FROM fundamentals WHERE ticker = ?",
+                (key,),
+            ).fetchone()
+        if row is None:
+            return None
+        as_of = date.fromisoformat(row["as_of"]) if row["as_of"] else None
+        return allocation_from_maps(
+            _json_map(row["sector_weights"]),
+            _json_map(row["country_weights"]),
+            source="Price source",
+            as_of=as_of,
+        )
+
     def latest_day(self) -> date | None:
         with self._connect() as db:
             row = db.execute("SELECT MAX(day) AS day FROM bars").fetchone()
@@ -228,6 +269,22 @@ class PriceStore:
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
         return db
+
+
+def _json_map(raw: object) -> dict[str, float] | None:
+    if not isinstance(raw, str) or not raw:
+        return None
+    try:
+        loaded = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(loaded, dict):
+        return None
+    parsed: dict[str, float] = {}
+    for key, value in loaded.items():
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            parsed[str(key)] = float(value)
+    return parsed or None
 
 
 class DiskMarket:
@@ -243,6 +300,12 @@ class DiskMarket:
         if not bars:
             raise MarketDataError(f"no saved prices for {ticker}")
         return bars
+
+    def allocation(self, ticker: str) -> Allocation | None:
+        return self.store.allocation(ticker)
+
+    def country(self, ticker: str) -> str:
+        return self.fundamentals(ticker).country
 
     def expense_ratio(self, ticker: str) -> Charge:
         return self.store.expense_ratio(ticker)
@@ -348,6 +411,7 @@ def refresh_store(
                 fundamentals_from_info(key, info),
                 statement_from_info(info, source="yfinance", as_of=end),
                 expense_ratio_from_info(info),
+                allocation_from_info(info),
             )
         saved.append(ticker.upper())
     for status, code, payload in fx_rows:

@@ -8,6 +8,10 @@ from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
 from investment_signals.plugins.investing.fees import fund_costs
+from investment_signals.plugins.investing.lookthrough import (
+    portfolio_exposure,
+    resolve_allocation,
+)
 from investment_signals.plugins.investing.manual_prices import (
     load_manual_prices,
     manual_prices_path,
@@ -28,6 +32,18 @@ from investment_signals.settings import SettingsError, effective_settings, try_s
 from investment_signals.web import periods
 from investment_signals.web.format import account_label, instrument_label, money, percent
 from investment_signals.web.paths import WebPaths, price_store_path
+
+
+@dataclass(frozen=True)
+class ExposureRow:
+    """One fund or ETF and whether its split was available."""
+
+    ticker: str
+    name: str
+    sectors: str
+    countries: str
+    source: str
+    as_of: str
 
 
 @dataclass(frozen=True)
@@ -88,6 +104,8 @@ class Dashboard:
     fund_rows: tuple[FundCostRow, ...] = ()
     fund_total: str = ""
     fund_note: str = ""
+    exposure_rows: tuple[ExposureRow, ...] = ()
+    exposure_note: str = ""
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -129,6 +147,17 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
                 sectors,
                 euro_marks=marks,
                 mark_as_of=mark_as_of,
+            )
+            exposure = portfolio_exposure(risk.holdings, priced, sectors, market)
+            risk = compute_risk(
+                covered,
+                prices,
+                fx,
+                sectors,
+                euro_marks=marks,
+                mark_as_of=mark_as_of,
+                sector_weights=list(exposure.sectors),
+                country_weights=list(exposure.countries),
             )
             series = euro_value_series(covered, prices, fx, euro_marks=marks, mark_as_of=mark_as_of)
         except (MarketDataError, RiskError) as exc:
@@ -183,6 +212,17 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         {item.ticker: item.market_value_eur for item in risk.holdings} if risk is not None else {}
     )
     costs = fund_costs(list(portfolio.holdings), values, market)
+    exposure_rows = tuple(
+        _exposure_row(holding, market)
+        for holding in portfolio.holdings
+        if holding.instrument in {"etf", "fund"}
+    )
+    exposure_note = (
+        "A fund is split by country and sector when an allocation is known. "
+        "The price source is used when it has a split. Otherwise the split entered "
+        "on the holding is used. A missing split is left blank, and that fund stays "
+        "in the ETF or Fund group."
+    )
     fund_rows = tuple(_fund_row(item) for item in costs.rows)
     fund_total = ""
     fund_note = ""
@@ -247,6 +287,36 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         fund_rows=fund_rows,
         fund_total=fund_total,
         fund_note=fund_note,
+        exposure_rows=exposure_rows,
+        exposure_note=exposure_note,
+    )
+
+
+def _weight_line(weights: tuple[tuple[str, float], ...]) -> str:
+    return ", ".join(f"{name} {weight * 100:.1f}%" for name, weight in weights)
+
+
+def _exposure_row(holding: object, market: object) -> ExposureRow:
+    from investment_signals.plugins.investing.models import Holding
+
+    assert isinstance(holding, Holding)
+    allocation = resolve_allocation(holding, market)
+    sectors = ""
+    countries = ""
+    source = ""
+    as_of = ""
+    if allocation is not None:
+        sectors = _weight_line(allocation.sectors)
+        countries = _weight_line(allocation.countries)
+        source = allocation.source
+        as_of = allocation.as_of.isoformat() if allocation.as_of else ""
+    return ExposureRow(
+        ticker=holding.ticker,
+        name=holding.name,
+        sectors=sectors,
+        countries=countries,
+        source=source,
+        as_of=as_of,
     )
 
 

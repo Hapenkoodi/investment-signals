@@ -64,6 +64,9 @@ class Holding:
         price_date: date | None = None,
         ongoing_charge_pct: float | None = None,
         ongoing_charge_date: date | None = None,
+        sector_weights: tuple[tuple[str, float], ...] = (),
+        country_weights: tuple[tuple[str, float], ...] = (),
+        allocation_date: date | None = None,
     ) -> None:
         self.ticker = ticker
         self.name = name
@@ -77,6 +80,9 @@ class Holding:
         self.price_date = price_date
         self.ongoing_charge_pct = ongoing_charge_pct
         self.ongoing_charge_date = ongoing_charge_date
+        self.sector_weights = sector_weights
+        self.country_weights = country_weights
+        self.allocation_date = allocation_date
 
 
 class Portfolio:
@@ -125,6 +131,7 @@ class Fundamentals:
         dividend_yield: float | None,
         market_cap: float | None,
         currency: str,
+        country: str = "",
     ) -> None:
         self.ticker = ticker
         self.name = name
@@ -133,6 +140,7 @@ class Fundamentals:
         self.dividend_yield = dividend_yield
         self.market_cap = market_cap
         self.currency = currency
+        self.country = country
 
 
 class PolicyRate:
@@ -214,6 +222,7 @@ class RiskReport:
         largest_ticker: str,
         sector_weights: list[tuple[str, float]],
         alerts: list[Alert],
+        country_weights: list[tuple[str, float]] | None = None,
     ) -> None:
         self.as_of = as_of
         self.window_start = window_start
@@ -229,3 +238,4 @@ class RiskReport:
         self.largest_ticker = largest_ticker
         self.sector_weights = sector_weights
         self.alerts = alerts
+        self.country_weights = country_weights or []

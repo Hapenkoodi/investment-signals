@@ -80,6 +80,8 @@ def render_brief(
     lines.extend(_risk_lines(risk))
     lines.extend(["", "### Sector weights", ""])
     lines.extend(_sector_table(risk))
+    lines.extend(["", "### Country weights", ""])
+    lines.extend(_country_table(risk))
     lines.extend(["", "### Risk notes", "", f"**{risk_notes.headline}**", ""])
     lines.extend(_paragraphs(risk_notes.paragraphs))
     lines.extend(["", "## Tax", ""])
@@ -222,9 +224,28 @@ def _risk_lines(risk: RiskReport) -> list[str]:
 def _sector_table(risk: RiskReport) -> list[str]:
     if not risk.sector_weights:
         return ["No sector data."]
-    lines = ["| Sector | Weight of invested capital |", "| --- | ---: |"]
+    lines = [
+        "Funds are split into their own sectors when an allocation is known.",
+        "",
+        "| Sector | Weight of invested capital |",
+        "| --- | ---: |",
+    ]
     for sector, weight in risk.sector_weights:
         lines.append(f"| {sector} | {pct(weight)} |")
+    return lines
+
+
+def _country_table(risk: RiskReport) -> list[str]:
+    if not risk.country_weights:
+        return ["No country data."]
+    lines = [
+        "Funds are split by country when an allocation is known. A missing country is Unknown.",
+        "",
+        "| Country | Weight of invested capital |",
+        "| --- | ---: |",
+    ]
+    for country, weight in risk.country_weights:
+        lines.append(f"| {country} | {pct(weight)} |")
     return lines
 
 

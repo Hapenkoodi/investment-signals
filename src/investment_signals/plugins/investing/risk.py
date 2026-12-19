@@ -62,6 +62,8 @@ def compute_risk(
     euro_marks: dict[str, float] | None = None,
     mark_as_of: date | None = None,
     missing: list[str] | None = None,
+    sector_weights: list[tuple[str, float]] | None = None,
+    country_weights: list[tuple[str, float]] | None = None,
 ) -> RiskReport:
     """Mark the portfolio to the aligned price window and score the rules.
 
@@ -97,7 +99,11 @@ def compute_risk(
     cash_weight = portfolio.cash_eur / values[-1] if values[-1] else 0.0
     hhi = sum(weight * weight for weight in weights) + cash_weight * cash_weight
     largest = max(snapshots, key=lambda snapshot: snapshot.weight)
-    sectors_ranked = _sector_weights(snapshots)
+    sectors_ranked = (
+        sorted(sector_weights, key=lambda item: (-item[1], item[0]))
+        if sector_weights is not None
+        else _sector_weights(snapshots)
+    )
     alerts = _alerts(
         snapshots=snapshots,
         largest=largest,
@@ -122,6 +128,7 @@ def compute_risk(
         largest_ticker=largest.ticker,
         sector_weights=sectors_ranked,
         alerts=alerts,
+        country_weights=list(country_weights or []),
     )
 
 
