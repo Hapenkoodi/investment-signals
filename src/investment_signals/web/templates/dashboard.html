@@ -75,8 +75,13 @@
     </article>
     <article class="panel">
       <h2>Sectors</h2>
-      <p class="note">Share of invested capital, excluding cash.</p>
+      <p class="note">Share of invested capital, excluding cash. A fund is split into its sectors when an allocation is known.</p>
       {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.sectors }}{% endif %}
+    </article>
+    <article class="panel">
+      <h2>Countries</h2>
+      <p class="note">Share of invested capital, excluding cash. A missing country is Unknown.</p>
+      {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.countries }}{% endif %}
     </article>
   </section>
 
@@ -144,6 +149,37 @@
       {% endif %}
     </div>
   </section>
+
+  {% if figures.exposure_rows %}
+  <section class="panel">
+    <h2>Fund allocations</h2>
+    <p class="note">{{ figures.exposure_note }}</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow fees">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Sectors</th>
+            <th>Countries</th>
+            <th>Source</th>
+            <th class="when">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in figures.exposure_rows %}
+          <tr>
+            <td data-label="">{{ row.name }}<br><small>{{ row.ticker }}</small></td>
+            <td data-label="Sectors">{{ row.sectors }}</td>
+            <td data-label="Countries">{{ row.countries }}</td>
+            <td data-label="Source">{{ row.source }}</td>
+            <td class="when" data-label="Date">{{ row.as_of }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
 
   {% if figures.fund_rows %}
   <section class="panel">

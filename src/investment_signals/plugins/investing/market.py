@@ -23,6 +23,7 @@ from investment_signals.plugins.investing.fees import (
     plausible_ratio,
 )
 from investment_signals.plugins.investing.indicators import StatementFacts
+from investment_signals.plugins.investing.lookthrough import Allocation, allocation_from_maps
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
 
 # Deposit facility rate, last observation, SDMX CSV.
@@ -89,6 +90,9 @@ class FixtureMarket:
             _read_fundamentals(fundamentals_path) if fundamentals_path.exists() else {}
         )
         self._charges = _read_charges(fundamentals_path) if fundamentals_path.exists() else {}
+        self._allocations = (
+            _read_allocations(fundamentals_path) if fundamentals_path.exists() else {}
+        )
         self._statements = _read_statements(fundamentals_path) if fundamentals_path.exists() else {}
         policy_path = directory / "policy_rate.yaml"
         self._policy = (
@@ -120,6 +124,12 @@ class FixtureMarket:
         if found is not None:
             return found
         return Charge(None, "Demo data (fictional)", None)
+
+    def allocation(self, ticker: str) -> Allocation | None:
+        return self._allocations.get(ticker.upper())
+
+    def country(self, ticker: str) -> str:
+        return self.fundamentals(ticker).country
 
     def fx(self, currency: str) -> list[FxBar]:
         code = currency.upper()
@@ -166,6 +176,7 @@ class YFinanceMarket:
         self._fx: dict[str, list[FxBar]] = {}
         self._fundamentals: dict[str, Fundamentals] = {}
         self._charges: dict[str, Charge] = {}
+        self._allocations: dict[str, Allocation | None] = {}
         self._info: dict[str, dict[str, Any] | None] = {}
         self._policy: PolicyRate | None = None
 
@@ -213,6 +224,19 @@ class YFinanceMarket:
                 ratio = fund_expense_ratio(ticker)
             self._charges[key] = Charge(ratio, self.source, self.end if ratio is not None else None)
         return self._charges[key]
+
+    def allocation(self, ticker: str) -> Allocation | None:
+        key = ticker.upper()
+        if key not in self._allocations:
+            info = self._load_info(ticker)
+            found = allocation_from_info(info) if info is not None else None
+            if found is None and _fund_quote(info):
+                found = fund_allocation(ticker, as_of=self.end)
+            self._allocations[key] = found
+        return self._allocations[key]
+
+    def country(self, ticker: str) -> str:
+        return self.fundamentals(ticker).country
 
     def statement(self, ticker: str, *, retrieved: date) -> StatementFacts:
         """Reported ratios from yfinance. Missing keys stay blank.
@@ -380,6 +404,7 @@ def fundamentals_from_info(ticker: str, info: dict[str, Any]) -> Fundamentals:
         dividend_yield=dividend,
         market_cap=_optional_float(info.get("marketCap")),
         currency=currency,
+        country=str(info.get("country") or ""),
     )
 
 
@@ -476,6 +501,10 @@ def _ticker_info(ticker: str) -> dict[str, Any]:
         ratio = fund_expense_ratio(ticker)
         if ratio is not None:
             info["annualReportExpenseRatio"] = ratio
+    if _fund_quote(info) and allocation_from_info(info) is None:
+        found = fund_allocation(ticker, as_of=None)
+        if found is not None and found.sectors:
+            info["sector_weights"] = dict(found.sectors)
     return info
 
 
@@ -612,8 +641,66 @@ def _read_fundamentals(path: Path) -> dict[str, Fundamentals]:
             dividend_yield=_optional_float(body.get("dividend_yield")),
             market_cap=_optional_float(body.get("market_cap")),
             currency=str(body.get("currency") or "EUR").upper(),
+            country=str(body.get("country") or ""),
         )
     return parsed
+
+
+def _read_allocations(path: Path) -> dict[str, Allocation]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        return {}
+    parsed: dict[str, Allocation] = {}
+    for ticker, body in raw.items():
+        if not isinstance(body, dict):
+            continue
+        as_of_raw = body.get("as_of")
+        as_of = date.fromisoformat(str(as_of_raw)) if as_of_raw else None
+        found = allocation_from_maps(
+            body.get("sector_weights"),
+            body.get("country_weights"),
+            source="Demo data (fictional)",
+            as_of=as_of,
+        )
+        if found is not None:
+            parsed[str(ticker).upper()] = found
+    return parsed
+
+
+def allocation_from_info(info: dict[str, Any]) -> Allocation | None:
+    """A split already attached to an info dict by the refresh."""
+
+    return allocation_from_maps(
+        info.get("sector_weights"),
+        info.get("country_weights"),
+        source="yfinance",
+        as_of=None,
+    )
+
+
+def fund_allocation(ticker: str, *, as_of: date | None) -> Allocation | None:
+    """Yahoo sector weights for a fund or ETF. Country weights are not in this source."""
+
+    _refuse_isin(ticker)
+    try:
+        import yfinance as yf
+    except ImportError:
+        return None
+    try:
+        weights = yf.Ticker(ticker).funds_data.sector_weightings
+    except (
+        MarketDataError,
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        RuntimeError,
+        AttributeError,
+    ):
+        return None
+    if not isinstance(weights, dict):
+        return None
+    return allocation_from_maps(weights, None, source="yfinance", as_of=as_of)
 
 
 def _read_policy(path: Path) -> PolicyRate:

@@ -45,6 +45,9 @@ class HoldingForm(BaseModel):
     price_date: date | None = None
     ongoing_charge_pct: float | None = None
     ongoing_charge_date: date | None = None
+    sector_weights: tuple[tuple[str, float], ...] = ()
+    country_weights: tuple[tuple[str, float], ...] = ()
+    allocation_date: date | None = None
 
     @field_validator("ticker")
     @classmethod
@@ -59,6 +62,9 @@ class HoldingForm(BaseModel):
             raise ValueError("A manual ongoing charge and its date are entered together.")
         if self.ongoing_charge_pct is not None and not 0 <= self.ongoing_charge_pct <= 10:
             raise ValueError("An ongoing charge is a percent from 0 to 10.")
+        has_split = bool(self.sector_weights or self.country_weights)
+        if has_split != (self.allocation_date is not None):
+            raise ValueError("A sector or country split and its date are entered together.")
         return self
 
     @field_validator("name")
@@ -197,6 +203,9 @@ def _holding(form: HoldingForm) -> Holding:
         price_date=form.price_date,
         ongoing_charge_pct=form.ongoing_charge_pct,
         ongoing_charge_date=form.ongoing_charge_date,
+        sector_weights=form.sector_weights,
+        country_weights=form.country_weights,
+        allocation_date=form.allocation_date,
     )
 
 

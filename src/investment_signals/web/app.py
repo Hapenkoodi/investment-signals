@@ -24,6 +24,7 @@ from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
 from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
+from investment_signals.plugins.investing.lookthrough import format_weight_text, parse_weight_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
 from investment_signals.plugins.investing.watchlist import (
@@ -66,6 +67,7 @@ from investment_signals.web.watch import load_watch_rows
 
 _ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(_ROOT / "templates"))
+templates.env.filters["weight_text"] = format_weight_text
 
 
 def _whole(value: object) -> object:
@@ -735,6 +737,15 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
         )
         charge = float(charge_text) if charge_text else None
         charge_day = str(raw.get("ongoing_charge_date", "")).strip()
+        sector_text = str(raw.get("sector_weights", "")).strip()
+        country_text = str(raw.get("country_weights", "")).strip()
+        sector_weights = parse_weight_text(sector_text) if sector_text else ()
+        country_weights = parse_weight_text(country_text, sectors=False) if country_text else ()
+        if sector_text and sector_weights is None:
+            return None, "A sector split is names and percents that add up to about 100."
+        if country_text and country_weights is None:
+            return None, "A country split is names and percents that add up to about 100."
+        allocation_day = str(raw.get("allocation_date", "")).strip()
         form = HoldingForm.model_validate(
             {
                 "ticker": raw.get("ticker", ""),
@@ -749,6 +760,9 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
                 "price_date": day_text or None,
                 "ongoing_charge_pct": charge,
                 "ongoing_charge_date": charge_day or None,
+                "sector_weights": sector_weights or (),
+                "country_weights": country_weights or (),
+                "allocation_date": allocation_day or None,
             }
         )
     except (ValidationError, ValueError) as exc:
@@ -908,6 +922,9 @@ def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]
         price_date=None,
         ongoing_charge_pct=None,
         ongoing_charge_date=None,
+        sector_weights=(),
+        country_weights=(),
+        allocation_date=None,
         account="arvo-osuustili",
     )
     return draft, match.ticker

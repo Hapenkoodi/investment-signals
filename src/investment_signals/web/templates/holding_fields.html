@@ -41,6 +41,17 @@
 <label>Charge date
   <input name="ongoing_charge_date" type="date" value="{{ holding.ongoing_charge_date.isoformat() if holding and holding.ongoing_charge_date else '' }}">
 </label>
+<label>Sector split, percent
+  <input name="sector_weights" value="{{ holding.sector_weights | weight_text if holding and holding.sector_weights is defined else '' }}" maxlength="240">
+</label>
+<p class="note">For an ETF or a fund, when the price source has no sector split. Example: Technology: 40, Industrials: 60. The percents must add up to about 100. Enter the date with the split.</p>
+<label>Country split, percent
+  <input name="country_weights" value="{{ holding.country_weights | weight_text if holding and holding.country_weights is defined else '' }}" maxlength="240">
+</label>
+<p class="note">Example: Finland: 70, Sweden: 30. A split from the price source is used instead, when the source has one.</p>
+<label>Allocation date
+  <input name="allocation_date" type="date" value="{{ holding.allocation_date.isoformat() if holding and holding.allocation_date else '' }}">
+</label>
 <label>Account
   <select name="account">
     <option value="arvo-osuustili" {% if holding and holding.account == 'arvo-osuustili' %}selected{% endif %}>Book-entry account</option>

@@ -8,6 +8,7 @@ from html import escape
 
 from markupsafe import Markup
 
+from investment_signals.plugins.investing.lookthrough import portfolio_exposure
 from investment_signals.plugins.investing.manual_prices import (
     load_manual_prices,
     manual_prices_path,
@@ -30,6 +31,7 @@ class Charts:
     value: Markup
     weights: Markup
     sectors: Markup
+    countries: Markup
     error: str | None
 
 
@@ -59,6 +61,17 @@ def load_charts(paths: WebPaths, period: str = periods.DEFAULT) -> Charts:
     try:
         series = euro_value_series(covered, prices, fx, euro_marks=marks, mark_as_of=mark_as_of)
         risk = compute_risk(covered, prices, fx, sectors, euro_marks=marks, mark_as_of=mark_as_of)
+        exposure = portfolio_exposure(risk.holdings, priced, sectors, market)
+        risk = compute_risk(
+            covered,
+            prices,
+            fx,
+            sectors,
+            euro_marks=marks,
+            mark_as_of=mark_as_of,
+            sector_weights=list(exposure.sectors),
+            country_weights=list(exposure.countries),
+        )
     except (MarketDataError, RiskError) as exc:
         return _empty(str(exc))
     # Names, not tickers: a fund ticker such as 0P00006STJ.F says nothing.
@@ -71,13 +84,14 @@ def load_charts(paths: WebPaths, period: str = periods.DEFAULT) -> Charts:
         value=_value_chart(series),
         weights=_bar_chart(weight_rows, cash=("Cash", cash_weight)),
         sectors=_bar_chart([(name, weight, "") for name, weight in risk.sector_weights]),
+        countries=_bar_chart([(name, weight, "") for name, weight in risk.country_weights]),
         error=None,
     )
 
 
 def _empty(message: str) -> Charts:
     blank = Markup("")
-    return Charts(value=blank, weights=blank, sectors=blank, error=message)
+    return Charts(value=blank, weights=blank, sectors=blank, countries=blank, error=message)
 
 
 def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:

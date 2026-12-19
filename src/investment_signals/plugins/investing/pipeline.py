@@ -43,6 +43,7 @@ from investment_signals.plugins.investing.agents import (
 )
 from investment_signals.plugins.investing.brief import render_brief
 from investment_signals.plugins.investing.instruments import grouping_sector
+from investment_signals.plugins.investing.lookthrough import portfolio_exposure
 from investment_signals.plugins.investing.manual_prices import (
     blank_fundamentals,
     euro_mark,
@@ -305,6 +306,18 @@ def _stages(
                 euro_marks=euro_marks,
                 mark_as_of=mark_as_of,
                 missing=skipped,
+            )
+            exposure = portfolio_exposure(state.risk.holdings, priced, sectors, market)
+            state.risk = compute_risk(
+                covered,
+                prices,
+                fx,
+                sectors,
+                euro_marks=euro_marks,
+                mark_as_of=mark_as_of,
+                missing=skipped,
+                sector_weights=list(exposure.sectors),
+                country_weights=list(exposure.countries),
             )
         except RiskError as exc:
             raise BriefError(str(exc)) from exc

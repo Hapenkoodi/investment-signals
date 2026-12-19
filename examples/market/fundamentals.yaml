@@ -6,6 +6,7 @@ NOKIA.HE:
   dividend_yield: 0.025
   market_cap: 28000000000
   currency: EUR
+  country: Finland
   as_of: 2026-12-11
   ev_to_ebitda: 8.4
   profit_margin: 0.062
@@ -18,6 +19,7 @@ FORTUM.HE:
   dividend_yield: 0.041
   market_cap: 13000000000
   currency: EUR
+  country: Finland
   as_of: 2026-12-11
 NDA-FI.HE:
   name: Nordea Bank
@@ -26,6 +28,7 @@ NDA-FI.HE:
   dividend_yield: 0.068
   market_cap: 42000000000
   currency: EUR
+  country: Finland
   as_of: 2026-12-11
 VOLV-B.ST:
   name: Volvo B
@@ -34,6 +37,7 @@ VOLV-B.ST:
   dividend_yield: 0.032
   market_cap: 55000000000
   currency: SEK
+  country: Sweden
   as_of: 2026-12-11
 AAPL:
   name: Apple
@@ -42,6 +46,7 @@ AAPL:
   dividend_yield: 0.005
   market_cap: 3400000000000
   currency: USD
+  country: United States
   as_of: 2026-12-11
 MSFT:
   name: Microsoft
@@ -50,6 +55,7 @@ MSFT:
   dividend_yield: 0.008
   market_cap: 3100000000000
   currency: USD
+  country: United States
   as_of: 2026-12-11
 NORD.ETF:
   name: Nordic Equity ETF
@@ -57,6 +63,14 @@ NORD.ETF:
   currency: EUR
   as_of: 2026-12-11
   ongoing_charge: 0.0020
+  sector_weights:
+    Industrials: 0.40
+    Financials: 0.35
+    Technology: 0.25
+  country_weights:
+    Finland: 0.45
+    Sweden: 0.30
+    Denmark: 0.25
 KESKO.HE:
   name: Kesko
   sector: Consumer staples
@@ -64,6 +78,7 @@ KESKO.HE:
   dividend_yield: 0.034
   market_cap: 8000000000
   currency: EUR
+  country: Finland
   as_of: 2026-12-11
 NESTE.HE:
   name: Neste
@@ -72,4 +87,5 @@ NESTE.HE:
   dividend_yield: 0.029
   market_cap: 14000000000
   currency: EUR
+  country: Finland
   as_of: 2026-12-11

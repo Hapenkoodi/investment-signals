@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.9] - 2026-12-19
+
+### Added
+
+- Each fund and ETF can carry a country split and a sector split, from the price source or entered on the holding. The dashboard shows portfolio exposure by country and by sector with those funds opened up. The sector alert uses that opened split when it is known, and does not treat every ETF as one sector.
+
 ## [0.6.8] - 2026-12-19
 
 ### Added

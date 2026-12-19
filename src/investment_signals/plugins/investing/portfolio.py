@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 from investment_signals.plugins.investing.instruments import parse_instrument
+from investment_signals.plugins.investing.lookthrough import parse_weights
 from investment_signals.plugins.investing.manual_prices import quote_date
 from investment_signals.plugins.investing.models import Holding, Portfolio
 
@@ -133,6 +134,16 @@ def _holding(raw: object, path: Path) -> Holding:
         )
     if charge is not None and (charge < 0 or charge > 10):
         raise PortfolioError(f"{ticker} ongoing_charge_pct must be between 0 and 10")
+    sector_weights = _weights(raw.get("sector_weights"), ticker, "sector_weights", sectors=True)
+    country_weights = _weights(raw.get("country_weights"), ticker, "country_weights", sectors=False)
+    try:
+        allocated_on = quote_date(raw.get("allocation_date"))
+    except ValueError as exc:
+        raise PortfolioError(f"{ticker} has an allocation_date that is not a date") from exc
+    if (sector_weights or country_weights) and allocated_on is None:
+        raise PortfolioError(f"{ticker} needs allocation_date when a split is entered")
+    if allocated_on is not None and not sector_weights and not country_weights:
+        raise PortfolioError(f"{ticker} allocation_date needs a sector or country split")
     return Holding(
         ticker=ticker,
         name=name,
@@ -146,6 +157,9 @@ def _holding(raw: object, path: Path) -> Holding:
         price_date=priced_on,
         ongoing_charge_pct=charge,
         ongoing_charge_date=charged_on,
+        sector_weights=sector_weights,
+        country_weights=country_weights,
+        allocation_date=allocated_on,
     )
 
 
@@ -167,6 +181,12 @@ def _holding_payload(holding: Holding) -> dict[str, object]:
     if holding.ongoing_charge_pct is not None and holding.ongoing_charge_date is not None:
         payload["ongoing_charge_pct"] = holding.ongoing_charge_pct
         payload["ongoing_charge_date"] = holding.ongoing_charge_date.isoformat()
+    if holding.allocation_date is not None and (holding.sector_weights or holding.country_weights):
+        if holding.sector_weights:
+            payload["sector_weights"] = dict(holding.sector_weights)
+        if holding.country_weights:
+            payload["country_weights"] = dict(holding.country_weights)
+        payload["allocation_date"] = holding.allocation_date.isoformat()
     return payload
 
 
@@ -190,6 +210,19 @@ def _portfolio(
         cash_eur=cash_eur,
         holdings=holdings,
     )
+
+
+def _weights(
+    raw: object, ticker: str, label: str, *, sectors: bool
+) -> tuple[tuple[str, float], ...]:
+    if raw is None or raw == "":
+        return ()
+    parsed = parse_weights(raw, sectors=sectors)
+    if parsed is None:
+        raise PortfolioError(
+            f"{ticker} {label} must be names with positive weights that add up to about 1"
+        )
+    return parsed
 
 
 def _number(value: object, label: str) -> float:

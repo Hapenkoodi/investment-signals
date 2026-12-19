@@ -61,3 +61,10 @@ holdings:
     price_date: 2026-12-11
     ongoing_charge_pct: 1.20
     ongoing_charge_date: 2026-12-11
+    sector_weights:
+      Technology: 0.55
+      Healthcare: 0.45
+    country_weights:
+      United States: 0.60
+      Finland: 0.40
+    allocation_date: 2026-12-11
