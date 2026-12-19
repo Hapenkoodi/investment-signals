@@ -7,11 +7,17 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.11] - 2026-12-19
+
+### Changed
+
+- Public documentation no longer names a personal OpenClaw assistant. The MCP notes describe an OpenClaw assistant or another MCP client. When that client uses Poe or another external model, the tool figures are in the prompt that model sees.
+
 ## [0.6.10] - 2026-12-19
 
 ### Added
 
-- A local read-only MCP server, `investment-signals mcp`, returns portfolio figures, a holding's return, the tax year, a sale preview that is not recorded, and a search of the local documents. There is no trading tool. Sue can call it through OpenClaw. The tool figures are in the prompt Sue's model sees.
+- A local read-only MCP server, `investment-signals mcp`, returns portfolio figures, a holding's return, the tax year, a sale preview that is not recorded, and a search of the local documents. There is no trading tool. An OpenClaw assistant can call it. The tool figures are in the prompt that assistant's model sees.
 
 ## [0.6.9] - 2026-12-19
 

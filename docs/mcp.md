@@ -1,6 +1,6 @@
 # Read-only MCP server
 
-`investment-signals mcp` serves portfolio tools on stdin and stdout. It does not open a network port. Sue, through OpenClaw, can call the tools and answer a Telegram question with the figures the tools return. The model writes the sentence. The tools compute the numbers.
+`investment-signals mcp` serves portfolio tools on stdin and stdout. It does not open a network port. An OpenClaw assistant, or another MCP client, can call the tools and answer a Telegram question with the figures the tools return. The model writes the sentence. The tools compute the numbers.
 
 The tools are read-only:
 
@@ -24,7 +24,7 @@ uv run investment-signals mcp
 
 The process reads `data/private/` the same way the dashboard does. On first start it copies the fictional examples there if those files are missing.
 
-## Connect Sue
+## Connect an OpenClaw assistant
 
 OpenClaw starts a local MCP server from `mcp.servers`. Put the checkout path in `cwd`. Do not put an API key in this file.
 
@@ -50,8 +50,8 @@ openclaw gateway restart
 openclaw mcp list
 ```
 
-Ask Sue in Telegram, for example, for Nokia's return or for the tax effect of selling 10 Nokia shares. Tell Sue to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
+Ask your OpenClaw assistant in Telegram, for example, for Nokia's return or for the tax effect of selling 10 Nokia shares. Tell the assistant to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
 
 ## What leaves the machine
 
-The MCP server itself stays on this machine. When Sue answers, the tool result, including amounts, is part of the prompt Sue's model sees. If that model is Poe, Poe and the model provider receive those portfolio figures. The dashboard brief is different: that prompt names companies and does not carry amounts. See [SECURITY.md](../SECURITY.md).
+The MCP server itself stays on this machine. When an assistant answers, the tool result, including amounts, is part of the prompt that assistant's model sees. If that model is Poe or another external provider, that provider receives those portfolio figures. The dashboard brief is different: that prompt names companies and does not carry amounts. See [SECURITY.md](../SECURITY.md).
