@@ -17,6 +17,10 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
+from investment_signals.plugins.investing.dividends import (
+    DividendQuote,
+    dividend_rate_from_info,
+)
 from investment_signals.plugins.investing.fees import Charge, expense_ratio_from_info
 from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.lookthrough import Allocation, allocation_from_maps
@@ -89,7 +93,8 @@ class PriceStore:
                     expense_ratio REAL,
                     country TEXT,
                     sector_weights TEXT,
-                    country_weights TEXT
+                    country_weights TEXT,
+                    dividend_rate REAL
                 );
                 """
             )
@@ -99,6 +104,8 @@ class PriceStore:
             for column in ("country", "sector_weights", "country_weights"):
                 if column not in columns:
                     db.execute(f"ALTER TABLE fundamentals ADD COLUMN {column} TEXT")
+            if "dividend_rate" not in columns:
+                db.execute("ALTER TABLE fundamentals ADD COLUMN dividend_rate REAL")
 
     def replace_bars(self, ticker: str, rows: Sequence[tuple[date, float]]) -> None:
         key = ticker.upper()
@@ -142,6 +149,7 @@ class PriceStore:
         statement: StatementFacts,
         expense_ratio: float | None = None,
         allocation: Allocation | None = None,
+        dividend_rate: float | None = None,
     ) -> None:
         as_of = statement.as_of.isoformat() if statement.as_of else None
         with self._connect() as db:
@@ -151,8 +159,8 @@ class PriceStore:
                     ticker, name, sector, trailing_pe, dividend_yield, market_cap,
                     currency, ev_to_ebitda, profit_margin, revenue_growth,
                     debt_to_equity, source, as_of, expense_ratio,
-                    country, sector_weights, country_weights
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    country, sector_weights, country_weights, dividend_rate
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(ticker) DO UPDATE SET
                     name = excluded.name,
                     sector = excluded.sector,
@@ -169,7 +177,8 @@ class PriceStore:
                     expense_ratio = excluded.expense_ratio,
                     country = excluded.country,
                     sector_weights = excluded.sector_weights,
-                    country_weights = excluded.country_weights
+                    country_weights = excluded.country_weights,
+                    dividend_rate = excluded.dividend_rate
                 """,
                 (
                     facts.ticker.upper(),
@@ -195,6 +204,7 @@ class PriceStore:
                     json.dumps(dict(allocation.countries))
                     if allocation and allocation.countries
                     else None,
+                    dividend_rate,
                 ),
             )
 
@@ -240,6 +250,18 @@ class PriceStore:
             return Charge(None, "", None)
         as_of = date.fromisoformat(row["as_of"]) if row["as_of"] else None
         return Charge(float(row["expense_ratio"]), "Price source", as_of)
+
+    def dividend_rate(self, ticker: str) -> DividendQuote:
+        key = ticker.upper()
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT dividend_rate, as_of FROM fundamentals WHERE ticker = ?",
+                (key,),
+            ).fetchone()
+        if row is None or row["dividend_rate"] is None:
+            return DividendQuote(None, "", None)
+        as_of = date.fromisoformat(row["as_of"]) if row["as_of"] else None
+        return DividendQuote(float(row["dividend_rate"]), "Price source", as_of)
 
     def allocation(self, ticker: str) -> Allocation | None:
         key = ticker.upper()
@@ -309,6 +331,9 @@ class DiskMarket:
 
     def expense_ratio(self, ticker: str) -> Charge:
         return self.store.expense_ratio(ticker)
+
+    def dividend_rate(self, ticker: str) -> DividendQuote:
+        return self.store.dividend_rate(ticker)
 
     def fundamentals(self, ticker: str) -> Fundamentals:
         found = self.store.facts(ticker)
@@ -412,6 +437,7 @@ def refresh_store(
                 statement_from_info(info, source="yfinance", as_of=end),
                 expense_ratio_from_info(info),
                 allocation_from_info(info),
+                dividend_rate_from_info(info),
             )
         saved.append(ticker.upper())
     for status, code, payload in fx_rows:

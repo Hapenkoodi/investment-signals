@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.12] - 2026-12-19
+
+### Added
+
+- The portfolio page estimates dividends for the next 12 months, holding by holding, before and after tax. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. The annual amount comes from the price source when that source has one, and otherwise from an amount entered on the holding. Each row shows the source and the date. The total is marked as an estimate. A missing amount is left blank and is left out of the total.
+
 ## [0.6.11] - 2026-12-19
 
 ### Changed

@@ -17,6 +17,11 @@ from typing import Any, Protocol
 import httpx
 import yaml
 
+from investment_signals.plugins.investing.dividends import (
+    DividendQuote,
+    dividend_rate_from_info,
+    plausible_dividend,
+)
 from investment_signals.plugins.investing.fees import (
     Charge,
     expense_ratio_from_info,
@@ -69,6 +74,9 @@ class MarketData(Protocol):
     def expense_ratio(self, ticker: str) -> Charge:
         """Ongoing charge as a fraction. A missing charge has ratio None."""
 
+    def dividend_rate(self, ticker: str) -> DividendQuote:
+        """Annual dividend per share. A missing amount has per_share None."""
+
     def fx(self, currency: str) -> list[FxBar]:
         """Euros per one unit of ``currency``. EUR does not need a series."""
 
@@ -90,6 +98,7 @@ class FixtureMarket:
             _read_fundamentals(fundamentals_path) if fundamentals_path.exists() else {}
         )
         self._charges = _read_charges(fundamentals_path) if fundamentals_path.exists() else {}
+        self._dividends = _read_dividends(fundamentals_path) if fundamentals_path.exists() else {}
         self._allocations = (
             _read_allocations(fundamentals_path) if fundamentals_path.exists() else {}
         )
@@ -124,6 +133,12 @@ class FixtureMarket:
         if found is not None:
             return found
         return Charge(None, "Demo data (fictional)", None)
+
+    def dividend_rate(self, ticker: str) -> DividendQuote:
+        found = self._dividends.get(ticker.upper())
+        if found is not None:
+            return found
+        return DividendQuote(None, "Demo data (fictional)", None)
 
     def allocation(self, ticker: str) -> Allocation | None:
         return self._allocations.get(ticker.upper())
@@ -176,6 +191,7 @@ class YFinanceMarket:
         self._fx: dict[str, list[FxBar]] = {}
         self._fundamentals: dict[str, Fundamentals] = {}
         self._charges: dict[str, Charge] = {}
+        self._dividends: dict[str, DividendQuote] = {}
         self._allocations: dict[str, Allocation | None] = {}
         self._info: dict[str, dict[str, Any] | None] = {}
         self._policy: PolicyRate | None = None
@@ -224,6 +240,16 @@ class YFinanceMarket:
                 ratio = fund_expense_ratio(ticker)
             self._charges[key] = Charge(ratio, self.source, self.end if ratio is not None else None)
         return self._charges[key]
+
+    def dividend_rate(self, ticker: str) -> DividendQuote:
+        key = ticker.upper()
+        if key not in self._dividends:
+            info = self._load_info(ticker)
+            amount = dividend_rate_from_info(info) if info is not None else None
+            self._dividends[key] = DividendQuote(
+                amount, self.source, self.end if amount is not None else None
+            )
+        return self._dividends[key]
 
     def allocation(self, ticker: str) -> Allocation | None:
         key = ticker.upper()
@@ -578,6 +604,25 @@ def _read_charges(path: Path) -> dict[str, Charge]:
         as_of_raw = body.get("as_of")
         as_of = date.fromisoformat(str(as_of_raw)) if as_of_raw else None
         parsed[str(ticker).upper()] = Charge(ratio, "Demo data (fictional)", as_of)
+    return parsed
+
+
+def _read_dividends(path: Path) -> dict[str, DividendQuote]:
+    """Optional ``dividend_rate`` on a fixture row. The value is per share."""
+
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        return {}
+    parsed: dict[str, DividendQuote] = {}
+    for ticker, body in raw.items():
+        if not isinstance(body, dict) or "dividend_rate" not in body:
+            continue
+        amount = plausible_dividend(body.get("dividend_rate"))
+        if amount is None:
+            continue
+        as_of_raw = body.get("as_of")
+        as_of = date.fromisoformat(str(as_of_raw)) if as_of_raw else None
+        parsed[str(ticker).upper()] = DividendQuote(amount, "Demo data (fictional)", as_of)
     return parsed
 
 

@@ -7,6 +7,7 @@ from datetime import date
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.dividends import dividend_forecast
 from investment_signals.plugins.investing.fees import fund_costs
 from investment_signals.plugins.investing.lookthrough import (
     portfolio_exposure,
@@ -59,6 +60,19 @@ class FundCostRow:
 
 
 @dataclass(frozen=True)
+class DividendForecastRow:
+    """One holding on the dividend forecast. A missing amount is an empty cell."""
+
+    ticker: str
+    name: str
+    gross: str
+    rule: str
+    after_tax: str
+    source: str
+    as_of: str
+
+
+@dataclass(frozen=True)
 class HoldingRow:
     ticker: str
     name: str
@@ -106,6 +120,9 @@ class Dashboard:
     fund_note: str = ""
     exposure_rows: tuple[ExposureRow, ...] = ()
     exposure_note: str = ""
+    dividend_rows: tuple[DividendForecastRow, ...] = ()
+    dividend_total: str = ""
+    dividend_note: str = ""
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -241,6 +258,32 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
                 f"{'fund or ETF has' if costs.missing == 1 else 'funds or ETFs have'} "
                 "no charge, so they are left out of the total."
             )
+    fx_rates = {item.ticker: item.fx_to_eur for item in risk.holdings} if risk is not None else {}
+    forecast = dividend_forecast(list(portfolio.holdings), fx_rates, market)
+    dividend_rows = tuple(_dividend_row(item) for item in forecast.rows)
+    dividend_total = ""
+    dividend_note = ""
+    if forecast.rows:
+        if forecast.gross_eur is None or forecast.after_tax_eur is None:
+            dividend_total = "No dividend amount is known, so the 12-month estimate is blank."
+        else:
+            dividend_total = (
+                f"Estimate: about {money(forecast.gross_eur)} before tax and "
+                f"{money(forecast.after_tax_eur)} after tax over the next 12 months."
+            )
+        dividend_note = (
+            "The amount is an estimate. It is the share count times the annual dividend "
+            "per share, converted to euros. A listed share is 85 percent taxable. An ETF "
+            "distribution and a fund profit share are 100 percent taxable. After tax uses "
+            "the 30 percent basic rate on that taxable share. The 34 percent bracket and "
+            "foreign withholding are not applied. A missing amount is left blank."
+        )
+        if forecast.missing:
+            dividend_note += (
+                f" {forecast.missing} "
+                f"{'holding has' if forecast.missing == 1 else 'holdings have'} "
+                "no dividend amount, so they are left out of the total."
+            )
     if tax.exemption and tax.losses_nondeductible:
         exemption = (
             "Gains are tax-free and losses are non-deductible (both sides are at most 1,000 EUR)."
@@ -289,6 +332,9 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         fund_note=fund_note,
         exposure_rows=exposure_rows,
         exposure_note=exposure_note,
+        dividend_rows=dividend_rows,
+        dividend_total=dividend_total,
+        dividend_note=dividend_note,
     )
 
 
@@ -315,6 +361,34 @@ def _exposure_row(holding: object, market: object) -> ExposureRow:
         name=holding.name,
         sectors=sectors,
         countries=countries,
+        source=source,
+        as_of=as_of,
+    )
+
+
+def _dividend_row(item: object) -> DividendForecastRow:
+    from investment_signals.plugins.investing.dividends import DividendRow
+
+    assert isinstance(item, DividendRow)
+    gross = ""
+    rule = ""
+    after_tax = ""
+    source = ""
+    as_of = ""
+    if item.quote.per_share is not None:
+        source = item.quote.source
+        as_of = item.quote.as_of.isoformat() if item.quote.as_of else ""
+        rule = item.rule
+    if item.gross_eur is not None:
+        gross = money(item.gross_eur)
+    if item.after_tax_eur is not None:
+        after_tax = money(item.after_tax_eur)
+    return DividendForecastRow(
+        ticker=item.ticker,
+        name=item.name,
+        gross=gross,
+        rule=rule,
+        after_tax=after_tax,
         source=source,
         as_of=as_of,
     )

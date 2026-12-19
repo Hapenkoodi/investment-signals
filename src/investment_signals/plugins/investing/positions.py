@@ -181,6 +181,8 @@ def from_transactions(portfolio: Portfolio, transactions: list[Transaction]) -> 
                 sector_weights=holding.sector_weights,
                 country_weights=holding.country_weights,
                 allocation_date=holding.allocation_date,
+                annual_dividend=holding.annual_dividend,
+                dividend_date=holding.dividend_date,
             )
         )
     for key, found in open_positions.items():

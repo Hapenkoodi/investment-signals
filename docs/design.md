@@ -38,6 +38,10 @@ A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA
 
 A fund or ETF is split by country and by sector when an allocation is known. The price source is used when it has a split. A split entered on the holding is used only for a dimension the source does not provide. The sector chart, the country chart, and the sector alert use that opened exposure. A fund with no sector split stays in the ETF or Fund group. A missing country is Unknown. Nothing is filled in by guessing.
 
+## Dividend forecast
+
+The portfolio page estimates dividends for the next 12 months, holding by holding. The annual amount per share comes from the price source when that source has one. An amount entered on the holding is used only when the source has none. The euro figure is the share count times that amount, converted at the latest euro rate. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. After tax subtracts the 30 percent basic rate from that taxable share. Each row shows the source and the date. The total is marked as an estimate. A missing amount is an empty cell, and that holding is left out of the total. The page does not invent a payment calendar.
+
 ## Fund costs
 
 Each fund and ETF on the portfolio page shows its ongoing charge as a percent, the source, and the date. The price source is used when it has a charge. A percent entered on the holding is used only when the source has none. The yearly euro amount is that charge times the current euro value, calculated in code. A missing charge is an empty cell, and that holding is left out of the total. The total says the costs are about that many euros a year. It is not a bill.

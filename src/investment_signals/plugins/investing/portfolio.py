@@ -144,6 +144,16 @@ def _holding(raw: object, path: Path) -> Holding:
         raise PortfolioError(f"{ticker} needs allocation_date when a split is entered")
     if allocated_on is not None and not sector_weights and not country_weights:
         raise PortfolioError(f"{ticker} allocation_date needs a sector or country split")
+    dividend_raw = raw.get("annual_dividend")
+    dividend = None if dividend_raw in {None, ""} else _number(dividend_raw, "annual_dividend")
+    try:
+        dividend_on = quote_date(raw.get("dividend_date"))
+    except ValueError as exc:
+        raise PortfolioError(f"{ticker} has a dividend_date that is not a date") from exc
+    if (dividend is None) != (dividend_on is None):
+        raise PortfolioError(f"{ticker} needs both annual_dividend and dividend_date, or neither")
+    if dividend is not None and dividend < 0:
+        raise PortfolioError(f"{ticker} annual_dividend cannot be negative")
     return Holding(
         ticker=ticker,
         name=name,
@@ -160,6 +170,8 @@ def _holding(raw: object, path: Path) -> Holding:
         sector_weights=sector_weights,
         country_weights=country_weights,
         allocation_date=allocated_on,
+        annual_dividend=dividend,
+        dividend_date=dividend_on,
     )
 
 
@@ -187,6 +199,9 @@ def _holding_payload(holding: Holding) -> dict[str, object]:
         if holding.country_weights:
             payload["country_weights"] = dict(holding.country_weights)
         payload["allocation_date"] = holding.allocation_date.isoformat()
+    if holding.annual_dividend is not None and holding.dividend_date is not None:
+        payload["annual_dividend"] = holding.annual_dividend
+        payload["dividend_date"] = holding.dividend_date.isoformat()
     return payload
 
 

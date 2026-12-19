@@ -181,6 +181,40 @@
   </section>
   {% endif %}
 
+  {% if figures.dividend_rows %}
+  <section class="panel">
+    <h2>Dividend forecast</h2>
+    <p>{{ figures.dividend_total }}</p>
+    <p class="note">{{ figures.dividend_note }}</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow fees">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th class="num">Before tax</th>
+            <th>Taxable</th>
+            <th class="num">After tax</th>
+            <th>Source</th>
+            <th class="when">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in figures.dividend_rows %}
+          <tr>
+            <td data-label="">{{ row.name }}<br><small>{{ row.ticker }}</small></td>
+            <td class="num" data-label="Before tax">{{ row.gross }}</td>
+            <td data-label="Taxable">{{ row.rule }}</td>
+            <td class="num" data-label="After tax">{{ row.after_tax }}</td>
+            <td data-label="Source">{{ row.source }}</td>
+            <td class="when" data-label="Date">{{ row.as_of }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
   {% if figures.fund_rows %}
   <section class="panel">
     <h2>Fund costs</h2>

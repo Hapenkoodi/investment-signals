@@ -4,6 +4,7 @@ NOKIA.HE:
   sector: Technology
   trailing_pe: 17.4
   dividend_yield: 0.025
+  dividend_rate: 0.14
   market_cap: 28000000000
   currency: EUR
   country: Finland
@@ -17,6 +18,7 @@ FORTUM.HE:
   sector: Utilities
   trailing_pe: 12.1
   dividend_yield: 0.041
+  dividend_rate: 0.60
   market_cap: 13000000000
   currency: EUR
   country: Finland
@@ -26,6 +28,7 @@ NDA-FI.HE:
   sector: Financials
   trailing_pe: 9.6
   dividend_yield: 0.068
+  dividend_rate: 0.80
   market_cap: 42000000000
   currency: EUR
   country: Finland
@@ -35,6 +38,7 @@ VOLV-B.ST:
   sector: Industrials
   trailing_pe: 13.2
   dividend_yield: 0.032
+  dividend_rate: 8.50
   market_cap: 55000000000
   currency: SEK
   country: Sweden
@@ -44,6 +48,7 @@ AAPL:
   sector: Technology
   trailing_pe: 31.5
   dividend_yield: 0.005
+  dividend_rate: 1.00
   market_cap: 3400000000000
   currency: USD
   country: United States
@@ -53,6 +58,7 @@ MSFT:
   sector: Technology
   trailing_pe: 34.2
   dividend_yield: 0.008
+  dividend_rate: 3.32
   market_cap: 3100000000000
   currency: USD
   country: United States
@@ -62,6 +68,7 @@ NORD.ETF:
   sector: Unknown
   currency: EUR
   as_of: 2026-12-11
+  dividend_rate: 1.20
   ongoing_charge: 0.0020
   sector_weights:
     Industrials: 0.40
@@ -76,6 +83,7 @@ KESKO.HE:
   sector: Consumer staples
   trailing_pe: 15.2
   dividend_yield: 0.034
+  dividend_rate: 0.90
   market_cap: 8000000000
   currency: EUR
   country: Finland
@@ -85,6 +93,7 @@ NESTE.HE:
   sector: Energy
   trailing_pe: 11.8
   dividend_yield: 0.029
+  dividend_rate: 0.70
   market_cap: 14000000000
   currency: EUR
   country: Finland
