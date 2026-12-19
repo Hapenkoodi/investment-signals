@@ -47,6 +47,8 @@ class Holding:
     manual euro unit price for a fund that has no exchange ticker.
     ``ongoing_charge_pct`` is a manual ongoing charge in percent, used only
     when the price source has no charge. 0.20 means 0.20 percent a year.
+    ``annual_dividend`` is a manual annual dividend per share in the listing
+    currency, used only when the price source has no dividend amount.
     """
 
     def __init__(
@@ -67,6 +69,8 @@ class Holding:
         sector_weights: tuple[tuple[str, float], ...] = (),
         country_weights: tuple[tuple[str, float], ...] = (),
         allocation_date: date | None = None,
+        annual_dividend: float | None = None,
+        dividend_date: date | None = None,
     ) -> None:
         self.ticker = ticker
         self.name = name
@@ -83,6 +87,8 @@ class Holding:
         self.sector_weights = sector_weights
         self.country_weights = country_weights
         self.allocation_date = allocation_date
+        self.annual_dividend = annual_dividend
+        self.dividend_date = dividend_date
 
 
 class Portfolio:

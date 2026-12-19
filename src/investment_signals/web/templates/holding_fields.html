@@ -52,6 +52,13 @@
 <label>Allocation date
   <input name="allocation_date" type="date" value="{{ holding.allocation_date.isoformat() if holding and holding.allocation_date else '' }}">
 </label>
+<label>Annual dividend per share
+  <input name="annual_dividend" value="{{ holding.annual_dividend if holding and holding.annual_dividend is not none else '' }}" inputmode="decimal">
+</label>
+<p class="note">Used when the price source has no annual dividend. Enter the amount in the listing currency and the date together. A dividend from the price source is used instead, when the source has one.</p>
+<label>Dividend date
+  <input name="dividend_date" type="date" value="{{ holding.dividend_date.isoformat() if holding and holding.dividend_date else '' }}">
+</label>
 <label>Account
   <select name="account">
     <option value="arvo-osuustili" {% if holding and holding.account == 'arvo-osuustili' %}selected{% endif %}>Book-entry account</option>

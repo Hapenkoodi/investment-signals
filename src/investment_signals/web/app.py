@@ -746,6 +746,11 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
         if country_text and country_weights is None:
             return None, "A country split is names and percents that add up to about 100."
         allocation_day = str(raw.get("allocation_date", "")).strip()
+        dividend_text = (
+            str(raw.get("annual_dividend", "")).strip().replace(",", ".").replace(" ", "")
+        )
+        dividend = float(dividend_text) if dividend_text else None
+        dividend_day = str(raw.get("dividend_date", "")).strip()
         form = HoldingForm.model_validate(
             {
                 "ticker": raw.get("ticker", ""),
@@ -763,6 +768,8 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
                 "sector_weights": sector_weights or (),
                 "country_weights": country_weights or (),
                 "allocation_date": allocation_day or None,
+                "annual_dividend": dividend,
+                "dividend_date": dividend_day or None,
             }
         )
     except (ValidationError, ValueError) as exc:
@@ -925,6 +932,8 @@ def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]
         sector_weights=(),
         country_weights=(),
         allocation_date=None,
+        annual_dividend=None,
+        dividend_date=None,
         account="arvo-osuustili",
     )
     return draft, match.ticker

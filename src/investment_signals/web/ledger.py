@@ -48,6 +48,8 @@ class HoldingForm(BaseModel):
     sector_weights: tuple[tuple[str, float], ...] = ()
     country_weights: tuple[tuple[str, float], ...] = ()
     allocation_date: date | None = None
+    annual_dividend: float | None = None
+    dividend_date: date | None = None
 
     @field_validator("ticker")
     @classmethod
@@ -65,6 +67,10 @@ class HoldingForm(BaseModel):
         has_split = bool(self.sector_weights or self.country_weights)
         if has_split != (self.allocation_date is not None):
             raise ValueError("A sector or country split and its date are entered together.")
+        if (self.annual_dividend is None) != (self.dividend_date is None):
+            raise ValueError("A manual annual dividend and its date are entered together.")
+        if self.annual_dividend is not None and self.annual_dividend < 0:
+            raise ValueError("An annual dividend cannot be negative.")
         return self
 
     @field_validator("name")
@@ -206,6 +212,8 @@ def _holding(form: HoldingForm) -> Holding:
         sector_weights=form.sector_weights,
         country_weights=form.country_weights,
         allocation_date=form.allocation_date,
+        annual_dividend=form.annual_dividend,
+        dividend_date=form.dividend_date,
     )
 
 
