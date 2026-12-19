@@ -3,7 +3,7 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.6.10-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![version](https://img.shields.io/badge/version-0.6.11-informational)](https://github.com/Hapenkoodi/investment-signals)
 
 A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
 
@@ -204,7 +204,7 @@ A ticker on the portfolio or the watchlist opens that name's indicators. P/E, EV
 
 ![The same indicators at 390 pixels wide](docs/screenshots/indicators-390.png)
 
-`investment-signals mcp` serves read-only portfolio tools on stdin and stdout: the portfolio summary, one holding's return, the tax year, a sale preview that is not recorded, and a search of the local documents. There is no trading tool. [docs/mcp.md](docs/mcp.md) shows how to connect Sue through OpenClaw. The server stays on this machine. When Sue answers, the tool figures are in the prompt her model sees.
+`investment-signals mcp` serves read-only portfolio tools on stdin and stdout: the portfolio summary, one holding's return, the tax year, a sale preview that is not recorded, and a search of the local documents. There is no trading tool. [docs/mcp.md](docs/mcp.md) shows how to connect an OpenClaw assistant. The server stays on this machine. When the assistant answers, the tool figures are in the prompt its model sees.
 
 The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied from [`examples/watchlist.yaml`](examples/watchlist.yaml) on first start. Add a ticker with an optional note and target price. The page shows the fixture or Yahoo price, the last session and the period change, a sparkline, and the fundamentals the market adapter already returns. Add to holdings opens the holding form with the ticker filled in and removes the name from the watchlist when the position is saved. Watch on a holding moves it the other way, and refuses to empty the portfolio. A brief includes a watchlist section only when Settings, `INVESTMENT_INCLUDE_WATCHLIST`, or `--include-watchlist yes` asks for it. The table is computed in code. The note under it is model text and still goes through the figure guardrail.
 
