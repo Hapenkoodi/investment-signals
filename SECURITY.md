@@ -16,7 +16,8 @@ Use **Report a vulnerability** on the repository's Security tab, which opens a p
 
 What leaves the machine:
 
-- **To the LLM provider:** the prompt text. Prompts name the companies and describe the situation in words. They carry no amounts, because figures are computed in code and the model only writes prose ([ADR 0001](docs/adr/0001-llm-never-computes-numbers.md)). Poe passes prompts to the provider of the chosen model.
+- **To the LLM provider:** the prompt text. A dashboard brief names the companies and describes the situation in words. That prompt carries no amounts, because figures are computed in code and the model only writes prose ([ADR 0001](docs/adr/0001-llm-never-computes-numbers.md)). Poe passes prompts to the provider of the chosen model.
+- **To Sue's model, when Sue is connected:** the read-only MCP tools return portfolio amounts, returns, and tax figures. If Sue's model is Poe, those figures leave this machine in Sue's prompt. The MCP server itself does not send them anywhere. See [docs/mcp.md](docs/mcp.md).
 - **To market data sources:** tickers and date ranges (Yahoo Finance through yfinance, and the ECB).
 - **Nothing else.** The dashboard binds to `127.0.0.1` only. CI and the public demo use the fictional example data, and CI needs no API key.
 

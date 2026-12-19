@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.10] - 2026-12-19
+
+### Added
+
+- A local read-only MCP server, `investment-signals mcp`, returns portfolio figures, a holding's return, the tax year, a sale preview that is not recorded, and a search of the local documents. There is no trading tool. Sue can call it through OpenClaw. The tool figures are in the prompt Sue's model sees.
+
 ## [0.6.9] - 2026-12-19
 
 ### Added

@@ -1,0 +1,11 @@
+{
+  "mcp": {
+    "servers": {
+      "investment-signals": {
+        "command": "uv",
+        "args": ["run", "investment-signals", "mcp"],
+        "cwd": "/path/to/investment-signals"
+      }
+    }
+  }
+}

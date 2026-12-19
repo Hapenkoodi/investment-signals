@@ -441,6 +441,23 @@ def watch_remove(
     typer.echo(f"removed {ticker.strip().upper()}")
 
 
+@app.command("mcp")
+def mcp() -> None:
+    """Serve read-only portfolio tools on stdin and stdout. No network port."""
+
+    from investment_signals.mcp_server import serve
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+
+    _load_env_file()
+    try:
+        paths = default_paths()
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    ensure_demo_files(paths)
+    serve(paths)
+
+
 @app.command("version")
 def version() -> None:
     """Print the package version."""

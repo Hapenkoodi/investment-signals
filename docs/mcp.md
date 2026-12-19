@@ -1,0 +1,57 @@
+# Read-only MCP server
+
+`investment-signals mcp` serves portfolio tools on stdin and stdout. It does not open a network port. Sue, through OpenClaw, can call the tools and answer a Telegram question with the figures the tools return. The model writes the sentence. The tools compute the numbers.
+
+The tools are read-only:
+
+| Tool | What it returns |
+| --- | --- |
+| `portfolio_summary` | Total value, cash, and each holding's euro value and return. |
+| `holding_return` | One holding's quantity, value, cost, and return versus cost. |
+| `tax_year` | One year's realized gains and losses, the 1,000 euro rule, and the tax estimate. |
+| `sale_preview` | The tax effect of selling a quantity at the latest euro price. The sale is not recorded. |
+| `search_documents` | Local news and report excerpts. A document that tries to override the instructions is dropped and named. |
+
+There is no buy, sell, or order tool.
+
+## Start it
+
+From a checkout, after the private portfolio exists:
+
+```bash
+uv run investment-signals mcp
+```
+
+The process reads `data/private/` the same way the dashboard does. On first start it copies the fictional examples there if those files are missing.
+
+## Connect Sue
+
+OpenClaw starts a local MCP server from `mcp.servers`. Put the checkout path in `cwd`. Do not put an API key in this file.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "investment-signals": {
+        "command": "uv",
+        "args": ["run", "investment-signals", "mcp"],
+        "cwd": "/path/to/investment-signals"
+      }
+    }
+  }
+}
+```
+
+The same entry is in [`examples/openclaw-mcp.json`](../examples/openclaw-mcp.json). Then:
+
+```bash
+openclaw mcp add investment-signals --command uv --arg run --arg investment-signals --arg mcp --cwd /path/to/investment-signals
+openclaw gateway restart
+openclaw mcp list
+```
+
+Ask Sue in Telegram, for example, for Nokia's return or for the tax effect of selling 10 Nokia shares. Tell Sue to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
+
+## What leaves the machine
+
+The MCP server itself stays on this machine. When Sue answers, the tool result, including amounts, is part of the prompt Sue's model sees. If that model is Poe, Poe and the model provider receive those portfolio figures. The dashboard brief is different: that prompt names companies and does not carry amounts. See [SECURITY.md](../SECURITY.md).
