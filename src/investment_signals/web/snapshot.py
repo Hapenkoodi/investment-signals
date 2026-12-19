@@ -7,6 +7,7 @@ from datetime import date
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.fees import fund_costs
 from investment_signals.plugins.investing.manual_prices import (
     load_manual_prices,
     manual_prices_path,
@@ -27,6 +28,18 @@ from investment_signals.settings import SettingsError, effective_settings, try_s
 from investment_signals.web import periods
 from investment_signals.web.format import account_label, instrument_label, money, percent
 from investment_signals.web.paths import WebPaths, price_store_path
+
+
+@dataclass(frozen=True)
+class FundCostRow:
+    """One fund or ETF on the dashboard. A missing charge is an empty cell."""
+
+    ticker: str
+    name: str
+    charge: str
+    annual: str
+    source: str
+    as_of: str
 
 
 @dataclass(frozen=True)
@@ -72,6 +85,9 @@ class Dashboard:
     window_since: str = ""
     period: str = "6m"
     price_note: str = ""
+    fund_rows: tuple[FundCostRow, ...] = ()
+    fund_total: str = ""
+    fund_note: str = ""
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -163,6 +179,28 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         window = percent(risk.window_return, signed=True)
         return_class = _tone(risk.window_return)
         window_label, window_since = periods.label(chosen, risk.window_start, requested)
+    values = (
+        {item.ticker: item.market_value_eur for item in risk.holdings} if risk is not None else {}
+    )
+    costs = fund_costs(list(portfolio.holdings), values, market)
+    fund_rows = tuple(_fund_row(item) for item in costs.rows)
+    fund_total = ""
+    fund_note = ""
+    if costs.rows:
+        if costs.annual_eur is None:
+            fund_total = "No ongoing charge is known, so the yearly cost is blank."
+        else:
+            fund_total = f"Costs about {money(costs.annual_eur)} a year."
+        fund_note = (
+            "The yearly amount is the ongoing charge times the current euro value. "
+            "It is an estimate, not a bill. A missing charge is left blank."
+        )
+        if costs.missing:
+            fund_note += (
+                f" {costs.missing} "
+                f"{'fund or ETF has' if costs.missing == 1 else 'funds or ETFs have'} "
+                "no charge, so they are left out of the total."
+            )
     if tax.exemption and tax.losses_nondeductible:
         exemption = (
             "Gains are tax-free and losses are non-deductible (both sides are at most 1,000 EUR)."
@@ -206,6 +244,33 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         error=error,
         display_note=display_note,
         price_note=_price_note(market, as_of),
+        fund_rows=fund_rows,
+        fund_total=fund_total,
+        fund_note=fund_note,
+    )
+
+
+def _fund_row(item: object) -> FundCostRow:
+    from investment_signals.plugins.investing.fees import FundCost
+
+    assert isinstance(item, FundCost)
+    charge = ""
+    annual = ""
+    source = ""
+    as_of = ""
+    if item.charge.ratio is not None:
+        charge = f"{item.charge.ratio * 100:.2f}%"
+        source = item.charge.source
+        as_of = item.charge.as_of.isoformat() if item.charge.as_of else ""
+    if item.annual_eur is not None:
+        annual = money(item.annual_eur)
+    return FundCostRow(
+        ticker=item.ticker,
+        name=item.name,
+        charge=charge,
+        annual=annual,
+        source=source,
+        as_of=as_of,
     )
 
 

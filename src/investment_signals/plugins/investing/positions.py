@@ -176,6 +176,8 @@ def from_transactions(portfolio: Portfolio, transactions: list[Transaction]) -> 
                 isin=holding.isin,
                 price_eur=holding.price_eur,
                 price_date=holding.price_date,
+                ongoing_charge_pct=holding.ongoing_charge_pct,
+                ongoing_charge_date=holding.ongoing_charge_date,
             )
         )
     for key, found in open_positions.items():

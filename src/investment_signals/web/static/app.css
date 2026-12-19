@@ -579,11 +579,15 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
     color: var(--muted);
     text-align: left;
   }
-  table.indicators td::before {
+  table.indicators td::before,
+  table.fees td::before {
     flex: 0 0 4.75rem;
     min-width: 4.75rem;
     white-space: nowrap;
     overflow-wrap: normal;
+  }
+  table.fees td.when {
+    white-space: nowrap;
   }
   table.indicators td > span {
     min-width: 0;

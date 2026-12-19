@@ -45,6 +45,8 @@ class Holding:
 
     ``instrument`` is ``stock`` when the file omits it. ``price_eur`` is a
     manual euro unit price for a fund that has no exchange ticker.
+    ``ongoing_charge_pct`` is a manual ongoing charge in percent, used only
+    when the price source has no charge. 0.20 means 0.20 percent a year.
     """
 
     def __init__(
@@ -60,6 +62,8 @@ class Holding:
         isin: str = "",
         price_eur: float | None = None,
         price_date: date | None = None,
+        ongoing_charge_pct: float | None = None,
+        ongoing_charge_date: date | None = None,
     ) -> None:
         self.ticker = ticker
         self.name = name
@@ -71,6 +75,8 @@ class Holding:
         self.isin = isin
         self.price_eur = price_eur
         self.price_date = price_date
+        self.ongoing_charge_pct = ongoing_charge_pct
+        self.ongoing_charge_date = ongoing_charge_date
 
 
 class Portfolio:

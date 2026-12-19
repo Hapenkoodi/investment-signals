@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
+from investment_signals.plugins.investing.fees import Charge, expense_ratio_from_info
 from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.market import (
     MarketDataError,
@@ -81,10 +82,14 @@ class PriceStore:
                     revenue_growth REAL,
                     debt_to_equity REAL,
                     source TEXT NOT NULL,
-                    as_of TEXT
+                    as_of TEXT,
+                    expense_ratio REAL
                 );
                 """
             )
+            columns = {row[1] for row in db.execute("PRAGMA table_info(fundamentals)")}
+            if "expense_ratio" not in columns:
+                db.execute("ALTER TABLE fundamentals ADD COLUMN expense_ratio REAL")
 
     def replace_bars(self, ticker: str, rows: Sequence[tuple[date, float]]) -> None:
         key = ticker.upper()
@@ -122,7 +127,12 @@ class PriceStore:
             ).fetchall()
         return [FxBar(date.fromisoformat(day), float(value)) for day, value in found]
 
-    def save_facts(self, facts: Fundamentals, statement: StatementFacts) -> None:
+    def save_facts(
+        self,
+        facts: Fundamentals,
+        statement: StatementFacts,
+        expense_ratio: float | None = None,
+    ) -> None:
         as_of = statement.as_of.isoformat() if statement.as_of else None
         with self._connect() as db:
             db.execute(
@@ -130,8 +140,8 @@ class PriceStore:
                 INSERT INTO fundamentals (
                     ticker, name, sector, trailing_pe, dividend_yield, market_cap,
                     currency, ev_to_ebitda, profit_margin, revenue_growth,
-                    debt_to_equity, source, as_of
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    debt_to_equity, source, as_of, expense_ratio
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(ticker) DO UPDATE SET
                     name = excluded.name,
                     sector = excluded.sector,
@@ -144,7 +154,8 @@ class PriceStore:
                     revenue_growth = excluded.revenue_growth,
                     debt_to_equity = excluded.debt_to_equity,
                     source = excluded.source,
-                    as_of = excluded.as_of
+                    as_of = excluded.as_of,
+                    expense_ratio = excluded.expense_ratio
                 """,
                 (
                     facts.ticker.upper(),
@@ -160,6 +171,7 @@ class PriceStore:
                     statement.debt_to_equity,
                     statement.source,
                     as_of,
+                    expense_ratio,
                 ),
             )
 
@@ -193,6 +205,18 @@ class PriceStore:
         )
         return basics, statement
 
+    def expense_ratio(self, ticker: str) -> Charge:
+        key = ticker.upper()
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT expense_ratio, as_of FROM fundamentals WHERE ticker = ?",
+                (key,),
+            ).fetchone()
+        if row is None or row["expense_ratio"] is None:
+            return Charge(None, "", None)
+        as_of = date.fromisoformat(row["as_of"]) if row["as_of"] else None
+        return Charge(float(row["expense_ratio"]), "Price source", as_of)
+
     def latest_day(self) -> date | None:
         with self._connect() as db:
             row = db.execute("SELECT MAX(day) AS day FROM bars").fetchone()
@@ -219,6 +243,9 @@ class DiskMarket:
         if not bars:
             raise MarketDataError(f"no saved prices for {ticker}")
         return bars
+
+    def expense_ratio(self, ticker: str) -> Charge:
+        return self.store.expense_ratio(ticker)
 
     def fundamentals(self, ticker: str) -> Fundamentals:
         found = self.store.facts(ticker)
@@ -320,6 +347,7 @@ def refresh_store(
             store.save_facts(
                 fundamentals_from_info(key, info),
                 statement_from_info(info, source="yfinance", as_of=end),
+                expense_ratio_from_info(info),
             )
         saved.append(ticker.upper())
     for status, code, payload in fx_rows:

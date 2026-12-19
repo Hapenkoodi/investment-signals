@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.8] - 2026-12-19
+
+### Added
+
+- Each fund and ETF shows its ongoing charge, the source, and the date. The charge comes from the price source when that source has one, and otherwise from a percent entered on the holding. The dashboard adds those charges into a yearly euro cost at the current value. A missing charge is left blank and is left out of the total.
+
 ## [0.6.7] - 2026-12-18
 
 ### Added
