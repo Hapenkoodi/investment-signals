@@ -59,3 +59,5 @@ holdings:
     isin: FI0000000001
     price_eur: 12.50
     price_date: 2026-12-11
+    ongoing_charge_pct: 1.20
+    ongoing_charge_date: 2026-12-11

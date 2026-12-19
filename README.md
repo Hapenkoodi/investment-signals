@@ -3,7 +3,7 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.6.7-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![version](https://img.shields.io/badge/version-0.6.8-informational)](https://github.com/Hapenkoodi/investment-signals)
 
 A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
 
@@ -41,11 +41,11 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **140** tests: **133** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **150** tests: **143** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 140 (133 in `tests/`, 7 in `evals/`) |
+| Tests collected by `uv run pytest` | 150 (143 in `tests/`, 7 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 86%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -196,7 +196,7 @@ investment-signals
 
 ![Settings, with the API key hidden](docs/screenshots/settings.png)
 
-The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate. Under those cards, an AI summary shows the model's headline and a few sentences, marked figures from code. The value chart uses a zero baseline. At 390 pixels wide, holdings become cards and the page does not scroll sideways. The header follows the system theme until the sun or moon control is used. Runs lists each brief, and the timeline is a bar chart. A new run reports the stage it is on, then opens the finished brief.
+The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate. Each fund and ETF also shows its ongoing charge, the source, and the date. The charge comes from the price source when that source has one. Otherwise it is the percent entered on the holding. The page adds the known charges into a yearly euro cost at the current value. A missing charge is left blank and is left out of that total. The amount is an estimate, not a bill. Under those cards, an AI summary shows the model's headline and a few sentences, marked figures from code. The value chart uses a zero baseline. At 390 pixels wide, holdings become cards and the page does not scroll sideways. The header follows the system theme until the sun or moon control is used. Runs lists each brief, and the timeline is a bar chart. A new run reports the stage it is on, then opens the finished brief.
 
 A ticker on the portfolio or the watchlist opens that name's indicators. P/E, EV/EBITDA, profit margin, revenue growth, and debt to equity come from the market source and stay blank when the source has no figure. Volatility, max drawdown, and a 95 percent one-day historical VaR are calculated from daily closes. Beta is the slope of this name's daily returns against the other holdings, or against the whole book for a watchlist name. Each row shows the source and the date. The footer prints the package version.
 
@@ -329,7 +329,7 @@ It prints one line per difference and exits with 2 when there is one. Costs with
 
 An equity savings account (osakesäästötili) is named `osakesaastotili`. Disposals inside it are recorded and not taxed. The taxable part of a withdrawal is the profit's share of the account value. `osa_closure` withdraws the entire cash value. The deductible loss is the net deposits that withdrawal does not return as capital. A closure while securities remain is rejected.
 
-`instrument` is optional and defaults to `stock`. `etf` and `fund` change the distribution rule above. A fund without an exchange ticker can set `price_eur` and `price_date` on the holding, or a row in `manual_prices.csv` next to the portfolio (`ticker,price_eur,price_date`). That euro price is used on every day of the market window. It is not a traded history, and the app does not scrape a bank. `isin` is stored and not used for pricing. Missing ETF or fund fundamentals are left blank. The sector chart groups them as ETF or Fund when no sector is known. The Nordnet and OP importer reads an Instrument, Laji, Tyyppi, or Security type column when present, and otherwise looks for "ETF" or "rahasto" in the security name. Anything else stays a stock. Those columns are assumed, not verified against a live bank file.
+`instrument` is optional and defaults to `stock`. `etf` and `fund` change the distribution rule above. An ETF or a fund can set `ongoing_charge_pct` and `ongoing_charge_date` when the price source has no ongoing charge. The percent is the yearly charge: `0.20` means 0.20 percent. A charge from the price source is used instead when the source has one. A fund without an exchange ticker can set `price_eur` and `price_date` on the holding, or a row in `manual_prices.csv` next to the portfolio (`ticker,price_eur,price_date`). That euro price is used on every day of the market window. It is not a traded history, and the app does not scrape a bank. `isin` is stored and not used for pricing. Missing ETF or fund fundamentals are left blank. The sector chart groups them as ETF or Fund when no sector is known. The Nordnet and OP importer reads an Instrument, Laji, Tyyppi, or Security type column when present, and otherwise looks for "ETF" or "rahasto" in the security name. Anything else stays a stock. Those columns are assumed, not verified against a live bank file.
 
 Regenerate the example price files with `uv run python scripts/generate_example_market.py`. The last closes and FX rates are fixed round numbers.
 

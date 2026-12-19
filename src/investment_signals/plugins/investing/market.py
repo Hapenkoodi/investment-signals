@@ -17,6 +17,11 @@ from typing import Any, Protocol
 import httpx
 import yaml
 
+from investment_signals.plugins.investing.fees import (
+    Charge,
+    expense_ratio_from_info,
+    plausible_ratio,
+)
 from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
 
@@ -60,6 +65,9 @@ class MarketData(Protocol):
     def fundamentals(self, ticker: str) -> Fundamentals:
         """Point-in-time fundamentals. Missing fields are None."""
 
+    def expense_ratio(self, ticker: str) -> Charge:
+        """Ongoing charge as a fraction. A missing charge has ratio None."""
+
     def fx(self, currency: str) -> list[FxBar]:
         """Euros per one unit of ``currency``. EUR does not need a series."""
 
@@ -80,6 +88,7 @@ class FixtureMarket:
         self._fundamentals = (
             _read_fundamentals(fundamentals_path) if fundamentals_path.exists() else {}
         )
+        self._charges = _read_charges(fundamentals_path) if fundamentals_path.exists() else {}
         self._statements = _read_statements(fundamentals_path) if fundamentals_path.exists() else {}
         policy_path = directory / "policy_rate.yaml"
         self._policy = (
@@ -105,6 +114,12 @@ class FixtureMarket:
             market_cap=None,
             currency="EUR",
         )
+
+    def expense_ratio(self, ticker: str) -> Charge:
+        found = self._charges.get(ticker.upper())
+        if found is not None:
+            return found
+        return Charge(None, "Demo data (fictional)", None)
 
     def fx(self, currency: str) -> list[FxBar]:
         code = currency.upper()
@@ -150,6 +165,7 @@ class YFinanceMarket:
         self._failed: dict[str, str] = {}
         self._fx: dict[str, list[FxBar]] = {}
         self._fundamentals: dict[str, Fundamentals] = {}
+        self._charges: dict[str, Charge] = {}
         self._info: dict[str, dict[str, Any] | None] = {}
         self._policy: PolicyRate | None = None
 
@@ -187,6 +203,16 @@ class YFinanceMarket:
             else:
                 self._fundamentals[key] = fundamentals_from_info(key, info)
         return self._fundamentals[key]
+
+    def expense_ratio(self, ticker: str) -> Charge:
+        key = ticker.upper()
+        if key not in self._charges:
+            info = self._load_info(ticker)
+            ratio = expense_ratio_from_info(info) if info is not None else None
+            if ratio is None and _fund_quote(info):
+                ratio = fund_expense_ratio(ticker)
+            self._charges[key] = Charge(ratio, self.source, self.end if ratio is not None else None)
+        return self._charges[key]
 
     def statement(self, ticker: str, *, retrieved: date) -> StatementFacts:
         """Reported ratios from yfinance. Missing keys stay blank.
@@ -443,9 +469,13 @@ def _ticker_info(ticker: str) -> dict[str, Any]:
         import yfinance as yf
     except ImportError as exc:
         raise MarketDataError("yfinance is not installed") from exc
-    info = yf.Ticker(ticker).info
-    if not isinstance(info, dict):
-        return {}
+    ticker_obj = yf.Ticker(ticker)
+    info = ticker_obj.info
+    info = {} if not isinstance(info, dict) else dict(info)
+    if expense_ratio_from_info(info) is None and _fund_quote(info):
+        ratio = fund_expense_ratio(ticker)
+        if ratio is not None:
+            info["annualReportExpenseRatio"] = ratio
     return info
 
 
@@ -501,6 +531,68 @@ def _read_statements(path: Path) -> dict[str, StatementFacts]:
             as_of=as_of,
         )
     return parsed
+
+
+def _read_charges(path: Path) -> dict[str, Charge]:
+    """Optional ``ongoing_charge`` on a fixture row. The value is a fraction."""
+
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        return {}
+    parsed: dict[str, Charge] = {}
+    for ticker, body in raw.items():
+        if not isinstance(body, dict) or "ongoing_charge" not in body:
+            continue
+        ratio = plausible_ratio(body.get("ongoing_charge"))
+        if ratio is None:
+            continue
+        as_of_raw = body.get("as_of")
+        as_of = date.fromisoformat(str(as_of_raw)) if as_of_raw else None
+        parsed[str(ticker).upper()] = Charge(ratio, "Demo data (fictional)", as_of)
+    return parsed
+
+
+def _fund_quote(info: dict[str, Any] | None) -> bool:
+    if info is None:
+        return False
+    kind = str(info.get("quoteType") or "").upper()
+    return kind in {"ETF", "MUTUALFUND"}
+
+
+def fund_expense_ratio(ticker: str) -> float | None:
+    """Yahoo's annual report expense ratio for a fund or ETF, or None.
+
+    ``Ticker.info`` in the installed yfinance does not carry this figure.
+    ``funds_data.fund_operations`` does, as a fraction. An ISIN is refused
+    before the request. A failed read stays blank.
+    """
+
+    _refuse_isin(ticker)
+    try:
+        import yfinance as yf
+    except ImportError:
+        return None
+    try:
+        frame = yf.Ticker(ticker).funds_data.fund_operations
+        row = frame.loc["Annual Report Expense Ratio"]
+    except (
+        MarketDataError,
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        RuntimeError,
+        AttributeError,
+    ):
+        return None
+    items = row.items() if hasattr(row, "items") else ()
+    for column, value in items:
+        if str(column) == "Category Average":
+            continue
+        ratio = plausible_ratio(value)
+        if ratio is not None:
+            return ratio
+    return None
 
 
 def _read_fundamentals(path: Path) -> dict[str, Fundamentals]:

@@ -730,6 +730,11 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
         price_text = str(raw.get("price_eur", "")).strip().replace(",", ".").replace(" ", "")
         price = float(price_text) if price_text else None
         day_text = str(raw.get("price_date", "")).strip()
+        charge_text = (
+            str(raw.get("ongoing_charge_pct", "")).strip().replace(",", ".").replace(" ", "")
+        )
+        charge = float(charge_text) if charge_text else None
+        charge_day = str(raw.get("ongoing_charge_date", "")).strip()
         form = HoldingForm.model_validate(
             {
                 "ticker": raw.get("ticker", ""),
@@ -742,6 +747,8 @@ async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
                 "isin": raw.get("isin", ""),
                 "price_eur": price,
                 "price_date": day_text or None,
+                "ongoing_charge_pct": charge,
+                "ongoing_charge_date": charge_day or None,
             }
         )
     except (ValidationError, ValueError) as exc:
@@ -899,6 +906,8 @@ def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]
         isin="",
         price_eur=None,
         price_date=None,
+        ongoing_charge_pct=None,
+        ongoing_charge_date=None,
         account="arvo-osuustili",
     )
     return draft, match.ticker

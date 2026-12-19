@@ -121,6 +121,18 @@ def _holding(raw: object, path: Path) -> Holding:
         raise PortfolioError(f"{ticker} has a price_date that is not a date") from exc
     if (price is None) != (priced_on is None):
         raise PortfolioError(f"{ticker} needs both price_eur and price_date, or neither")
+    charge_raw = raw.get("ongoing_charge_pct")
+    charge = None if charge_raw in {None, ""} else _number(charge_raw, "ongoing_charge_pct")
+    try:
+        charged_on = quote_date(raw.get("ongoing_charge_date"))
+    except ValueError as exc:
+        raise PortfolioError(f"{ticker} has an ongoing_charge_date that is not a date") from exc
+    if (charge is None) != (charged_on is None):
+        raise PortfolioError(
+            f"{ticker} needs both ongoing_charge_pct and ongoing_charge_date, or neither"
+        )
+    if charge is not None and (charge < 0 or charge > 10):
+        raise PortfolioError(f"{ticker} ongoing_charge_pct must be between 0 and 10")
     return Holding(
         ticker=ticker,
         name=name,
@@ -132,6 +144,8 @@ def _holding(raw: object, path: Path) -> Holding:
         isin=str(raw.get("isin") or "").strip(),
         price_eur=price,
         price_date=priced_on,
+        ongoing_charge_pct=charge,
+        ongoing_charge_date=charged_on,
     )
 
 
@@ -150,6 +164,9 @@ def _holding_payload(holding: Holding) -> dict[str, object]:
     if holding.price_eur is not None and holding.price_date is not None:
         payload["price_eur"] = holding.price_eur
         payload["price_date"] = holding.price_date.isoformat()
+    if holding.ongoing_charge_pct is not None and holding.ongoing_charge_date is not None:
+        payload["ongoing_charge_pct"] = holding.ongoing_charge_pct
+        payload["ongoing_charge_date"] = holding.ongoing_charge_date.isoformat()
     return payload
 
 

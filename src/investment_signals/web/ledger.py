@@ -43,6 +43,8 @@ class HoldingForm(BaseModel):
     isin: str = ""
     price_eur: float | None = None
     price_date: date | None = None
+    ongoing_charge_pct: float | None = None
+    ongoing_charge_date: date | None = None
 
     @field_validator("ticker")
     @classmethod
@@ -53,6 +55,10 @@ class HoldingForm(BaseModel):
     def _price_pair(self) -> Self:
         if (self.price_eur is None) != (self.price_date is None):
             raise ValueError("A manual price and its date are entered together.")
+        if (self.ongoing_charge_pct is None) != (self.ongoing_charge_date is None):
+            raise ValueError("A manual ongoing charge and its date are entered together.")
+        if self.ongoing_charge_pct is not None and not 0 <= self.ongoing_charge_pct <= 10:
+            raise ValueError("An ongoing charge is a percent from 0 to 10.")
         return self
 
     @field_validator("name")
@@ -189,6 +195,8 @@ def _holding(form: HoldingForm) -> Holding:
         isin=form.isin,
         price_eur=form.price_eur,
         price_date=form.price_date,
+        ongoing_charge_pct=form.ongoing_charge_pct,
+        ongoing_charge_date=form.ongoing_charge_date,
     )
 
 

@@ -51,6 +51,12 @@ MSFT:
   market_cap: 3100000000000
   currency: USD
   as_of: 2026-12-11
+NORD.ETF:
+  name: Nordic Equity ETF
+  sector: Unknown
+  currency: EUR
+  as_of: 2026-12-11
+  ongoing_charge: 0.0020
 KESKO.HE:
   name: Kesko
   sector: Consumer staples
