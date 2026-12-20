@@ -50,6 +50,10 @@ Each fund and ETF on the portfolio page shows its ongoing charge as a percent, t
 
 The portfolio page accepts Nordnet's own export. The preview lists each parsed row as new, changed, removed, or unchanged against the transactions file. The file is written only after confirmation, with the same parser the command line uses. A monthly reminder is optional. When it is on, the portfolio page asks for this month's export until an import is saved. The reminder is not sent to a phone.
 
+## Market sentiment
+
+The portfolio page shows a gauge from 0 to 100 and the components behind it. The score is the average of the components the price source can supply. Volatility uses VIX: 12 or lower scores 100, 32 or higher scores 0. Momentum is the index close against its 125-session average. Breadth is a proxy, equal-weight versus cap-weight, not an advance/decline count. A missing component is left blank and left out of the average. The page says the gauge is our own calculation, not CNN's Fear & Greed Index, and that it describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out. The demo series are made up.
+
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

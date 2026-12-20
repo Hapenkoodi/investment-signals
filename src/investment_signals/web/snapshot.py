@@ -27,6 +27,7 @@ from investment_signals.plugins.investing.price_store import (
     schedule_price_refresh,
 )
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
+from investment_signals.plugins.investing.sentiment import SentimentGauge, market_gauge
 from investment_signals.plugins.investing.tax_view import build_tax_view
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.settings import SettingsError, effective_settings, try_stored
@@ -70,6 +71,18 @@ class DividendForecastRow:
     after_tax: str
     source: str
     as_of: str
+
+
+@dataclass(frozen=True)
+class GaugeRow:
+    """One sentiment component, already formatted for the dashboard."""
+
+    name: str
+    reading: str
+    score: str
+    source: str
+    as_of: str
+    method: str
 
 
 @dataclass(frozen=True)
@@ -123,6 +136,11 @@ class Dashboard:
     dividend_rows: tuple[DividendForecastRow, ...] = ()
     dividend_total: str = ""
     dividend_note: str = ""
+    gauge_score: str = ""
+    gauge_label: str = ""
+    gauge_width: str = "0"
+    gauge_note: str = ""
+    gauge_rows: tuple[GaugeRow, ...] = ()
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -278,12 +296,15 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
             "the 30 percent basic rate on that taxable share. The 34 percent bracket and "
             "foreign withholding are not applied. A missing amount is left blank."
         )
-        if forecast.missing:
-            dividend_note += (
-                f" {forecast.missing} "
-                f"{'holding has' if forecast.missing == 1 else 'holdings have'} "
-                "no dividend amount, so they are left out of the total."
-            )
+        gauge = market_gauge(market)
+    gauge_rows = _gauge_rows(gauge)
+    gauge_note = _gauge_note(gauge)
+    if forecast.missing:
+        dividend_note += (
+            f" {forecast.missing} "
+            f"{'holding has' if forecast.missing == 1 else 'holdings have'} "
+            "no dividend amount, so they are left out of the total."
+        )
     if tax.exemption and tax.losses_nondeductible:
         exemption = (
             "Gains are tax-free and losses are non-deductible (both sides are at most 1,000 EUR)."
@@ -335,7 +356,33 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         dividend_rows=dividend_rows,
         dividend_total=dividend_total,
         dividend_note=dividend_note,
+        gauge_score="" if gauge.score is None else str(gauge.score),
+        gauge_label=gauge.label,
+        gauge_width="0" if gauge.score is None else str(gauge.score),
+        gauge_note=gauge_note,
+        gauge_rows=gauge_rows,
     )
+
+
+def _gauge_rows(gauge: SentimentGauge) -> tuple[GaugeRow, ...]:
+    return tuple(
+        GaugeRow(
+            name=factor.name,
+            reading=factor.reading or "—",
+            score="—" if factor.score is None else str(factor.score),
+            source=factor.source,
+            as_of="" if factor.as_of is None else factor.as_of.isoformat(),
+            method=factor.method,
+        )
+        for factor in gauge.factors
+    )
+
+
+def _gauge_note(gauge: SentimentGauge) -> str:
+    if gauge.score is None:
+        return gauge.note
+    used = "component" if gauge.used == 1 else "components"
+    return f"{gauge.note} The score is the average of {gauge.used} {used}."
 
 
 def _weight_line(weights: tuple[tuple[str, float], ...]) -> str:
@@ -554,6 +601,7 @@ def _refresh_names(paths: WebPaths) -> list[str]:
         names.extend(item.ticker for item in portfolio.holdings)
     with contextlib.suppress(WatchlistError):
         names.extend(item.ticker for item in load_watchlist(paths.watchlist_path))
+    names.extend(("^VIX", "^GSPC", "RSP", "SPY"))
     return names
 
 

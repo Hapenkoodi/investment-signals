@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.16] - 2026-12-20
+
+### Added
+
+- The portfolio page shows a market-sentiment gauge from 0 to 100, with the components that went into it: volatility, momentum against the 125-session average, and a breadth proxy. The score is our own calculation, not CNN's Fear & Greed Index. It describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out, because the price source does not publish a reliable series for them. The demo uses made-up series.
+
 ## [0.6.15] - 2026-12-20
 
 ### Changed

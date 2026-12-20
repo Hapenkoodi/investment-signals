@@ -105,6 +105,7 @@ def main() -> None:
             page.emulate_media(color_scheme="dark")
             _open(page, static + "/index.html")
             page.screenshot(path=str(OUT / "dashboard.png"), full_page=True)
+            _section(page, "Market sentiment", OUT / "sentiment-1440-dark.png")
             _section(page, "Dividend forecast", OUT / "dividends-1440-dark.png")
             for name in ("index-1m.html", "index-1y.html", "index-2y.html"):
                 _open(page, f"{static}/{name}")
@@ -139,6 +140,7 @@ def main() -> None:
             narrow.emulate_media(color_scheme="dark")
             _open(narrow, static + "/index.html")
             narrow.screenshot(path=str(OUT / "dashboard-390.png"), full_page=True)
+            _section(narrow, "Market sentiment", OUT / "sentiment-390.png")
             _section(narrow, "Dividend forecast", OUT / "dividends-390.png")
             _open(narrow, static + "/stock-PTEL.EX.html")
             narrow.screenshot(path=str(OUT / "indicators-390.png"), full_page=True)

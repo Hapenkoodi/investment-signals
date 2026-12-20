@@ -204,6 +204,12 @@ The portfolio page accepts a Nordnet export. The file is previewed first: new, c
 
 ![The same import form at 390 pixels wide](docs/screenshots/import-390.png)
 
+The portfolio page shows a market-sentiment gauge from 0 to 100, labelled fearful, neutral, or greedy, and the components behind the score. The gauge is our own calculation from volatility, momentum, and a breadth proxy. It is not CNN's Fear & Greed Index. It describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out, because the price source does not publish a reliable series for them. The demo uses made-up series.
+
+![Market sentiment, dark, 1440 pixels wide](docs/screenshots/sentiment-1440-dark.png)
+
+![The same gauge at 390 pixels wide](docs/screenshots/sentiment-390.png)
+
 The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate. Each fund and ETF also shows its ongoing charge, the source, and the date. The charge comes from the price source when that source has one. Otherwise it is the percent entered on the holding. The page adds the known charges into a yearly euro cost at the current value. A missing charge is left blank and is left out of that total. The amount is an estimate, not a bill. Each fund and ETF can also carry a country split and a sector split. The split comes from the price source when that source has one, and otherwise from the holding. The sector and country charts open those funds up. A fund with no split stays in the ETF or Fund group. The sector alert uses the opened split when it is known. The page also estimates dividends for the next 12 months, holding by holding, before and after tax. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. The annual amount comes from the price source when that source has one, and otherwise from the holding. Each row shows the source and the date. The total is marked as an estimate. A missing amount is left blank and is left out of that total.
 
 ![Dividend forecast, dark, 1440 pixels wide](docs/screenshots/dividends-1440-dark.png)
