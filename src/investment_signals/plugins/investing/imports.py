@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from investment_signals.plugins.investing.instruments import parse_instrument
 from investment_signals.plugins.investing.models import Holding, Portfolio
@@ -41,6 +42,9 @@ from investment_signals.plugins.investing.portfolio import (
     save_portfolio,
 )
 from investment_signals.web.ledger import FormError, TradeForm, append_trade
+
+if TYPE_CHECKING:
+    from investment_signals.plugins.investing.nordnet_export import NordnetImport
 
 NORDNET_COLUMNS = (
     "Trade date or Kauppapäivä, Transaction type or Tapahtumatyyppi, "
@@ -135,12 +139,36 @@ def import_broker_text(
 ) -> ImportResult:
     """Parse ``text`` and append recognized rows."""
 
+    broker, parsed, skipped = parsed_broker_trades(source, text)
+    portfolio = _load_or_empty(portfolio_path)
+    for trade, name in parsed:
+        try:
+            append_trade(
+                transactions_path,
+                trade,
+                notes=f"Imported from {broker}",
+            )
+        except FormError as exc:
+            raise BrokerImportError(str(exc)) from exc
+        portfolio = _apply(portfolio, trade, name)
+    save_portfolio(portfolio_path, portfolio)
+    return ImportResult(
+        imported=len(parsed),
+        skipped=tuple(skipped),
+        holdings=tuple(item.ticker for item in portfolio.holdings),
+    )
+
+
+def parsed_broker_trades(
+    source: str, text: str
+) -> tuple[str, list[tuple[TradeForm, str]], list[str]]:
+    """Parse a comma or semicolon export. Does not write a file."""
+
     broker = source.strip().casefold()
     if broker not in {"nordnet", "op"}:
         raise BrokerImportError("source must be nordnet or op")
     rows = _rows(broker, text)
-    portfolio = _load_or_empty(portfolio_path)
-    imported = 0
+    parsed: list[tuple[TradeForm, str]] = []
     skipped: list[str] = []
     for index, row in enumerate(rows, start=2):
         action = _ACTIONS.get(_cell(row, "action").casefold())
@@ -154,26 +182,12 @@ def import_broker_text(
                 f"row {index} has no ticker. Assumed columns: {_assumed(broker)}"
             )
         trade = _trade(broker, row, index, action, ticker)
-        try:
-            append_trade(
-                transactions_path,
-                trade,
-                notes=f"Imported from {broker}",
-            )
-        except FormError as exc:
-            raise BrokerImportError(f"row {index}: {exc}") from exc
-        portfolio = _apply(portfolio, trade, _cell(row, "name") or ticker)
-        imported += 1
-    if imported == 0:
+        parsed.append((trade, _cell(row, "name") or ticker))
+    if not parsed:
         raise BrokerImportError(
             f"no buy, sell, or dividend rows. Assumed columns: {_assumed(broker)}"
         )
-    save_portfolio(portfolio_path, portfolio)
-    return ImportResult(
-        imported=imported,
-        skipped=tuple(skipped),
-        holdings=tuple(item.ticker for item in portfolio.holdings),
-    )
+    return broker, parsed, skipped
 
 
 def _assumed(broker: str) -> str:
@@ -373,22 +387,15 @@ def import_nordnet_export(
     """
 
     from fi_tax.io import COLUMNS
-    from investment_signals.plugins.investing.nordnet_export import read_nordnet_export
     from investment_signals.web.ledger import _csv_row
 
-    if transactions_path.exists() and _has_rows(transactions_path) and not replace:
+    if transactions_have_rows(transactions_path) and not replace:
         raise BrokerImportError(
             f"{transactions_path} already has trades. The Nordnet export is the full "
             "history, so pass --replace to write it instead of the current rows."
         )
-    portfolio = _load_or_empty(portfolio_path)
-    tickers = {item.isin.upper(): item.ticker for item in portfolio.holdings if item.isin}
-    instruments = {item.isin.upper(): item.instrument for item in portfolio.holdings if item.isin}
-    result = read_nordnet_export(
-        raw,
-        tickers=tickers,
-        instruments=instruments,
-        transfer_prices=transfer_prices,
+    result, mismatches, unmapped = prepare_nordnet_export(
+        raw, portfolio_path, transfer_prices=transfer_prices
     )
     transactions_path.parent.mkdir(parents=True, exist_ok=True)
     with transactions_path.open("w", encoding="utf-8", newline="") as handle:
@@ -396,17 +403,6 @@ def import_nordnet_export(
         writer.writeheader()
         for trade in result.transactions:
             writer.writerow(_csv_row(trade))
-    mismatches: list[str] = []
-    held = {item.ticker: Decimal(str(item.shares)) for item in portfolio.holdings}
-    for ticker, quantity in sorted(result.quantities.items()):
-        if ticker in held and held[ticker] != quantity:
-            mismatches.append(f"{ticker}: portfolio {held[ticker]}, Nordnet {quantity}")
-    mapped = set(tickers.values())
-    unmapped = [
-        f"{key} {result.names.get(key, '')}".strip()
-        for key in sorted(result.quantities)
-        if key not in mapped
-    ]
     return NordnetExportResult(
         imported=len(result.transactions),
         skipped=result.skipped,
@@ -414,6 +410,41 @@ def import_nordnet_export(
         mismatches=mismatches,
         unmapped=unmapped,
     )
+
+
+def prepare_nordnet_export(
+    raw: bytes,
+    portfolio_path: Path,
+    *,
+    transfer_prices: dict[tuple[str, date], Decimal] | None = None,
+) -> tuple[NordnetImport, list[str], list[str]]:
+    """Parse a Nordnet export and compare quantities. Does not write a file."""
+
+    from investment_signals.plugins.investing.nordnet_export import read_nordnet_export
+
+    portfolio = _load_or_empty(portfolio_path)
+    tickers = {item.isin.upper(): item.ticker for item in portfolio.holdings if item.isin}
+    instruments = {item.isin.upper(): item.instrument for item in portfolio.holdings if item.isin}
+    result: NordnetImport = read_nordnet_export(
+        raw,
+        tickers=tickers,
+        instruments=instruments,
+        transfer_prices=transfer_prices,
+    )
+    mismatches: list[str] = []
+    held = {item.ticker: Decimal(str(item.shares)) for item in portfolio.holdings}
+    for ticker, quantity in sorted(result.quantities.items()):
+        if ticker in held and held[ticker] != quantity:
+            mismatches.append(
+                f"{ticker}: portfolio {format(held[ticker], 'f')}, Nordnet {format(quantity, 'f')}"
+            )
+    mapped = set(tickers.values())
+    unmapped = [
+        f"{key} {result.names.get(key, '')}".strip()
+        for key in sorted(result.quantities)
+        if key not in mapped
+    ]
+    return result, mismatches, unmapped
 
 
 def transfer_closing_prices(raw: bytes, portfolio_path: Path) -> dict[tuple[str, date], Decimal]:
@@ -438,6 +469,10 @@ def transfer_closing_prices(raw: bytes, portfolio_path: Path) -> dict[tuple[str,
     return prices
 
 
-def _has_rows(path: Path) -> bool:
+def transactions_have_rows(path: Path) -> bool:
+    """True when the transactions file already contains a trade."""
+
+    if not path.exists():
+        return False
     with path.open(encoding="utf-8") as handle:
         return sum(1 for line in handle if line.strip()) > 1

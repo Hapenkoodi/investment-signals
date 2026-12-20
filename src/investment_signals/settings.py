@@ -10,6 +10,7 @@ key is never read from or written to the settings file.
 from __future__ import annotations
 
 import os
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -42,6 +43,8 @@ class StoredSettings(BaseModel):
     holdings_from_transactions: bool = False
     theme: ThemeName = "dark"
     base_currency: CurrencyName = "EUR"
+    import_reminder: bool = False
+    last_nordnet_import: date | None = None
 
     @field_validator("poe_model", "poe_models")
     @classmethod

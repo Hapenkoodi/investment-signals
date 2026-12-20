@@ -196,6 +196,14 @@ investment-signals
 
 ![Settings, with the API key hidden](docs/screenshots/settings.png)
 
+The portfolio page accepts a Nordnet export. The file is previewed first: new, changed, and removed rows are listed, and the transactions file is written only after confirmation. Settings can turn on a monthly reminder. The reminder appears on the portfolio page until an import is saved that month. It is not sent to a phone.
+
+![Nordnet import on the portfolio page, dark, 1440 pixels wide](docs/screenshots/import-1440-dark.png)
+
+![Import preview with new and changed rows](docs/screenshots/import-preview-1440-dark.png)
+
+![The same import form at 390 pixels wide](docs/screenshots/import-390.png)
+
 The portfolio page shows total value, period change and the last session, unrealised gain, and the tax estimate. Each fund and ETF also shows its ongoing charge, the source, and the date. The charge comes from the price source when that source has one. Otherwise it is the percent entered on the holding. The page adds the known charges into a yearly euro cost at the current value. A missing charge is left blank and is left out of that total. The amount is an estimate, not a bill. Each fund and ETF can also carry a country split and a sector split. The split comes from the price source when that source has one, and otherwise from the holding. The sector and country charts open those funds up. A fund with no split stays in the ETF or Fund group. The sector alert uses the opened split when it is known. The page also estimates dividends for the next 12 months, holding by holding, before and after tax. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. The annual amount comes from the price source when that source has one, and otherwise from the holding. Each row shows the source and the date. The total is marked as an estimate. A missing amount is left blank and is left out of that total.
 
 ![Dividend forecast, dark, 1440 pixels wide](docs/screenshots/dividends-1440-dark.png)
@@ -391,6 +399,8 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 ## Broker CSV import
 
 **Nordnet Finland's own export** is read as it comes, and was checked against a real file. In Nordnet, open *Sivuni → Tapahtumat ja laskelmat*, choose the whole history, and press *Vie CSV-tiedostoon*. The file is UTF-16, tab-separated, with Finnish headers and decimal commas.
+
+The same file can be dropped on the portfolio page. The page shows the difference against the transactions already saved, and writes the file only after you confirm. When the transactions file already has trades, confirmation asks before replacing them.
 
 ```bash
 uv run investment-signals import-csv --source nordnet \

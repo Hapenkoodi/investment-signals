@@ -13,6 +13,49 @@
     <p class="error">{{ warning }}</p>
   {% endfor %}
   {% if figures.display_note %}<p class="note">{{ figures.display_note }}</p>{% endif %}
+  {% if import_reminder|default(false) %}
+  <p class="note">This month's Nordnet export has not been imported. Drop the file below. The reminder is shown on this page. A phone message is not sent.</p>
+  {% endif %}
+  {% if import_error|default("") %}<p class="error">{{ import_error }}</p>{% endif %}
+  {% if not static_mode %}
+  <section class="panel drop" id="import-drop">
+    <h2>Import a Nordnet export</h2>
+    <p class="note">Drop the export here, or choose the file. The next page lists new and changed rows. Nothing is saved until you confirm.</p>
+    <form class="stack" method="post" action="/import/preview" enctype="multipart/form-data">
+      {% include "csrf.html" %}
+      <input type="hidden" name="source" value="auto">
+      <label class="drop-target">Export file
+        <input type="file" name="file" accept=".csv,text/csv" required>
+      </label>
+      <label>Transferred-in shares
+        <select name="transfer_cost">
+          <option value="none">Leave the cost unknown</option>
+          <option value="close">Use that day's closing price</option>
+        </select>
+      </label>
+      <button type="submit">Preview import</button>
+    </form>
+  </section>
+  <script>
+    (function () {
+      var zone = document.querySelector("#import-drop .drop-target");
+      var input = zone && zone.querySelector("input[type=file]");
+      if (!zone || !input) return;
+      zone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        zone.classList.add("over");
+      });
+      zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
+      zone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        zone.classList.remove("over");
+        if (event.dataTransfer && event.dataTransfer.files.length) {
+          input.files = event.dataTransfer.files;
+        }
+      });
+    })();
+  </script>
+  {% endif %}
   {% if periods and not static_mode %}
   <nav class="periods" aria-label="Period">
     {% for item in periods %}

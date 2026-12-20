@@ -64,8 +64,8 @@
         <button type="submit">Add transaction</button>
       </form>
       <h2>Import CSV</h2>
-      <p class="note">Nordnet (comma) or OP (semicolon). Columns are documented in the README. The mapping was not checked against a live bank file.</p>
-      <form class="stack" method="post" action="/transactions/import" enctype="multipart/form-data">
+      <p class="note">Nordnet's own export, or the comma-separated Nordnet and OP files. The next page lists new and changed rows. Nothing is saved until you confirm. Columns are documented in the README.</p>
+      <form class="stack" method="post" action="/import/preview" enctype="multipart/form-data">
         {% include "csrf.html" %}
         <label>Source
           <select name="source">
@@ -74,7 +74,7 @@
           </select>
         </label>
         <label>File <input type="file" name="file" accept=".csv,text/csv" required></label>
-        <button type="submit">Import transactions</button>
+        <button type="submit">Preview import</button>
       </form>
     </div>
   </section>

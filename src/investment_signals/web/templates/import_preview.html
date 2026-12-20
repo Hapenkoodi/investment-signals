@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Import preview</h1>
+      <p class="lede">{{ preview.new_count }} new, {{ preview.changed_count }} changed, {{ preview.removed_count }} removed, {{ preview.unchanged_count }} unchanged. Nothing is saved yet.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if preview.kind != "nordnet-export" %}
+  <p class="note">This file is added to the current transactions. A row already recorded is listed as unchanged, and saving still adds every recognized row, the same way the command line does.</p>
+  {% else %}
+  <p class="note">Nordnet's own export is the full history. Saving replaces the transactions file.</p>
+  {% endif %}
+  {% for note in preview.notes %}
+  <p class="note">{{ note }}</p>
+  {% endfor %}
+  {% if preview.skipped %}
+  <p class="note">Skipped: {{ preview.skipped | join(", ") }}</p>
+  {% endif %}
+  <section class="panel">
+    <h2>New and changed rows</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead>
+          <tr>
+            <th>Change</th>
+            <th>Date</th>
+            <th>Ticker</th>
+            <th>Type</th>
+            <th class="num">Quantity</th>
+            <th class="num">Price or gross</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview.rows if row.kind != "unchanged" %}
+          <tr>
+            <td data-label="Change">{{ row.kind }}</td>
+            <td data-label="Date">{{ row.trade_date }}</td>
+            <td data-label="Ticker">{{ row.ticker }}</td>
+            <td data-label="Type">{{ action_label(row.action) }}</td>
+            <td class="num" data-label="Quantity">{{ row.quantity }}</td>
+            <td class="num" data-label="Price or gross">{{ row.amount }}</td>
+            <td data-label="Detail">{{ row.detail }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7">No new or changed rows.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <form class="stack" method="post" action="/import/confirm">
+    {% include "csrf.html" %}
+    <input type="hidden" name="pending" value="{{ pending_id }}">
+    {% if preview.needs_replace %}
+    <label>Replace the current transactions with this export
+      <select name="replace">
+        <option value="false">No</option>
+        <option value="true">Yes, replace them</option>
+      </select>
+    </label>
+    {% endif %}
+    <button type="submit">Save import</button>
+  </form>
+  <p><a href="/transactions">Cancel</a></p>
+{% endblock %}
