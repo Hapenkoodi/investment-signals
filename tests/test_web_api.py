@@ -43,13 +43,13 @@ def test_dashboard_shows_the_demo_portfolio(tmp_path: Path) -> None:
     client = TestClient(create_app(_paths(tmp_path)))
     response = client.get("/")
     assert response.status_code == 200
-    assert "Nokia" in response.text
+    assert "Pohjola Telecom" in response.text
     assert "Total value" in response.text
     assert "Unrealised gain" in response.text
-    # Six months by default. The fixture starts on 1 September 2026, and the
-    # card says the saved history is shorter than the period.
+    # Six months by default: the last close on or before 11 June 2026.
     assert "Change, 6 months" in response.text
-    assert "Since 1 Sep 2026, the first saved price" in response.text
+    assert "Since 11 Jun 2026" in response.text
+    assert "the first saved price" not in response.text
     assert "Period change" not in response.text
     assert "<svg" in response.text
     assert "Sectors" in response.text
@@ -124,7 +124,7 @@ def test_add_dividend_and_run_a_fake_brief(tmp_path: Path) -> None:
         data={
             "csrf": token,
             "trade_date": "2026-05-01",
-            "ticker": "NOKIA.HE",
+            "ticker": "PTEL.EX",
             "action": "dividend",
             "account": "arvo-osuustili",
             "quantity": "0",
@@ -224,29 +224,29 @@ def test_stock_page_shows_fixture_indicators_and_blank_gaps(tmp_path: Path) -> N
     client = TestClient(create_app(_paths(tmp_path)))
     home = client.get("/")
     assert f"Version {__version__}." in home.text
-    assert 'href="/stocks/NOKIA.HE"' in home.text
-    nokia = client.get("/stocks/NOKIA.HE")
-    assert nokia.status_code == 200
-    assert "17.40×" in nokia.text
-    assert "8.40×" in nokia.text
-    assert "6.2%" in nokia.text
-    assert "4.1%" in nokia.text
-    assert "0.35" in nokia.text
-    assert "Demo data (fictional)" in nokia.text
-    assert 'data-label="Source"><span title="' in nokia.text
-    assert ">Price history</span>" in nokia.text
-    assert ">Other holdings</span>" in nokia.text
-    assert "252-day year" in nokia.text
-    assert "2026-12-11" in nokia.text
-    assert "Volatility" in nokia.text
-    assert "Max drawdown" in nokia.text
-    assert "1-day 95% VaR" in nokia.text
-    assert "other holdings" in nokia.text
-    assert f"Version {__version__}." in nokia.text
-    fortum = client.get("/stocks/FORTUM.HE")
-    assert "12.10×" in fortum.text
-    assert "EV/EBITDA" in fortum.text
-    assert fortum.text.split("EV/EBITDA", 1)[1].split("</tr>", 1)[0].count("—") >= 1
+    assert 'href="/stocks/PTEL.EX"' in home.text
+    pohjola = client.get("/stocks/PTEL.EX")
+    assert pohjola.status_code == 200
+    assert "17.40×" in pohjola.text
+    assert "8.40×" in pohjola.text
+    assert "6.2%" in pohjola.text
+    assert "4.1%" in pohjola.text
+    assert "0.35" in pohjola.text
+    assert "Demo data (fictional)" in pohjola.text
+    assert 'data-label="Source"><span title="' in pohjola.text
+    assert ">Price history</span>" in pohjola.text
+    assert ">Other holdings</span>" in pohjola.text
+    assert "252-day year" in pohjola.text
+    assert "2026-12-11" in pohjola.text
+    assert "Volatility" in pohjola.text
+    assert "Max drawdown" in pohjola.text
+    assert "1-day 95% VaR" in pohjola.text
+    assert "other holdings" in pohjola.text
+    assert f"Version {__version__}." in pohjola.text
+    aurora = client.get("/stocks/AURA.EX")
+    assert "12.10×" in aurora.text
+    assert "EV/EBITDA" in aurora.text
+    assert aurora.text.split("EV/EBITDA", 1)[1].split("</tr>", 1)[0].count("—") >= 1
     etf = client.get("/stocks/NORD.ETF")
     assert etf.status_code == 200
     assert "Nordic Equity ETF" in etf.text
@@ -256,15 +256,15 @@ def test_stock_page_shows_fixture_indicators_and_blank_gaps(tmp_path: Path) -> N
     assert "—" in fund.text
     missing = client.get("/stocks/NOT-A-NAME")
     assert missing.status_code == 404
-    watch = client.get("/stocks/KESKO.HE")
+    watch = client.get("/stocks/SAGA.EX")
     assert watch.status_code == 200
-    assert "Kesko" in watch.text
+    assert "Saga Retail" in watch.text
 
 
 def test_holdings_show_a_share_count_without_a_currency(tmp_path: Path) -> None:
     client = TestClient(create_app(_paths(tmp_path)))
     page = client.get("/holdings").text
-    row = page.split("<td>VOLV-B.ST</td>", 1)[1].split("</tr>", 1)[0]
+    row = page.split("<td>FJORD-B.EX</td>", 1)[1].split("</tr>", 1)[0]
     assert re.search(r'<td class="num">\s*70\s*</td>', row)
     assert "70 SEK" not in row
     assert "· SEK</small>" in row

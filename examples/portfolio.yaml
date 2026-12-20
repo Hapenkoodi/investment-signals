@@ -4,38 +4,38 @@ name: Example Nordic and US Portfolio
 base_currency: EUR
 cash_eur: 2500
 holdings:
-  - ticker: NOKIA.HE
-    name: Nokia
+  - ticker: PTEL.EX
+    name: Pohjola Telecom
     shares: 2000
     currency: EUR
     cost_basis_eur: 7000
     account: arvo-osuustili
-  - ticker: FORTUM.HE
-    name: Fortum
+  - ticker: AURA.EX
+    name: Aurora Energia
     shares: 200
     currency: EUR
     cost_basis_eur: 4000
     account: arvo-osuustili
-  - ticker: NDA-FI.HE
-    name: Nordea Bank
+  - ticker: KVAR.EX
+    name: Kvarken Bank
     shares: 150
     currency: EUR
     cost_basis_eur: 1600
     account: arvo-osuustili
-  - ticker: VOLV-B.ST
-    name: Volvo B
+  - ticker: FJORD-B.EX
+    name: Fjord Trucks B
     shares: 70
     currency: SEK
     cost_basis_eur: 1800
     account: arvo-osuustili
-  - ticker: AAPL
-    name: Apple
+  - ticker: ATLS.EX
+    name: Atlas Devices
     shares: 10
     currency: USD
     cost_basis_eur: 2200
     account: arvo-osuustili
-  - ticker: MSFT
-    name: Microsoft
+  - ticker: NWBIO.EX
+    name: Northwind Bio
     shares: 5
     currency: USD
     cost_basis_eur: 1700

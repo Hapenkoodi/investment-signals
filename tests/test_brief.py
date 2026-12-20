@@ -87,7 +87,7 @@ async def test_a_second_brief_rebuilds_the_index(tmp_path: Path) -> None:
     first = await run_brief(config)
     second = await run_brief(config)
     assert first.markdown == second.markdown
-    assert second.markdown.count("#### us_large_cap.md") == 1
+    assert second.markdown.count("#### us_growth.md") == 1
 
 
 def test_cli_brief_and_plugins(tmp_path: Path) -> None:
@@ -239,7 +239,7 @@ async def test_a_holding_without_market_data_is_named_not_fatal(tmp_path: Path) 
     facts = parse_facts(result.markdown)
     assert "missing_data" in facts["alerts"]
     assert "No market data for EQNR.OL, GONE.HE." in result.markdown
-    assert "NOKIA.HE" in result.markdown
+    assert "PTEL.EX" in result.markdown
 
 
 async def test_a_brief_runs_before_the_first_trade(tmp_path: Path) -> None:

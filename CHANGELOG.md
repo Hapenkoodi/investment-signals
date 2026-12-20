@@ -7,6 +7,15 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.15] - 2026-12-20
+
+### Changed
+
+- The example portfolio, watchlist, news, and imports use fictional companies with `.EX` tickers (Pohjola Telecom, Aurora Energia, Kvarken Bank, Fjord Trucks, Atlas Devices, Northwind Bio, Saga Retail, Lumi Energy) instead of real listings with made-up prices. Shares, costs, and last closes are unchanged, so the tax and weight examples are the same.
+- Example prices cover two years from a seeded random walk with a shared market factor, a sell-off in March and April 2026, and each name's own story: a winner, a loser, and a biotech that swings. The example brief now raises drawdown, position, sector, loss, and volatility alerts.
+- The static demo has a page per period, so the period chips work without a server.
+- New `scripts/capture_screenshots.py` retakes the README screenshots and `demo.gif` from the example. Screenshots that the README no longer used were removed.
+
 ## [0.6.14] - 2026-12-20
 
 ### Changed

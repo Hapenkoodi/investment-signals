@@ -41,7 +41,7 @@ def test_export_demo_is_the_fictional_portfolio_only(tmp_path: Path) -> None:
     assert "prompt_injection.txt" in brief
     watchlist = (tmp_path / "watchlist.html").read_text(encoding="utf-8")
     settings = (tmp_path / "settings.html").read_text(encoding="utf-8")
-    assert "KESKO.HE" in watchlist
+    assert "SAGA.EX" in watchlist
     assert "21.40" in watchlist
     assert "Demo defaults" in settings
     assert "Not set" in settings

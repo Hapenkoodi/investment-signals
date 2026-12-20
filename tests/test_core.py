@@ -37,7 +37,7 @@ from investment_signals.plugins.investing.models import FxBar, SectionCommentary
 def test_tool_registry_invokes_and_rejects_unknown_names() -> None:
     registry = ToolRegistry()
     registry.register(Tool("echo", "Return the text.", lambda text: text.upper()))
-    assert registry.invoke("echo", text="nokia") == "NOKIA"
+    assert registry.invoke("echo", text="pohjola") == "POHJOLA"
     with pytest.raises(ToolError, match="unknown tool"):
         registry.invoke("missing")
 
@@ -74,27 +74,27 @@ async def test_orchestrator_nests_parallel_work_under_the_parent_span() -> None:
 
 def test_vector_store_retrieves_the_closest_note(tmp_path: Path) -> None:
     store = SqliteVectorStore(tmp_path / "vectors.db", HashingEmbedder())
-    store.add(chunk_text("nokia.md", "Nokia radio networks carrier equipment"))
-    store.add(chunk_text("fortum.md", "Fortum nuclear power prices in the north"))
-    hits = store.query("nokia radio networks", k=1)
+    store.add(chunk_text("pohjola.md", "Pohjola Telecom radio networks carrier equipment"))
+    store.add(chunk_text("aurora.md", "Aurora Energia nuclear power prices in the north"))
+    hits = store.query("pohjola radio networks", k=1)
     store.close()
-    assert hits[0].source == "nokia.md"
+    assert hits[0].source == "pohjola.md"
 
 
-def test_lancedb_ranks_the_nokia_note_first(tmp_path: Path) -> None:
+def test_lancedb_ranks_the_pohjola_note_first(tmp_path: Path) -> None:
     from investment_signals.core.memory import HashingEmbedder, LanceVectorStore
 
     store = LanceVectorStore(tmp_path / "notes.lance", HashingEmbedder())
-    store.add(chunk_text("nokia.md", "Nokia radio networks carrier equipment"))
-    store.add(chunk_text("fortum.md", "Fortum nuclear power prices in the north"))
-    first = store.query("nokia radio networks", k=1)
-    store.add(chunk_text("extra.md", "Another nokia radio networks paragraph"))
+    store.add(chunk_text("pohjola.md", "Pohjola Telecom radio networks carrier equipment"))
+    store.add(chunk_text("aurora.md", "Aurora Energia nuclear power prices in the north"))
+    first = store.query("pohjola radio networks", k=1)
+    store.add(chunk_text("extra.md", "Another pohjola radio networks paragraph"))
     store.clear()
-    store.add(chunk_text("nokia.md", "Nokia radio networks carrier equipment"))
-    second = store.query("nokia radio networks", k=1)
+    store.add(chunk_text("pohjola.md", "Pohjola Telecom radio networks carrier equipment"))
+    second = store.query("pohjola radio networks", k=1)
     store.close()
-    assert first[0].source == "nokia.md"
-    assert second[0].source == "nokia.md"
+    assert first[0].source == "pohjola.md"
+    assert second[0].source == "pohjola.md"
 
 
 def test_chunking_packs_paragraphs() -> None:
@@ -114,15 +114,18 @@ def test_injection_screen_and_digit_guardrail() -> None:
 
 def test_figure_guardrail_allows_names_that_contain_numbers() -> None:
     for prose in (
-        "Nokia sells 5G radios.",
+        "Pohjola Telecom sells 5G radios.",
         "Results for Q3 and H1 are due.",
         "The S&P 500 and the OMXH25 both fell.",
     ):
         assert contains_figure(prose) is False, prose
-    assert contains_figure("Microsoft 365 renewals") is True
-    assert figures("Nokia rose 12.5% to EUR 5,20 in 2026.") == ["12.5", "5,20", "2026"]
+    assert contains_figure("Northwind Bio 365 renewals") is True
+    assert figures("Pohjola Telecom rose 12.5% to EUR 5,20 in 2026.") == ["12.5", "5,20", "2026"]
     assert contains_figure("a 3x multiple") is True
-    assert strip_figures("Nokia's 5G sales rose 12% in Q3.") == "Nokia's 5G sales rose  % in Q3."
+    assert (
+        strip_figures("Pohjola Telecom's 5G sales rose 12% in Q3.")
+        == "Pohjola Telecom's 5G sales rose  % in Q3."
+    )
 
 
 async def test_figure_guardrail_accepts_a_name_on_the_first_draft() -> None:
@@ -263,11 +266,11 @@ def test_market_parsers() -> None:
 
 def test_pdf_and_text_reader(tmp_path: Path) -> None:
     note = tmp_path / "note.md"
-    note.write_text("Nokia radio networks.\n", encoding="utf-8")
-    assert "Nokia" in read_text_file(note)
+    note.write_text("Pohjola Telecom radio networks.\n", encoding="utf-8")
+    assert "Pohjola Telecom" in read_text_file(note)
     pdf_path = tmp_path / "note.pdf"
-    _write_pdf(pdf_path, "Nokia radio networks.")
-    assert "Nokia" in read_text_file(pdf_path)
+    _write_pdf(pdf_path, "Pohjola Telecom radio networks.")
+    assert "Pohjola Telecom" in read_text_file(pdf_path)
 
 
 def _write_pdf(path: Path, text: str) -> None:
@@ -319,7 +322,7 @@ def test_an_isin_is_never_sent_to_yfinance(monkeypatch: pytest.MonkeyPatch) -> N
     fake = types.SimpleNamespace(download=refuse, Ticker=refuse)
     monkeypatch.setitem(sys.modules, "yfinance", fake)
     assert looks_like_isin("IE0000000001")
-    assert not looks_like_isin("NOKIA.HE")
+    assert not looks_like_isin("PTEL.EX")
     assert not looks_like_isin("0P0000ABCD.F")
     market = build_market("yfinance", Path(__file__).resolve().parents[1] / "examples" / "market")
     with pytest.raises(MarketDataError, match="is an ISIN"):

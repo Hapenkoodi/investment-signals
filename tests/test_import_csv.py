@@ -26,15 +26,15 @@ def test_nordnet_and_op_samples_update_holdings_and_transactions(tmp_path: Path)
     assert nordnet.imported == 3
     assert nordnet.skipped == ("row 5: Deposit",)
     loaded = load_portfolio(portfolio)
-    nokia = loaded.holdings[0]
-    assert nokia.ticker == "NOKIA.HE"
-    assert nokia.shares == 30
-    assert nokia.cost_basis_eur == pytest.approx(145.2)
+    pohjola = loaded.holdings[0]
+    assert pohjola.ticker == "PTEL.EX"
+    assert pohjola.shares == 30
+    assert pohjola.cost_basis_eur == pytest.approx(145.2)
     op = import_broker_file("op", ROOT / "examples" / "imports" / "op.csv", portfolio, transactions)
     assert op.imported == 2
     names = {item.ticker: item for item in load_portfolio(portfolio).holdings}
-    assert names["FORTUM.HE"].shares == 10
-    assert round(names["FORTUM.HE"].cost_basis_eur, 2) == 142.90
+    assert names["AURA.EX"].shares == 10
+    assert round(names["AURA.EX"].cost_basis_eur, 2) == 142.90
     actions = [trade.action for trade in load_transactions(transactions)]
     assert actions == ["buy", "sell", "dividend", "buy", "dividend"]
 
@@ -71,7 +71,7 @@ def test_the_transactions_page_imports_the_nordnet_sample(tmp_path: Path) -> Non
     )
     assert preview.status_code == 200
     assert "Nothing is saved yet." in preview.text
-    assert "NOKIA.HE" in preview.text
+    assert "PTEL.EX" in preview.text
     assert not (tmp_path / "transactions.csv").exists()
     pending = preview.text.split('name="pending" value="', 1)[1].split('"', 1)[0]
     response = client.post(
@@ -81,4 +81,4 @@ def test_the_transactions_page_imports_the_nordnet_sample(tmp_path: Path) -> Non
     )
     assert response.status_code == 200
     assert "Imported 3 transactions." in response.text
-    assert "NOKIA.HE" in response.text
+    assert "PTEL.EX" in response.text

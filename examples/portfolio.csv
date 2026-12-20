@@ -1,10 +1,10 @@
 kind,ticker,name,shares,currency,cost_basis_eur,account,cash_eur,instrument,isin,price_eur,price_date
-holding,NOKIA.HE,Nokia,2000,EUR,7000,arvo-osuustili,,stock,,,
-holding,FORTUM.HE,Fortum,200,EUR,4000,arvo-osuustili,,stock,,,
-holding,NDA-FI.HE,Nordea Bank,150,EUR,1600,arvo-osuustili,,stock,,,
-holding,VOLV-B.ST,Volvo B,70,SEK,1800,arvo-osuustili,,stock,,,
-holding,AAPL,Apple,10,USD,2200,arvo-osuustili,,stock,,,
-holding,MSFT,Microsoft,5,USD,1700,arvo-osuustili,,stock,,,
+holding,PTEL.EX,Pohjola Telecom,2000,EUR,7000,arvo-osuustili,,stock,,,
+holding,AURA.EX,Aurora Energia,200,EUR,4000,arvo-osuustili,,stock,,,
+holding,KVAR.EX,Kvarken Bank,150,EUR,1600,arvo-osuustili,,stock,,,
+holding,FJORD-B.EX,Fjord Trucks B,70,SEK,1800,arvo-osuustili,,stock,,,
+holding,ATLS.EX,Atlas Devices,10,USD,2200,arvo-osuustili,,stock,,,
+holding,NWBIO.EX,Northwind Bio,5,USD,1700,arvo-osuustili,,stock,,,
 holding,NORD.ETF,Nordic Equity ETF,20,EUR,900,arvo-osuustili,,etf,IE0000000001,,
 holding,POHJOINEN,Pohjoinen Kasvurahasto,100,EUR,1100,arvo-osuustili,,fund,FI0000000001,12.50,2026-12-11
 cash,,,,,,,2500,,,,

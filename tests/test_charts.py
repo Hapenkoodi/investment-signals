@@ -49,16 +49,16 @@ def test_dashboard_charts_name_the_largest_holding(tmp_path: Path) -> None:
     charts = load_charts(paths)
     assert charts.error is None
     # Bars are labelled by name. The ticker stays in the hover title.
-    assert '<span class="bar-name">Nokia</span>' in str(charts.weights)
-    assert 'title="Nokia · NOKIA.HE"' in str(charts.weights)
+    assert '<span class="bar-name">Pohjola Telecom</span>' in str(charts.weights)
+    assert 'title="Pohjola Telecom · PTEL.EX"' in str(charts.weights)
     assert "Technology" in str(charts.sectors)
     assert "Cash, separate from holdings" in str(charts.weights)
     assert "bar-fill accent" in str(charts.weights)
     assert "bar-fill accent" in str(charts.sectors)
     # The axis spans the values, not zero to the top, so a fall stays visible.
-    assert "axis from 22,000 EUR" in str(charts.value)
+    assert "axis from 20,000 EUR" in str(charts.value)
     assert "26,000 EUR" in str(charts.value)
-    assert "24,000 EUR" in str(charts.value)
+    assert "23,000 EUR" in str(charts.value)
     assert 'stroke="var(--accent)"' in str(charts.value)
     assert 'vector-effect="non-scaling-stroke"' in str(charts.value)
     assert "preserveAspectRatio" not in str(charts.value)

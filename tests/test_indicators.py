@@ -141,19 +141,19 @@ def test_yfinance_statement_scales_debt_and_keeps_missing_fields_blank() -> None
     assert statement_from_info({}, source="yfinance", as_of=None).trailing_pe is None
 
 
-def test_fixture_statement_reads_nokia_and_leaves_an_etf_blank() -> None:
+def test_fixture_statement_reads_pohjola_and_leaves_an_etf_blank() -> None:
     market = FixtureMarket(ROOT / "examples" / "market")
-    nokia = market.statement("nokia.he", retrieved=date(2026, 12, 16))
-    assert nokia.trailing_pe == 17.4
-    assert nokia.ev_to_ebitda == 8.4
-    assert nokia.profit_margin == 0.062
-    assert nokia.revenue_growth == 0.041
-    assert nokia.debt_to_equity == 0.35
-    assert nokia.as_of == date(2026, 12, 11)
-    assert nokia.source == "Demo data (fictional)"
-    fortum = market.statement("FORTUM.HE", retrieved=date(2026, 12, 16))
-    assert fortum.trailing_pe == 12.1
-    assert fortum.ev_to_ebitda is None
+    pohjola = market.statement("ptel.ex", retrieved=date(2026, 12, 16))
+    assert pohjola.trailing_pe == 17.4
+    assert pohjola.ev_to_ebitda == 8.4
+    assert pohjola.profit_margin == 0.062
+    assert pohjola.revenue_growth == 0.041
+    assert pohjola.debt_to_equity == 0.35
+    assert pohjola.as_of == date(2026, 12, 11)
+    assert pohjola.source == "Demo data (fictional)"
+    aurora = market.statement("AURA.EX", retrieved=date(2026, 12, 16))
+    assert aurora.trailing_pe == 12.1
+    assert aurora.ev_to_ebitda is None
     etf = market.statement("NORD.ETF", retrieved=date(2026, 12, 16))
     assert etf.trailing_pe is None
     assert etf.ev_to_ebitda is None

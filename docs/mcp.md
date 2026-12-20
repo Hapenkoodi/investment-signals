@@ -50,7 +50,7 @@ openclaw gateway restart
 openclaw mcp list
 ```
 
-Ask your OpenClaw assistant in its chat app, for example, for Nokia's return or for the tax effect of selling 10 Nokia shares. Tell the assistant to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
+Ask your OpenClaw assistant in its chat app, for example, for Pohjola Telecom's return or for the tax effect of selling 10 Pohjola Telecom shares. Tell the assistant to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
 
 ## What leaves the machine
 

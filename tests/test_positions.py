@@ -138,14 +138,16 @@ def test_holdings_page_lists_differences_and_the_setting_switches_the_source(
     tmp_path: Path,
 ) -> None:
     paths = _paths(tmp_path)
-    nokia = next(item for item in _load(paths.portfolio_path).holdings if item.ticker == "NOKIA.HE")
-    trades = [_trade("2024-01-02", "NOKIA.HE", "buy", str(int(nokia.shares) - 500), "3")]
+    pohjola = next(
+        item for item in _load(paths.portfolio_path).holdings if item.ticker == "PTEL.EX"
+    )
+    trades = [_trade("2024-01-02", "PTEL.EX", "buy", str(int(pohjola.shares) - 500), "3")]
     _write_trades(paths.transactions_path, trades)
     client = TestClient(create_app(paths))
     page = client.get("/holdings").text
     assert "The trades and this file disagree on" in page
     assert "no trades for it" not in page
-    assert f"NOKIA.HE: {nokia.shares:g} units in the portfolio" in page
+    assert f"PTEL.EX: {pohjola.shares:g} units in the portfolio" in page
     assert "Turn on Holdings from transactions" in page
 
     from investment_signals.web.snapshot import load_dashboard
@@ -153,8 +155,8 @@ def test_holdings_page_lists_differences_and_the_setting_switches_the_source(
     before = {row.ticker: row for row in load_dashboard(paths).rows}
     paths.settings_path.write_text("holdings_from_transactions: true\n", encoding="utf-8")
     after = {row.ticker: row for row in load_dashboard(paths).rows}
-    assert "NOKIA.HE" in before and "NOKIA.HE" in after
-    assert after["NOKIA.HE"].shares != before["NOKIA.HE"].shares
+    assert "PTEL.EX" in before and "PTEL.EX" in after
+    assert after["PTEL.EX"].shares != before["PTEL.EX"].shares
     assert "dashboard and briefs use the trades" in client.get("/holdings").text
 
 

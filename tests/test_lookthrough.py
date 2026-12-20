@@ -73,7 +73,7 @@ def _holding(ticker: str, instrument: str, **overrides: object) -> Holding:
 def test_a_known_split_is_applied_and_a_missing_split_stays_grouped() -> None:
     etf = _holding("NORD.ETF", "etf")
     fund = _holding("POHJOINEN", "fund")
-    stock = _holding("NOKIA.HE", "stock")
+    stock = _holding("PTEL.EX", "stock")
     market = _Market(
         {
             "NORD.ETF": Allocation(
@@ -83,16 +83,16 @@ def test_a_known_split_is_applied_and_a_missing_split_stays_grouped() -> None:
                 date(2026, 12, 11),
             )
         },
-        {"NOKIA.HE": "Finland"},
+        {"PTEL.EX": "Finland"},
     )
     exposure = portfolio_exposure(
         [
             _snapshot("NORD.ETF", 400, "ETF"),
             _snapshot("POHJOINEN", 400, "Fund"),
-            _snapshot("NOKIA.HE", 200, "Technology"),
+            _snapshot("PTEL.EX", 200, "Technology"),
         ],
         [etf, fund, stock],
-        {"NORD.ETF": "ETF", "POHJOINEN": "Fund", "NOKIA.HE": "Technology"},
+        {"NORD.ETF": "ETF", "POHJOINEN": "Fund", "PTEL.EX": "Technology"},
         market,
     )
     sectors = dict(exposure.sectors)

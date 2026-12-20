@@ -27,8 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _stock(**overrides: object) -> Holding:
     values: dict[str, object] = {
-        "ticker": "NOKIA.HE",
-        "name": "Nokia",
+        "ticker": "PTEL.EX",
+        "name": "Pohjola Telecom",
         "shares": 2000,
         "currency": "EUR",
         "cost_basis_eur": 7000,
@@ -77,7 +77,7 @@ def test_an_equity_savings_account_defers_the_tax() -> None:
 
 
 def test_a_foreign_dividend_uses_the_euro_rate() -> None:
-    holding = _stock(ticker="AAPL", name="Apple", shares=10, currency="USD")
+    holding = _stock(ticker="ATLS.EX", name="Atlas Devices", shares=10, currency="USD")
     quote = DividendQuote(1.0, "Price source", date(2026, 12, 11))
     row = forecast_row(holding, quote, 0.9)
     assert row.gross_eur == 9.0
@@ -86,7 +86,7 @@ def test_a_foreign_dividend_uses_the_euro_rate() -> None:
 
 def test_the_price_source_wins_over_a_manual_dividend() -> None:
     holding = _stock(annual_dividend=9.0, dividend_date=date(2026, 1, 1))
-    market = _Market({"NOKIA.HE": DividendQuote(0.14, "Price source", date(2026, 12, 11))})
+    market = _Market({"PTEL.EX": DividendQuote(0.14, "Price source", date(2026, 12, 11))})
     quote = resolve_quote(holding, market)
     assert quote.per_share == 0.14
     assert quote.source == "Price source"
@@ -94,11 +94,11 @@ def test_the_price_source_wins_over_a_manual_dividend() -> None:
 
 def test_a_missing_dividend_stays_blank_and_is_left_out_of_the_total() -> None:
     known = _stock()
-    unknown = _stock(ticker="FORTUM.HE", name="Fortum", shares=200)
+    unknown = _stock(ticker="AURA.EX", name="Aurora Energia", shares=200)
     forecast = dividend_forecast(
         [known, unknown],
-        {"NOKIA.HE": 1.0, "FORTUM.HE": 1.0},
-        _Market({"NOKIA.HE": DividendQuote(0.14, "Price source", date(2026, 12, 11))}),
+        {"PTEL.EX": 1.0, "AURA.EX": 1.0},
+        _Market({"PTEL.EX": DividendQuote(0.14, "Price source", date(2026, 12, 11))}),
     )
     assert forecast.rows[1].gross_eur is None
     assert forecast.rows[1].after_tax_eur is None
@@ -135,7 +135,7 @@ def test_yahoo_dividend_fields_prefer_the_forward_rate() -> None:
 
 def test_the_example_fixture_has_a_dividend_rate() -> None:
     market = FixtureMarket(ROOT / "examples" / "market")
-    quote = market.dividend_rate("NOKIA.HE")
+    quote = market.dividend_rate("PTEL.EX")
     assert quote.per_share == 0.14
     assert quote.source == "Demo data (fictional)"
     assert quote.as_of == date(2026, 12, 11)
@@ -178,14 +178,14 @@ def test_an_old_price_file_gains_the_dividend_column(tmp_path: Path) -> None:
 
     refresh_store(
         store,
-        ["NOKIA.HE"],
+        ["PTEL.EX"],
         [],
         start=end,
         end=end,
         fetch_bars=fetch_bars,
         fetch_info=fetch_info,
     )
-    quote = DiskMarket(store).dividend_rate("NOKIA.HE")
+    quote = DiskMarket(store).dividend_rate("PTEL.EX")
     assert quote.per_share == 0.14
     assert quote.source == "Price source"
     assert quote.as_of == end
@@ -196,11 +196,11 @@ def test_the_dashboard_marks_the_dividend_forecast_as_an_estimate(tmp_path: Path
     figures = load_dashboard(paths)
     assert figures.dividend_rows
     assert figures.dividend_total.startswith("Estimate:")
-    nokia = next(row for row in figures.dividend_rows if row.ticker == "NOKIA.HE")
-    assert nokia.gross == "280.00 EUR"
-    assert nokia.rule == "85%"
-    assert nokia.after_tax == "208.60 EUR"
-    assert nokia.source == "Demo data (fictional)"
+    pohjola = next(row for row in figures.dividend_rows if row.ticker == "PTEL.EX")
+    assert pohjola.gross == "280.00 EUR"
+    assert pohjola.rule == "85%"
+    assert pohjola.after_tax == "208.60 EUR"
+    assert pohjola.source == "Demo data (fictional)"
     fund = next(row for row in figures.dividend_rows if row.ticker == "POHJOINEN")
     assert fund.source == "Manual"
     client = TestClient(create_app(paths))

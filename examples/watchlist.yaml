@@ -1,8 +1,8 @@
 # Fictional names for the offline example. Copy goes to data/private/watchlist.yaml.
 # data/private/ is gitignored. These tickers are not a recommendation.
 items:
-  - ticker: KESKO.HE
+  - ticker: SAGA.EX
     note: Fictional grocery name kept so the demo has a price.
     target_price: 22.5
-  - ticker: NESTE.HE
+  - ticker: LUMI.EX
     note: Fictional energy name. No target.

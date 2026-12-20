@@ -44,7 +44,7 @@ def test_import_csv_command_uses_the_sample(tmp_path: Path) -> None:
     )
     assert result.exit_code == 0, result.stderr
     assert "imported=2" in result.stdout
-    assert "FORTUM.HE" in result.stdout
+    assert "AURA.EX" in result.stdout
 
 
 def test_demo_root_finds_the_checkout_examples() -> None:

@@ -65,12 +65,12 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         expect(page.locator("html")).to_have_attribute("data-theme", "light")
         holdings = page.get_by_role("navigation", name="Portfolio")
         holdings.get_by_role("link", name="Holdings").click()
-        page.get_by_label("Ticker", exact=True).fill("KESKO.HE")
-        page.get_by_label("Name").fill("Kesko")
+        page.get_by_label("Ticker", exact=True).fill("SAGA.EX")
+        page.get_by_label("Name").fill("Saga Retail")
         page.get_by_label("Quantity").fill("12")
         page.get_by_label("Cost basis in euros").fill("240")
         page.get_by_role("button", name="Add holding").click()
-        expect(page.get_by_text("KESKO.HE")).to_be_visible()
+        expect(page.get_by_text("SAGA.EX")).to_be_visible()
 
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Runs").click()
         page.get_by_role("navigation", name="Runs").get_by_role("link", name="New run").click()
@@ -85,7 +85,7 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         expect(page.get_by_text("parallel").first).to_be_visible()
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Watchlist").click()
         expect(page.get_by_role("heading", name="Watchlist")).to_be_visible()
-        expect(page.get_by_text("KESKO.HE").first).to_be_visible()
+        expect(page.get_by_text("SAGA.EX").first).to_be_visible()
         expect(page.get_by_text("21.40 EUR").first).to_be_visible()
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Settings").click()
         expect(page.get_by_text("Not set.")).to_be_visible()
@@ -110,7 +110,7 @@ def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_
             assert scroll <= client + 1
             page.screenshot(path=str(tmp_path / f"dashboard-{width}-{scheme}.png"))
             page.goto(app_url + "/watchlist")
-            page.wait_for_selector("text=KESKO.HE")
+            page.wait_for_selector("text=SAGA.EX")
             scroll = page.evaluate("() => document.documentElement.scrollWidth")
             client = page.evaluate("() => document.documentElement.clientWidth")
             assert scroll <= client + 1

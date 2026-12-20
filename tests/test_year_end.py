@@ -128,11 +128,11 @@ def test_the_tax_page_and_csv_use_the_example_file(tmp_path: Path) -> None:
     assert page.status_code == 200
     assert "Year-end tax 2026" in page.text
     assert "Not tax advice" in page.text
-    assert "NOKIA.HE" in page.text
+    assert "PTEL.EX" in page.text
     assert "Download form 9A CSV" in page.text
     assert 'href="/tax"' in page.text
     downloaded = client.get("/tax.csv?year=2026")
     assert downloaded.status_code == 200
     assert "text/csv" in downloaded.headers["content-type"]
     assert "942" in downloaded.text
-    assert "NOKIA.HE" in downloaded.text
+    assert "PTEL.EX" in downloaded.text

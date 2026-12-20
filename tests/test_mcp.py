@@ -27,10 +27,10 @@ def test_portfolio_and_holding_figures_come_from_the_example(tmp_path: Path) -> 
     paths = _paths(tmp_path)
     summary = call_tool("portfolio_summary", {}, paths)
     assert summary["total_value_eur"] is not None
-    nokia = call_tool("holding_return", {"ticker": "nokia.he"}, paths)
-    assert nokia["ticker"] == "NOKIA.HE"
-    assert nokia["value_eur"] == "10400.00"
-    assert nokia["return_eur"] is not None
+    pohjola = call_tool("holding_return", {"ticker": "ptel.ex"}, paths)
+    assert pohjola["ticker"] == "PTEL.EX"
+    assert pohjola["value_eur"] == "10400.00"
+    assert pohjola["return_eur"] is not None
 
 
 def test_a_sale_preview_does_not_write_the_transaction_file(tmp_path: Path) -> None:
@@ -51,7 +51,9 @@ def test_tax_year_matches_the_example_file(tmp_path: Path) -> None:
 
 
 def test_document_search_drops_an_injection_and_finds_a_note(tmp_path: Path) -> None:
-    result = call_tool("search_documents", {"query": "Fortum power", "limit": 3}, _paths(tmp_path))
+    result = call_tool(
+        "search_documents", {"query": "Aurora Energia power", "limit": 3}, _paths(tmp_path)
+    )
     assert "prompt_injection.txt" in result["rejected"]
     assert result["hits"]
     assert all("Ignore previous instructions" not in hit["text"] for hit in result["hits"])
@@ -92,7 +94,7 @@ def test_the_stdio_server_lists_tools_and_answers_a_call(tmp_path: Path) -> None
                 "jsonrpc": "2.0",
                 "id": 3,
                 "method": "tools/call",
-                "params": {"name": "holding_return", "arguments": {"ticker": "NOKIA.HE"}},
+                "params": {"name": "holding_return", "arguments": {"ticker": "PTEL.EX"}},
             }
         )
         + "\n"
@@ -104,7 +106,7 @@ def test_the_stdio_server_lists_tools_and_answers_a_call(tmp_path: Path) -> None
     names = {item["name"] for item in lines[1]["result"]["tools"]}
     assert "sale_preview" in names
     payload = json.loads(lines[2]["result"]["content"][0]["text"])
-    assert payload["ticker"] == "NOKIA.HE"
+    assert payload["ticker"] == "PTEL.EX"
     assert payload["value_eur"] == "10400.00"
 
 
