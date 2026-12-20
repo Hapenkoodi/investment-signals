@@ -56,6 +56,13 @@
         </select>
       </label>
       <p class="note">When this is on, the portfolio page asks for this month's export until an import is saved. The reminder stays on that page. A phone message is not sent.</p>
+      <label>Mention trend source
+        <select name="mention_trend_source">
+          <option value="none" {% if stored.mention_trend_source == 'none' %}selected{% endif %}>None</option>
+          <option value="gdelt" {% if stored.mention_trend_source == 'gdelt' %}selected{% endif %}>GDELT</option>
+        </select>
+      </label>
+      <p class="note">Off is the default. GDELT needs no key. It counts news mentions of the company name. A marker appears when the latest day is clearly above that name's own usual level. This is not a buy or sell signal. If GDELT does not answer, the page shows a notice and keeps working.</p>
     </section>
     <section class="panel">
       <h2>Poe</h2>

@@ -186,7 +186,7 @@
           <tbody>
             {% for row in figures.rows %}
             <tr>
-              <td data-label=""><a href="{% if static_mode %}stock-{{ row.ticker }}.html{% else %}/stocks/{{ row.ticker }}{% endif %}">{{ row.ticker }}</a></td>
+              <td data-label=""><a href="{% if static_mode %}stock-{{ row.ticker }}.html{% else %}/stocks/{{ row.ticker }}{% endif %}">{{ row.ticker }}</a>{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
               <td data-label="Name">{{ row.name }}<br><small>{{ row.instrument }}</small></td>
               <td class="num" data-label="Quantity">{{ row.shares }}</td>
               <td class="num" data-label="Value">{{ row.value }}</td>

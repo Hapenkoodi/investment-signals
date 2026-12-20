@@ -54,6 +54,10 @@ The portfolio page accepts Nordnet's own export. The preview lists each parsed r
 
 The portfolio page shows a gauge from 0 to 100 and the components behind it. The score is the average of the components the price source can supply. Volatility uses VIX: 12 or lower scores 100, 32 or higher scores 0. Momentum is the index close against its 125-session average. Breadth is a proxy, equal-weight versus cap-weight, not an advance/decline count. A missing component is left blank and left out of the average. The page says the gauge is our own calculation, not CNN's Fear & Greed Index, and that it describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out. The demo series are made up.
 
+## Mention trends
+
+Mention trends are off until Settings chooses GDELT. The latest day's mention count is compared with the median of the earlier days. The marker appears only when the latest count is at least twice that median and at least three mentions above it. The stock page lists the daily counts and the source titles. A title that matches the injection check is dropped. The summary is written in code and contains no figures. The page says the trend is not a buy or sell signal. A failed GDELT call is a notice. The demo counts are made up.
+
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

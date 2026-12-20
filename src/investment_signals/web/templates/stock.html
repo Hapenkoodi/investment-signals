@@ -28,5 +28,37 @@
         {{ stock.risk | indicator_table }}
       </article>
     </section>
+    {% if mention %}
+    <section class="panel" id="mention-trend">
+      <h2>Mention trend</h2>
+      <p class="note">{{ mention.summary }} Counts come from {{ mention.source_label }}. The threshold is calculated in code.</p>
+      {% if mention.notice %}<p class="note">{{ mention.notice }}</p>{% endif %}
+      {% if mention.dropped %}<p class="note">{{ mention.dropped }} source title was dropped because it tried to override instructions.</p>{% endif %}
+      {% if mention.days %}
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead><tr><th>Date</th><th class="num">Mentions</th></tr></thead>
+          <tbody>
+            {% for day in mention.days %}
+            <tr>
+              <td data-label="Date">{{ day.day.isoformat() }}</td>
+              <td class="num" data-label="Mentions">{{ day.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      {% if mention.sources %}
+      <h2>Sources</h2>
+      <ul>
+        {% for item in mention.sources %}
+        <li>{% if item.url %}<a href="{{ item.url }}" rel="noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}{% if item.domain %} · {{ item.domain }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <p class="note">GDELT Project, <a href="https://www.gdeltproject.org/">gdeltproject.org</a>. A mention trend is not investment advice.</p>
+    </section>
+    {% endif %}
   {% endif %}
 {% endblock %}

@@ -204,6 +204,14 @@ The portfolio page accepts a Nordnet export. The file is previewed first: new, c
 
 ![The same import form at 390 pixels wide](docs/screenshots/import-390.png)
 
+Settings can turn on mention trends. The default is off. GDELT is free and needs no key. The app counts daily news mentions of the company name and marks the name when the latest day is clearly above that name's own usual level. The stock page shows the counts over time, the sources, and a short summary. The trend is not a buy or sell signal. If GDELT does not answer, the page shows a notice. The demo uses made-up counts. GDELT's About page, read on 20 December 2026, says the datasets are available without fee for academic, commercial, or governmental use. The API asked for at most one request every five seconds.
+
+![Mention marker on the holdings table, dark, 1440 pixels wide](docs/screenshots/mentions-1440-dark.png)
+
+![Mention trend detail with daily counts and sources](docs/screenshots/mention-detail-1440-dark.png)
+
+![The same mention marker at 390 pixels wide](docs/screenshots/mentions-390.png)
+
 The portfolio page shows a market-sentiment gauge from 0 to 100, labelled fearful, neutral, or greedy, and the components behind the score. The gauge is our own calculation from volatility, momentum, and a breadth proxy. It is not CNN's Fear & Greed Index. It describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out, because the price source does not publish a reliable series for them. The demo uses made-up series.
 
 ![Market sentiment, dark, 1440 pixels wide](docs/screenshots/sentiment-1440-dark.png)

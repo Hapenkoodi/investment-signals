@@ -25,7 +25,7 @@
         <tbody>
           {% for row in rows %}
           <tr>
-            <td data-label="">{{ row.ticker }}<br><small>{{ row.name }}{% if row.note %} · {{ row.note }}{% endif %}</small></td>
+            <td data-label="">{{ row.ticker }}<br><small>{{ row.name }}{% if row.note %} · {{ row.note }}{% endif %}</small>{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
             <td data-label="Price">{{ row.spark }}<span class="num">{{ row.price }}</span>{% if row.error %}<br><small>{{ row.error }}</small>{% endif %}</td>
             <td class="num {{ row.day_class }}" data-label="Day">{{ row.day_change }}</td>
             <td class="num {{ row.period_class }}" data-label="Period">{{ row.period_change }}</td>

@@ -1,0 +1,18 @@
+{
+  "query_details": {"title": "Pohjola Telecom", "date_resolution": "day"},
+  "timeline": [
+    {
+      "series": "Article Count",
+      "data": [
+        {"date": "20261206T000000Z", "value": 2, "norm": 4000},
+        {"date": "20261207T000000Z", "value": 3, "norm": 4100},
+        {"date": "20261208T000000Z", "value": 2, "norm": 3900},
+        {"date": "20261209T000000Z", "value": 4, "norm": 4200},
+        {"date": "20261210T000000Z", "value": 3, "norm": 4050},
+        {"date": "20261211T000000Z", "value": 2, "norm": 4000},
+        {"date": "20261212T000000Z", "value": 3, "norm": 4150},
+        {"date": "20261213T000000Z", "value": 12, "norm": 4300}
+      ]
+    }
+  ]
+}

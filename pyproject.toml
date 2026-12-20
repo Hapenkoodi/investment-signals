@@ -1,6 +1,6 @@
 [project]
 name = "investment-signals"
-version = "0.6.16"
+version = "0.6.17"
 description = "A small multi-agent research platform with a local dashboard for a personal portfolio brief."
 readme = "README.md"
 requires-python = ">=3.12"
