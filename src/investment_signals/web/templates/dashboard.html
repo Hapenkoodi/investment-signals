@@ -56,10 +56,10 @@
     })();
   </script>
   {% endif %}
-  {% if periods and not static_mode %}
+  {% if periods %}
   <nav class="periods" aria-label="Period">
     {% for item in periods %}
-      <a href="?period={{ item.code }}" title="{{ item.long }}"{% if item.code == figures.period %} aria-current="true"{% endif %}>{{ item.short }}</a>
+      <a href="{% if static_mode %}{{ 'index.html' if item.code == default_period else 'index-' ~ item.code ~ '.html' }}{% else %}?period={{ item.code }}{% endif %}" title="{{ item.long }}"{% if item.code == figures.period %} aria-current="true"{% endif %}>{{ item.short }}</a>
     {% endfor %}
   </nav>
   {% endif %}

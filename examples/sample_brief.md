@@ -23,12 +23,12 @@ Reading order:
 
 | Ticker | Name | Shares | Price | Value | Weight | Unrealized |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |
-| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |
-| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |
-| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |
-| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |
-| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |
+| PTEL.EX | Pohjola Telecom | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |
+| AURA.EX | Aurora Energia | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |
+| KVAR.EX | Kvarken Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |
+| FJORD-B.EX | Fjord Trucks B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |
+| ATLS.EX | Atlas Devices | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |
+| NWBIO.EX | Northwind Bio | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |
 | NORD.ETF | Nordic Equity ETF | 20 | 50.00 EUR | 1,000.00 EUR | 3.9% | 100.00 EUR (11.1%) |
 | POHJOINEN | Pohjoinen Kasvurahasto | 100 | 12.50 EUR | 1,250.00 EUR | 4.9% | 150.00 EUR (13.6%) |
 | | Cash | | | 2,500.00 EUR | 9.8% | |
@@ -39,7 +39,7 @@ Reading order:
 - Holdings value: 22,962.20 EUR
 - Cash: 2,500.00 EUR
 - Total value: 25,462.20 EUR
-- Window price return (2026-09-01 to 2026-12-11): 5.8%
+- Window price return (2024-12-02 to 2026-12-11): 19.5%
 - ECB deposit facility rate: 2.0% as of 2026-01-01 (fixture). Example value, not a live ECB quote.
 
 ### Data notes
@@ -55,12 +55,12 @@ Read the holdings and performance sections for every figure.
 
 | Ticker | Sector | P/E | Dividend yield | Market cap |
 | --- | --- | ---: | ---: | ---: |
-| NOKIA.HE | Technology | 17.4 | 2.5% | 28.0 bn EUR |
-| FORTUM.HE | Utilities | 12.1 | 4.1% | 13.0 bn EUR |
-| NDA-FI.HE | Financials | 9.6 | 6.8% | 42.0 bn EUR |
-| VOLV-B.ST | Industrials | 13.2 | 3.2% | 55.0 bn SEK |
-| AAPL | Technology | 31.5 | 0.5% | 3.4 tn USD |
-| MSFT | Technology | 34.2 | 0.8% | 3.1 tn USD |
+| PTEL.EX | Technology | 17.4 | 2.5% | 6.2 bn EUR |
+| AURA.EX | Utilities | 12.1 | 4.1% | 3.1 bn EUR |
+| KVAR.EX | Financials | 9.6 | 6.8% | 9.4 bn EUR |
+| FJORD-B.EX | Industrials | 13.2 | 3.2% | 38.0 bn SEK |
+| ATLS.EX | Technology | 26.3 | 0.5% | 74.0 bn USD |
+| NWBIO.EX | Healthcare |  | 0.0% | 2.3 bn USD |
 | NORD.ETF |  |  |  |  |
 | POHJOINEN |  |  |  |  |
 
@@ -68,10 +68,10 @@ Example fixture values, not live quotes.
 
 ## Risk
 
-- Annualized volatility: 8.7%
-- Maximum drawdown: -9.3%
+- Annualized volatility: 21.5%
+- Maximum drawdown: -30.8%
 - Herfindahl-Hirschman index, including cash: 0.215
-- Largest position: NOKIA.HE at 40.8%
+- Largest position: PTEL.EX at 40.8%
 
 ### Sector weights
 
@@ -79,11 +79,11 @@ Funds are split into their own sectors when an allocation is known.
 
 | Sector | Weight of invested capital |
 | --- | ---: |
-| Technology | 66.7% |
+| Technology | 58.4% |
 | Utilities | 12.6% |
+| Healthcare | 10.8% |
 | Financials | 9.2% |
 | Industrials | 9.0% |
-| Healthcare | 2.4% |
 
 ### Country weights
 
@@ -124,9 +124,9 @@ The chosen column is the larger deduction. It is the lower taxable gain.
 
 | Sold | Ticker | Acquired | Proceeds | Actual | Deemed | Chosen | Gain |
 | --- | --- | --- | ---: | ---: | ---: | --- | ---: |
-| 2026-04-01 | AAPL | 2024-05-01 | 675.00 EUR | 921.82 EUR | 135.00 EUR | actual | -246.82 EUR |
-| 2026-11-20 | NOKIA.HE | 2010-01-15 | 500.00 EUR | 51.00 EUR | 200.00 EUR | deemed | 300.00 EUR |
-| 2026-11-20 | NOKIA.HE | 2025-03-01 | 250.00 EUR | 234.00 EUR | 50.00 EUR | actual | 16.00 EUR |
+| 2026-04-01 | ATLS.EX | 2024-05-01 | 675.00 EUR | 921.82 EUR | 135.00 EUR | actual | -246.82 EUR |
+| 2026-11-20 | PTEL.EX | 2010-01-15 | 500.00 EUR | 51.00 EUR | 200.00 EUR | deemed | 300.00 EUR |
+| 2026-11-20 | PTEL.EX | 2025-03-01 | 250.00 EUR | 234.00 EUR | 50.00 EUR | actual | 16.00 EUR |
 
 - Selling prices in the file: 1,425.00 EUR. Small-sales headroom: 0.00 EUR.
 - The small-sales exemption does not apply. Headroom is used up.
@@ -135,20 +135,20 @@ The chosen column is the larger deduction. It is the lower taxable gain.
 
 | Ticker | Cost basis | Market value | Unrealized |
 | --- | ---: | ---: | ---: |
-| NOKIA.HE | 7,000.00 EUR | 10,400.00 EUR | 3,400.00 EUR |
-| FORTUM.HE | 4,000.00 EUR | 2,900.00 EUR | -1,100.00 EUR |
-| NDA-FI.HE | 1,600.00 EUR | 1,770.00 EUR | 170.00 EUR |
-| VOLV-B.ST | 1,800.00 EUR | 1,663.20 EUR | -136.80 EUR |
-| AAPL | 2,200.00 EUR | 2,070.00 EUR | -130.00 EUR |
-| MSFT | 1,700.00 EUR | 1,909.00 EUR | 209.00 EUR |
+| PTEL.EX | 7,000.00 EUR | 10,400.00 EUR | 3,400.00 EUR |
+| AURA.EX | 4,000.00 EUR | 2,900.00 EUR | -1,100.00 EUR |
+| KVAR.EX | 1,600.00 EUR | 1,770.00 EUR | 170.00 EUR |
+| FJORD-B.EX | 1,800.00 EUR | 1,663.20 EUR | -136.80 EUR |
+| ATLS.EX | 2,200.00 EUR | 2,070.00 EUR | -130.00 EUR |
+| NWBIO.EX | 1,700.00 EUR | 1,909.00 EUR | 209.00 EUR |
 | NORD.ETF | 900.00 EUR | 1,000.00 EUR | 100.00 EUR |
 | POHJOINEN | 1,100.00 EUR | 1,250.00 EUR | 150.00 EUR |
 
 ### Loss-harvest notes
 
-- FORTUM.HE is -1,100.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
-- VOLV-B.ST is -136.80 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
-- AAPL is -130.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
+- AURA.EX is -1,100.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
+- FJORD-B.EX is -136.80 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
+- ATLS.EX is -130.00 EUR versus the cost basis on the portfolio file. A sale at the latest price would realize that loss on the actual-cost method. The paired small-sales block would not remove it, because selling prices and acquisition costs would not both stay within 1,000.00 EUR. Deemed acquisition cost is not applied: the portfolio file has no acquisition date. This is not a recommendation to sell.
 
 ### Tax notes
 
@@ -172,21 +172,21 @@ This note does not restate them. It is not tax advice and not a sale recommendat
 
 ### Retrieved excerpts
 
-#### us_large_cap.md
+#### aurora_power.md
 
-> US large-cap note A market note discusses demand for cloud software and consumer devices. Apple and Microsoft are mentioned as large US listings. This is background reading, not a forecast.
+> Aurora Energia power note A fictional regional note discusses lower Nordic power prices and a delayed plant restart. Aurora Energia is described as a generator whose earnings fell with prices. This is background reading, not a forecast.
 
-#### nokia_networks.md
+#### pohjola_networks.md
 
-> Nokia networks note An industry note describes carrier spending on radio networks. Nokia is mentioned as a supplier of that equipment. This is background reading, not a forecast.
+> Pohjola Telecom networks note A fictional industry note describes carrier spending on radio networks after a slow year. Pohjola Telecom is described as a supplier that won new contracts in the spring. This is background reading, not a forecast.
 
-#### fortum_power.md
+#### fjord_note.md
 
-> Fortum power note A regional note discusses Nordic power prices and nuclear availability. Fortum is mentioned as a generator. This is background reading, not a forecast.
+> Fjord Trucks note A fictional company note describes truck orders in Europe and North America, and a price cut to keep volumes. Fjord Trucks is described as a manufacturer with a steady order book. This is background reading, not a forecast.
 
-#### volvo_note.md
+#### us_growth.md
 
-> Volvo note A company note describes truck demand in Europe and North America. Volvo is mentioned as a manufacturer. This is background reading, not a forecast.
+> US growth note A fictional market note discusses demand for consumer devices and the trial calendar of small biotech companies. Atlas Devices is described as a device maker with steady sales, and Northwind Bio as a single-product biotech whose price swings on trial news. This is background reading, not a forecast.
 
 Dropped for an instruction-override phrase: prompt_injection.txt.
 
@@ -199,9 +199,11 @@ Use them as background. The holdings table is the source of every figure.
 
 ## Alerts
 
-- **warning** `position_weight`: NOKIA.HE is 40.8% of the portfolio, at or above the 30.0% warning line.
-- **warning** `sector_weight`: Technology is 66.7% of invested capital, at or above the 50.0% warning line.
-- **watch** `name_loss`: FORTUM.HE is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
+- **warning** `drawdown`: The window drawdown is -30.8%, at or below the -20.0% warning line.
+- **warning** `position_weight`: PTEL.EX is 40.8% of the portfolio, at or above the 30.0% warning line.
+- **warning** `sector_weight`: Technology is 58.4% of invested capital, at or above the 50.0% warning line.
+- **watch** `name_loss`: AURA.EX is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
+- **watch** `volatility`: Annualized volatility is 21.5%, at or above the 20.0% watch line.
 
 ## Method
 
@@ -221,16 +223,18 @@ The library does not model the provider closing that account.
 Commentary was drafted by the model and kept only when it contained no figures.
 Volatility uses only days on which every price and FX series traded.
 Market data source: fixture.
-Generated by investment-signals 0.6.14.
+Generated by investment-signals 0.6.15.
 Fixture prices and the policy rate are example values for offline runs.
-Window length: 101 calendar days.
+Window length: 739 calendar days.
 
 <!-- investment-signals:facts
 {
   "alerts": [
+    "drawdown",
     "position_weight",
     "sector_weight",
-    "name_loss"
+    "name_loss",
+    "volatility"
   ],
   "as_of": "2026-12-11",
   "cash_eur": 2500.0,
@@ -238,32 +242,32 @@ Window length: 101 calendar days.
   "holdings": [
     {
       "market_value_eur": 10400.0,
-      "ticker": "NOKIA.HE",
+      "ticker": "PTEL.EX",
       "weight": 0.408449
     },
     {
       "market_value_eur": 2900.0,
-      "ticker": "FORTUM.HE",
+      "ticker": "AURA.EX",
       "weight": 0.113894
     },
     {
       "market_value_eur": 1770.0,
-      "ticker": "NDA-FI.HE",
+      "ticker": "KVAR.EX",
       "weight": 0.069515
     },
     {
       "market_value_eur": 1663.2,
-      "ticker": "VOLV-B.ST",
+      "ticker": "FJORD-B.EX",
       "weight": 0.06532
     },
     {
       "market_value_eur": 2070.0,
-      "ticker": "AAPL",
+      "ticker": "ATLS.EX",
       "weight": 0.081297
     },
     {
       "market_value_eur": 1909.0,
-      "ticker": "MSFT",
+      "ticker": "NWBIO.EX",
       "weight": 0.074974
     },
     {
@@ -277,24 +281,24 @@ Window length: 101 calendar days.
       "weight": 0.049092
     }
   ],
-  "largest_ticker": "NOKIA.HE",
+  "largest_ticker": "PTEL.EX",
   "largest_weight": 0.408449,
-  "max_drawdown": -0.092638,
+  "max_drawdown": -0.308211,
   "tax": {
     "closure_loss_eur": 0.0,
     "foreign_credit_eur": 2.7,
     "harvest": [
       {
         "deductible": true,
-        "ticker": "FORTUM.HE"
+        "ticker": "AURA.EX"
       },
       {
         "deductible": true,
-        "ticker": "VOLV-B.ST"
+        "ticker": "FJORD-B.EX"
       },
       {
         "deductible": true,
-        "ticker": "AAPL"
+        "ticker": "ATLS.EX"
       }
     ],
     "has_transactions": true,
@@ -308,8 +312,8 @@ Window length: 101 calendar days.
     "year": 2026
   },
   "total_value_eur": 25462.2,
-  "volatility_annual": 0.086668,
-  "window_return": 0.05837,
-  "window_start": "2026-09-01"
+  "volatility_annual": 0.214813,
+  "window_return": 0.194685,
+  "window_start": "2024-12-02"
 }
 -->

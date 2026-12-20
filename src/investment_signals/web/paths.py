@@ -78,7 +78,7 @@ def document_dirs(paths: WebPaths) -> tuple[Path | None, Path | None]:
 
     The owner's own ``news/`` and ``reports/`` next to the portfolio come
     first. The fictional example notes are only for the example portfolio:
-    notes about Apple or Volvo say nothing about someone else's holdings.
+    notes about Atlas Devices or Fjord Trucks say nothing about someone else's holdings.
     """
 
     private = paths.portfolio_path.parent

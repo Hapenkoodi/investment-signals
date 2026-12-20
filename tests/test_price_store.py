@@ -43,13 +43,13 @@ def _series(end: date, days: int = 40) -> list[tuple[date, float]]:
 def test_the_store_round_trips_prices_and_reports_their_date(tmp_path: Path) -> None:
     store = PriceStore(tmp_path / "prices.sqlite")
     end = date(2026, 12, 11)
-    store.replace_bars("NOKIA.HE", _series(end))
+    store.replace_bars("PTEL.EX", _series(end))
     market = DiskMarket(store)
-    bars = market.history("nokia.he")
+    bars = market.history("ptel.ex")
     assert bars[-1].date == end
     assert bars[-1].close == 10.0 + 39
     assert store.latest_day() == end
-    assert market.fundamentals("NOKIA.HE").trailing_pe is None
+    assert market.fundamentals("PTEL.EX").trailing_pe is None
 
 
 def test_a_refresh_fetches_in_parallel_and_skips_an_isin(tmp_path: Path) -> None:
@@ -89,7 +89,7 @@ def test_a_refresh_fetches_in_parallel_and_skips_an_isin(tmp_path: Path) -> None
 def test_a_failed_refresh_keeps_the_old_prices(tmp_path: Path) -> None:
     store = PriceStore(tmp_path / "prices.sqlite")
     end = date(2026, 12, 11)
-    store.replace_bars("NOKIA.HE", _series(end))
+    store.replace_bars("PTEL.EX", _series(end))
 
     def fetch_bars(symbol: str, start: date, stop: date) -> list[tuple[date, float]]:
         del symbol, start, stop
@@ -97,15 +97,15 @@ def test_a_failed_refresh_keeps_the_old_prices(tmp_path: Path) -> None:
 
     result = refresh_store(
         store,
-        ["NOKIA.HE"],
+        ["PTEL.EX"],
         [],
         start=end - timedelta(days=10),
         end=date(2026, 12, 17),
         fetch_bars=fetch_bars,
         fetch_info=lambda _ticker: None,
     )
-    assert result.failed == ("NOKIA.HE",)
-    assert DiskMarket(store).history("NOKIA.HE")[-1].date == end
+    assert result.failed == ("PTEL.EX",)
+    assert DiskMarket(store).history("PTEL.EX")[-1].date == end
     assert store.latest_day() == end
 
 
@@ -122,7 +122,7 @@ def test_the_dashboard_opens_from_saved_prices_without_the_network(
     save_stored(paths.settings_path, StoredSettings(market="yfinance"))
     store = PriceStore(price_store_path(paths))
     end = date(2026, 12, 11)
-    for ticker in ("NOKIA.HE", "FORTUM.HE", "NDA-FI.HE", "AAPL", "MSFT", "NORD.ETF"):
+    for ticker in ("PTEL.EX", "AURA.EX", "KVAR.EX", "ATLS.EX", "NWBIO.EX", "NORD.ETF"):
         store.replace_bars(ticker, _series(end))
     store.replace_fx("USD", _series(end, days=10))
     calls: list[str] = []
@@ -139,7 +139,7 @@ def test_the_dashboard_opens_from_saved_prices_without_the_network(
     page = load_dashboard(paths)
     elapsed = time.perf_counter() - started
     assert elapsed < 2.0
-    assert "NOKIA.HE" in {row.ticker for row in page.rows}
+    assert "PTEL.EX" in {row.ticker for row in page.rows}
     assert page.price_note == "Prices as of 2026-12-11, saved on this machine."
     # The page did not wait on the refresh. The refresh may have started.
     assert elapsed < 2.0
@@ -161,7 +161,7 @@ def test_saved_prices_for_twenty_five_names_are_read_within_two_seconds(tmp_path
 def test_a_missing_saved_series_is_an_empty_price_not_a_guess(tmp_path: Path) -> None:
     market = DiskMarket(PriceStore(tmp_path / "prices.sqlite"))
     try:
-        market.history("NOKIA.HE")
+        market.history("PTEL.EX")
     except MarketDataError as exc:
         assert "no saved prices" in str(exc)
     else:

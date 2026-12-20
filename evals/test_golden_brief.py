@@ -122,5 +122,5 @@ def test_committed_sample_has_the_required_sections() -> None:
     assert DISCLAIMER in sample
     assert "Not financial advice" in sample
     facts = parse_facts(sample)
-    assert facts["largest_ticker"] == "NOKIA.HE"
+    assert facts["largest_ticker"] == "PTEL.EX"
     assert isinstance(facts["total_value_eur"], float)

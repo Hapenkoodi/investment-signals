@@ -49,14 +49,14 @@ def test_cli_adds_lists_and_removes_a_name(tmp_path: Path) -> None:
     path = tmp_path / "watchlist.yaml"
     added = RUNNER.invoke(
         app,
-        ["watchlist", "add", "kesko.he", "--note", "Demo", "--target", "22.5", "--file", str(path)],
+        ["watchlist", "add", "saga.ex", "--note", "Demo", "--target", "22.5", "--file", str(path)],
     )
     assert added.exit_code == 0, added.stderr
     listed = RUNNER.invoke(app, ["watchlist", "list", "--file", str(path)])
     assert listed.exit_code == 0
-    assert "KESKO.HE" in listed.stdout
+    assert "SAGA.EX" in listed.stdout
     assert "22.5" in listed.stdout
-    removed = RUNNER.invoke(app, ["watchlist", "remove", "KESKO.HE", "--file", str(path)])
+    removed = RUNNER.invoke(app, ["watchlist", "remove", "SAGA.EX", "--file", str(path)])
     assert removed.exit_code == 0, removed.stderr
     empty = RUNNER.invoke(app, ["watchlist", "list", "--file", str(path)])
     assert "empty" in empty.stdout
@@ -91,7 +91,7 @@ def test_environment_beats_the_settings_file(
 
 def test_a_post_without_the_token_is_rejected(tmp_path: Path) -> None:
     client = TestClient(create_app(_paths(tmp_path)))
-    response = client.post("/watchlist", data={"ticker": "KESKO.HE"})
+    response = client.post("/watchlist", data={"ticker": "SAGA.EX"})
     assert response.status_code == 403
     assert "Form expired" in response.text
 
@@ -132,23 +132,23 @@ def test_settings_round_trip_hides_the_api_key(
 def test_the_watchlist_page_quotes_the_example(tmp_path: Path) -> None:
     client, token = _session(tmp_path)
     page = client.get("/watchlist")
-    assert "KESKO.HE" in page.text
+    assert "SAGA.EX" in page.text
     assert "21.40 EUR" in page.text
     added = client.post(
         "/watchlist",
-        data={"csrf": token, "ticker": "NOKIA.HE", "note": "Also watched", "target_price": "6"},
+        data={"csrf": token, "ticker": "PTEL.EX", "note": "Also watched", "target_price": "6"},
         follow_redirects=True,
     )
     assert added.status_code == 200
-    assert "NOKIA.HE" in added.text
-    prefill = client.get("/holdings?prefill=NOKIA.HE")
-    assert re.search(r'name="ticker"[^>]*value="NOKIA.HE"', prefill.text)
+    assert "PTEL.EX" in added.text
+    prefill = client.get("/holdings?prefill=PTEL.EX")
+    assert re.search(r'name="ticker"[^>]*value="PTEL.EX"', prefill.text)
 
 
 async def test_an_included_watchlist_is_measured_in_code(tmp_path: Path) -> None:
     watch = tmp_path / "watchlist.yaml"
     watch.write_text(
-        "items:\n  - ticker: KESKO.HE\n    note: Demo\n    target_price: 22.5\n",
+        "items:\n  - ticker: SAGA.EX\n    note: Demo\n    target_price: 22.5\n",
         encoding="utf-8",
     )
     result = await run_brief(

@@ -9,7 +9,7 @@ A small multi-agent research platform for a weekly portfolio brief. The core is 
 
 **Not financial advice.** Nothing in this repository is a recommendation to buy, sell, or hold any security. **Not tax advice.** `fi_tax` is a deterministic sketch of selected Finnish rules for tests and personal bookkeeping. Confirm every figure with [vero.fi](https://www.vero.fi) or a tax advisor before you file.
 
-**[Live demo](https://hapenkoodi.github.io/investment-signals/)** — the fictional portfolio only. The site is already published.
+**[Live demo](https://hapenkoodi.github.io/investment-signals/)** — the fictional portfolio only. The companies, tickers (`.EX`), prices, and news are made up, so the demo can show a winner, a loser, a sell-off, and every alert without saying anything about a real listing. The period chips (1M to 2Y) work on the static site.
 
 ![Dashboard, value chart, and brief timeline](docs/screenshots/demo.gif)
 
@@ -214,7 +214,7 @@ Under those cards, an AI summary shows the model's headline and a few sentences,
 
 A ticker on the portfolio or the watchlist opens that name's indicators. P/E, EV/EBITDA, profit margin, revenue growth, and debt to equity come from the market source and stay blank when the source has no figure. Volatility, max drawdown, and a 95 percent one-day historical VaR are calculated from daily closes. Beta is the slope of this name's daily returns against the other holdings, or against the whole book for a watchlist name. Each row shows the source and the date. The footer prints the package version.
 
-![Nokia indicators, dark, 1440 pixels wide](docs/screenshots/indicators-1440-dark.png)
+![Pohjola Telecom indicators, dark, 1440 pixels wide](docs/screenshots/indicators-1440-dark.png)
 
 ![The same indicators at 390 pixels wide](docs/screenshots/indicators-390.png)
 
@@ -224,8 +224,8 @@ The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied fro
 
 ```bash
 uv run investment-signals watchlist list
-uv run investment-signals watchlist add KESKO.HE --note "Fictional name" --target 22.5
-uv run investment-signals watchlist remove KESKO.HE
+uv run investment-signals watchlist add SAGA.EX --note "Fictional name" --target 22.5
+uv run investment-signals watchlist remove SAGA.EX
 ```
 
 Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, and the display currency. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server still binds to `127.0.0.1`.
@@ -277,12 +277,12 @@ Reading order:
 
 | Ticker | Name | Shares | Price | Value | Weight | Unrealized |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| NOKIA.HE | Nokia | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |
-| FORTUM.HE | Fortum | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |
-| NDA-FI.HE | Nordea Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |
-| VOLV-B.ST | Volvo B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |
-| AAPL | Apple | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |
-| MSFT | Microsoft | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |
+| PTEL.EX | Pohjola Telecom | 2,000 | 5.20 EUR | 10,400.00 EUR | 40.8% | 3,400.00 EUR (48.6%) |
+| AURA.EX | Aurora Energia | 200 | 14.50 EUR | 2,900.00 EUR | 11.4% | -1,100.00 EUR (-27.5%) |
+| KVAR.EX | Kvarken Bank | 150 | 11.80 EUR | 1,770.00 EUR | 7.0% | 170.00 EUR (10.6%) |
+| FJORD-B.EX | Fjord Trucks B | 70 | 270.00 SEK | 1,663.20 EUR | 6.5% | -136.80 EUR (-7.6%) |
+| ATLS.EX | Atlas Devices | 10 | 225.00 USD | 2,070.00 EUR | 8.1% | -130.00 EUR (-5.9%) |
+| NWBIO.EX | Northwind Bio | 5 | 415.00 USD | 1,909.00 EUR | 7.5% | 209.00 EUR (12.3%) |
 | NORD.ETF | Nordic Equity ETF | 20 | 50.00 EUR | 1,000.00 EUR | 3.9% | 100.00 EUR (11.1%) |
 | POHJOINEN | Pohjoinen Kasvurahasto | 100 | 12.50 EUR | 1,250.00 EUR | 4.9% | 150.00 EUR (13.6%) |
 | | Cash | | | 2,500.00 EUR | 9.8% | |
@@ -293,33 +293,29 @@ Reading order:
 - Holdings value: 22,962.20 EUR
 - Cash: 2,500.00 EUR
 - Total value: 25,462.20 EUR
-- Window price return (2026-09-01 to 2026-12-11): 5.8%
+- Window price return (2024-12-02 to 2026-12-11): 19.5%
 - ECB deposit facility rate: 2.0% as of 2026-01-01 (fixture). Example value, not a live ECB quote.
 
 ## Risk
 
-- Annualized volatility: 8.7%
-- Maximum drawdown: -9.3%
+- Annualized volatility: 21.5%
+- Maximum drawdown: -30.8%
 - Herfindahl-Hirschman index, including cash: 0.215
-- Largest position: NOKIA.HE at 40.8%
+- Largest position: PTEL.EX at 40.8%
 
 ## Alerts
 
-- **warning** `position_weight`: NOKIA.HE is 40.8% of the portfolio, at or above the 30.0% warning line.
-- **warning** `sector_weight`: Technology is 62.6% of invested capital, at or above the 50.0% warning line.
-- **watch** `name_loss`: FORTUM.HE is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
-
-## Tax
-
-For 2026 the example ledger shows realized gains of 316.00 EUR and realized losses of 246.82 EUR. Taxable capital income is 359.48 EUR, including the ETF and fund distributions at 100 percent. Estimated tax is 107.84 EUR at 30 percent, minus a 2.70 EUR foreign credit, so 105.14 EUR after the credit. Nothing falls in the 34 percent bracket. Selling prices in the file are 1,425.00 EUR, so the 1,000 EUR small-sales headroom is 0.00 EUR.
-
-The Nokia lot bought in 2010 uses the 40 percent deemed acquisition cost (200.00 EUR) because it is larger than the actual cost (51.00 EUR). The 2025 Nokia lot and the Apple sale use actual cost. Fortum, Volvo, and Apple are below the portfolio cost basis. A sale at the latest price would not be blocked by the paired 1,000 euro rule, because the year's selling prices are already above that amount. Those notes are not recommendations to sell. The full section, including the limitations, is in the committed file.
+- **warning** `drawdown`: The window drawdown is -30.8%, at or below the -20.0% warning line.
+- **warning** `position_weight`: PTEL.EX is 40.8% of the portfolio, at or above the 30.0% warning line.
+- **warning** `sector_weight`: Technology is 58.4% of invested capital, at or above the 50.0% warning line.
+- **watch** `name_loss`: AURA.EX is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
+- **watch** `volatility`: Annualized volatility is 21.5%, at or above the 20.0% watch line.
 
 </details>
 
 ## Portfolio and transactions
 
-**News and reports for your own portfolio.** A brief started from the dashboard reads Markdown, text, or PDF files from `data/private/news/` and `data/private/reports/` when those folders exist. The fictional notes in `examples/` are used only for the example portfolio, because notes about Apple or Volvo say nothing about other holdings. With neither, the brief says that no source documents were indexed.
+**News and reports for your own portfolio.** A brief started from the dashboard reads Markdown, text, or PDF files from `data/private/news/` and `data/private/reports/` when those folders exist. The fictional notes in `examples/` are used only for the example portfolio, because notes about Atlas Devices or Fjord Trucks say nothing about other holdings. With neither, the brief says that no source documents were indexed.
 
 YAML is the full portfolio: a name, euro cash, and holdings. CSV is the same positions with a `kind` column (`holding` or `cash`). v0.1 reports in EUR.
 
@@ -347,7 +343,7 @@ An equity savings account (osakesäästötili) is named `osakesaastotili`. Dispo
 
 `instrument` is optional and defaults to `stock`. `etf` and `fund` change the distribution rule above. An ETF or a fund can set `ongoing_charge_pct` and `ongoing_charge_date` when the price source has no ongoing charge. The percent is the yearly charge: `0.20` means 0.20 percent. A charge from the price source is used instead when the source has one. A fund without an exchange ticker can set `price_eur` and `price_date` on the holding, or a row in `manual_prices.csv` next to the portfolio (`ticker,price_eur,price_date`). That euro price is used on every day of the market window. It is not a traded history, and the app does not scrape a bank. `isin` is stored and not used for pricing. Missing ETF or fund fundamentals are left blank. The sector chart groups them as ETF or Fund when no sector is known. The Nordnet and OP importer reads an Instrument, Laji, Tyyppi, or Security type column when present, and otherwise looks for "ETF" or "rahasto" in the security name. Anything else stays a stock. Those columns are assumed, not verified against a live bank file.
 
-Regenerate the example price files with `uv run python scripts/generate_example_market.py`. The last closes and FX rates are fixed round numbers.
+Regenerate the example price files with `uv run python scripts/generate_example_market.py`. Two years of business days come from a seeded random walk: one market factor, a sell-off in March and April 2026 and its recovery, and each fictional name's own noise, tilted to its story return. The same seed gives the same files, and the last closes and FX rates are fixed round numbers. Retake the README screenshots and `demo.gif` with `uv run --with pillow python scripts/capture_screenshots.py`.
 
 ## Finnish tax library
 

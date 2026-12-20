@@ -62,6 +62,7 @@ from investment_signals.web.ledger import (
     update_holding,
 )
 from investment_signals.web.paths import WebPaths
+from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
@@ -180,6 +181,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             figures=figures,
             charts=load_charts(paths, period),
             periods=PERIODS,
+            default_period=DEFAULT_PERIOD,
             latest=latest,
             summary=ai_summary(latest.brief_markdown, spans) if latest else None,
             brief_href=f"/runs/{latest.id}" if latest else "",

@@ -446,14 +446,14 @@ def test_an_etf_on_an_equity_savings_account_is_warned_and_not_taxed_now() -> No
 
 def test_example_transactions_file() -> None:
     report = calculate_taxes(load_transactions(ROOT / "examples" / "transactions.csv"))
-    nokia = next(sale for sale in report.sales if sale.ticker == "NOKIA.HE")
-    apple = next(sale for sale in report.sales if sale.ticker == "AAPL")
-    assert [slice_.method for slice_ in nokia.slices] == ["deemed", "actual"]
-    assert [slice_.gain_eur for slice_ in nokia.slices] == [Decimal("300.00"), Decimal("16.00")]
-    assert apple.calculated_gain_eur == Decimal("-246.82")
+    pohjola = next(sale for sale in report.sales if sale.ticker == "PTEL.EX")
+    atlas = next(sale for sale in report.sales if sale.ticker == "ATLS.EX")
+    assert [slice_.method for slice_ in pohjola.slices] == ["deemed", "actual"]
+    assert [slice_.gain_eur for slice_ in pohjola.slices] == [Decimal("300.00"), Decimal("16.00")]
+    assert atlas.calculated_gain_eur == Decimal("-246.82")
     assert report.dividends[0].taxable_eur == Decimal("85.00")
-    apple_dividend = next(item for item in report.dividends if item.ticker == "AAPL")
-    assert apple_dividend.taxable_eur == Decimal("15.30")
+    atlas_dividend = next(item for item in report.dividends if item.ticker == "ATLS.EX")
+    assert atlas_dividend.taxable_eur == Decimal("15.30")
     etf_dividend = next(item for item in report.dividends if item.ticker == "NORD.ETF")
     assert etf_dividend.taxable_eur == Decimal("40.00")
     assert report.withdrawals[0].taxable_eur == Decimal("125.00")

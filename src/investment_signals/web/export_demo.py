@@ -19,6 +19,7 @@ from investment_signals.core.storage import RunStore
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.recorded_run import load_recorded_run
 from investment_signals.settings import StoredSettings
+from investment_signals.web import periods
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
@@ -93,6 +94,24 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
         def render(template: str, **context: object) -> str:
             return str(templates.env.get_template(template).render({**shared, **context}))
 
+        # One dashboard page per period, so the chips work without a server.
+        period_pages: dict[str, str] = {}
+        for item in periods.PERIODS:
+            if item.code == periods.DEFAULT:
+                continue
+            period_pages[f"index-{item.code}.html"] = render(
+                "dashboard.html",
+                title="Portfolio",
+                nav="portfolio",
+                figures=load_dashboard(paths, item.code),
+                charts=load_charts(paths, item.code),
+                latest=record,
+                summary=summary,
+                brief_href="brief.html",
+                periods=periods.PERIODS,
+                default_period=periods.DEFAULT,
+            )
+
         stock_pages: dict[str, str] = {}
         seen: set[str] = set()
         for ticker in [row.ticker for row in figures.rows] + [row.ticker for row in rows]:
@@ -120,6 +139,8 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 latest=record,
                 summary=summary,
                 brief_href="brief.html",
+                periods=periods.PERIODS,
+                default_period=periods.DEFAULT,
             ),
             "brief.html": render(
                 "brief.html",
@@ -159,6 +180,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 csrf="",
             ),
             **stock_pages,
+            **period_pages,
         }
     for name, text in written.items():
         (out / name).write_text(text, encoding="utf-8")
