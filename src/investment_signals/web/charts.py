@@ -74,7 +74,7 @@ def load_charts(paths: WebPaths, period: str = periods.DEFAULT) -> Charts:
         )
     except (MarketDataError, RiskError) as exc:
         return _empty(str(exc))
-    # Names, not tickers: a fund ticker such as 0P00006STJ.F says nothing.
+    # Names, not tickers: a fund ticker such as 0P0000ABCD.F says nothing.
     weight_rows = [
         (_short(item.name or item.ticker), item.weight, f"{item.name} · {item.ticker}")
         for item in risk.holdings
@@ -206,7 +206,7 @@ def _ticks(high: float) -> tuple[float, float, float]:
 def _range(low: float, high: float) -> tuple[float, float, float]:
     """A rounded floor and ceiling around the values, and their midpoint.
 
-    The step is a tidy number, so 111,363 to 149,160 becomes 100,000 to 160,000.
+    The step is a tidy number, so 41,200 to 58,700 becomes 40,000 to 60,000.
     A flat series gets a band of 10 percent around its value.
     """
 

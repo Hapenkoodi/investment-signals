@@ -26,5 +26,6 @@ Change all of these together:
 
 - The model never computes a figure. Numbers come from code ([ADR 0001](docs/adr/0001-llm-never-computes-numbers.md)).
 - Private data stays in `data/private/`, which is ignored by Git. Tests and the public demo use the fictional files in `examples/`.
+- **Nothing from the owner's own setup goes into this public repository**: not in code, comments, tests, docs, the changelog, commit messages, or pull request text. That covers portfolio values, returns, holdings, tickers, ISINs, fund codes, account numbers, trade counts or dates, and the names of personal assistants, machines, or chat accounts. Use the fictional examples, or a made-up value such as `IE0000000001` or `0P0000ABCD.F`. A measurement on a real portfolio is described without its numbers or names.
 - Keys stay in the environment or `.env`. Never commit one. CI runs gitleaks.
 - Run `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest tests`, and `uv run pytest evals` before opening a pull request.

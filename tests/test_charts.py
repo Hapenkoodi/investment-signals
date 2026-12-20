@@ -97,7 +97,7 @@ def test_the_summary_counts_agents_and_skips_table_figures() -> None:
 def test_value_axis_is_a_rounded_range_around_the_values() -> None:
     from investment_signals.web.charts import _range
 
-    assert _range(111_363, 149_160) == (100_000, 130_000, 160_000)
+    assert _range(41_200, 58_700) == (40_000, 50_000, 60_000)
     low, _mid, high = _range(100, 100)
     assert low < 100 < high
     assert _range(0, 0)[0] == 0
