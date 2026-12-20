@@ -129,12 +129,39 @@ def fx_rows(days: list[date], rng: random.Random) -> list[str]:
     return rows
 
 
+def gauge_rows(days: list[date]) -> list[str]:
+    """Made-up market series for the sentiment gauge. Not real index levels."""
+
+    rng = random.Random(SEED + 7)
+    rows: list[str] = []
+    specs = (
+        ("DEMO.SPX", 4800.0, 0.008),
+        ("DEMO.EW", 100.0, 0.007),
+        ("DEMO.CW", 100.0, 0.008),
+        ("DEMO.VIX", 16.0, 0.04),
+    )
+    for ticker, start, sigma in specs:
+        level = start
+        closes = [level]
+        for _ in days[1:]:
+            level = max(1.0, level * math.exp(rng.gauss(0.0002, sigma)))
+            closes.append(level)
+        # End on round made-up levels so the demo gauge is stable to read.
+        target = {"DEMO.SPX": 5100.0, "DEMO.EW": 104.0, "DEMO.CW": 102.0, "DEMO.VIX": 18.5}[ticker]
+        scale = target / closes[-1]
+        for day, close in zip(days, closes, strict=True):
+            rows.append(f"{day.isoformat()},{ticker},{close * scale:.4f}")
+    return rows
+
+
 def main() -> None:
     rng = random.Random(SEED)
     days = business_days(START, END)
     root = Path(__file__).resolve().parents[1] / "examples" / "market"
     root.mkdir(parents=True, exist_ok=True)
-    (root / "prices.csv").write_text("\n".join(price_rows(days, rng)) + "\n", encoding="utf-8")
+    prices = price_rows(days, rng)
+    prices.extend(gauge_rows(days))
+    (root / "prices.csv").write_text("\n".join(prices) + "\n", encoding="utf-8")
     (root / "fx.csv").write_text("\n".join(fx_rows(days, rng)) + "\n", encoding="utf-8")
     print(f"wrote {len(days)} business days to {root}")
 

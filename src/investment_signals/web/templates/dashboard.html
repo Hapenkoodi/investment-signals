@@ -63,6 +63,45 @@
     {% endfor %}
   </nav>
   {% endif %}
+  {% if figures.gauge_rows %}
+  <section class="panel gauge" id="market-gauge">
+    <h2>Market sentiment</h2>
+    {% if figures.gauge_score %}
+    <p class="gauge-read"><strong>{{ figures.gauge_score }}</strong> <span>{{ figures.gauge_label }}</span></p>
+    <div class="gauge-track" role="img" aria-label="Sentiment {{ figures.gauge_score }} out of 100, {{ figures.gauge_label }}">
+      <span class="gauge-fill" style="width: {{ figures.gauge_width }}%"></span>
+    </div>
+    <p class="gauge-scale"><span>0 Fearful</span><span>100 Greedy</span></p>
+    {% else %}
+    <p class="note">No market series is available, so the gauge is blank.</p>
+    {% endif %}
+    <p class="note">{{ figures.gauge_note }}</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Reading</th>
+            <th class="num">Score</th>
+            <th>Source</th>
+            <th class="when">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in figures.gauge_rows %}
+          <tr>
+            <td data-label="">{{ row.name }}<br><small>{{ row.method }}</small></td>
+            <td data-label="Reading">{{ row.reading }}</td>
+            <td class="num" data-label="Score">{{ row.score }}</td>
+            <td data-label="Source">{{ row.source }}</td>
+            <td class="when" data-label="Date">{{ row.as_of }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
       <span class="kpi-label">Total value</span>

@@ -209,6 +209,24 @@ h2 { font-size: 18px; }
 .year-form select { min-height: 40px; }
 .loss-list { margin: 0; padding-left: 18px; }
 
+.gauge-read { margin: 0 0 8px; font-size: 28px; }
+.gauge-read span { color: var(--muted); font-size: 16px; font-weight: 550; }
+.gauge-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.gauge-fill { display: block; height: 100%; background: var(--accent); }
+.gauge-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 10px;
+}
+
 .kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
