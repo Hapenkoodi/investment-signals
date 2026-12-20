@@ -61,6 +61,7 @@ from investment_signals.web.ledger import (
     update_cash,
     update_holding,
 )
+from investment_signals.web.mentions import cached_marks, load_mention
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
@@ -191,6 +192,7 @@ def create_app(paths: WebPaths) -> FastAPI:
                 enabled=stored.import_reminder,
             ),
             import_error=request.query_params.get("import_error", ""),
+            mention_marks=cached_marks(paths),
         )
 
     @app.get("/tax", response_class=HTMLResponse)
@@ -228,10 +230,12 @@ def create_app(paths: WebPaths) -> FastAPI:
                 stock=None,
                 missing=ticker.strip().upper(),
             )
+        mention = load_mention(paths, view.ticker, view.name)
         return page(
             request,
             "stock.html",
             title=f"{view.ticker} indicators",
+            mention=mention,
             nav="portfolio",
             stock=view,
             missing="",
@@ -584,6 +588,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="watchlist",
             rows=rows,
             error=error,
+            mention_marks=cached_marks(paths),
         )
 
     @app.post("/watchlist")
@@ -964,6 +969,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             "base_currency": form.get("base_currency", "EUR"),
             "import_reminder": str(form.get("import_reminder", "")).lower() == "true",
             "last_nordnet_import": _last_import(paths),
+            "mention_trend_source": form.get("mention_trend_source", "none"),
         }
     )
 

@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 ProviderName = Literal["fake", "poe"]
 MarketName = Literal["fixture", "yfinance"]
+MentionName = Literal["none", "gdelt"]
 ThemeName = Literal["dark", "light"]
 CurrencyName = Literal["EUR", "USD", "SEK"]
 _TRUE = {"1", "true", "yes", "on"}
@@ -45,6 +46,7 @@ class StoredSettings(BaseModel):
     base_currency: CurrencyName = "EUR"
     import_reminder: bool = False
     last_nordnet_import: date | None = None
+    mention_trend_source: MentionName = "none"
 
     @field_validator("poe_model", "poe_models")
     @classmethod

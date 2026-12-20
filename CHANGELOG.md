@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.17] - 2026-12-20
+
+### Added
+
+- Settings can turn on mention trends from GDELT. The default is off. Each name is compared with its own usual daily mention count. A marker appears when the latest day is clearly higher. The stock page shows the daily counts, the sources, and a short summary. A title that tries to override instructions is dropped. The trend is not a buy or sell signal. If GDELT does not answer, the page shows a notice. The demo uses made-up mention counts. GDELT asks for no key and asks callers to leave five seconds between requests.
+
 ## [0.6.16] - 2026-12-20
 
 ### Added
