@@ -64,10 +64,19 @@ def test_the_transactions_page_imports_the_nordnet_sample(tmp_path: Path) -> Non
     home = client.get("/transactions")
     token = home.text.split('name="csrf-token" content="', 1)[1].split('"', 1)[0]
     sample = (ROOT / "examples" / "imports" / "nordnet.csv").read_bytes()
-    response = client.post(
+    preview = client.post(
         "/transactions/import",
         data={"source": "nordnet", "csrf": token},
         files={"file": ("nordnet.csv", sample, "text/csv")},
+    )
+    assert preview.status_code == 200
+    assert "Nothing is saved yet." in preview.text
+    assert "NOKIA.HE" in preview.text
+    assert not (tmp_path / "transactions.csv").exists()
+    pending = preview.text.split('name="pending" value="', 1)[1].split('"', 1)[0]
+    response = client.post(
+        "/import/confirm",
+        data={"csrf": token, "pending": pending},
         follow_redirects=True,
     )
     assert response.status_code == 200

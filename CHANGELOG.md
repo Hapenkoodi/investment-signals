@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.13] - 2026-12-20
+
+### Added
+
+- A Nordnet export can be dropped on the portfolio page. The next page lists new, changed, and removed rows. Nothing is written until the import is confirmed. The parser is the same one the command line uses. An optional monthly reminder on Settings is shown on the portfolio page until an import is saved that month. A phone message is not sent.
+
 ## [0.6.12] - 2026-12-19
 
 ### Added

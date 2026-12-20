@@ -46,6 +46,10 @@ The portfolio page estimates dividends for the next 12 months, holding by holdin
 
 Each fund and ETF on the portfolio page shows its ongoing charge as a percent, the source, and the date. The price source is used when it has a charge. A percent entered on the holding is used only when the source has none. The yearly euro amount is that charge times the current euro value, calculated in code. A missing charge is an empty cell, and that holding is left out of the total. The total says the costs are about that many euros a year. It is not a bill.
 
+## Nordnet import
+
+The portfolio page accepts Nordnet's own export. The preview lists each parsed row as new, changed, removed, or unchanged against the transactions file. The file is written only after confirmation, with the same parser the command line uses. A monthly reminder is optional. When it is on, the portfolio page asks for this month's export until an import is saved. The reminder is not sent to a phone.
+
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

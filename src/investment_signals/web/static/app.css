@@ -334,6 +334,14 @@ td.when, th.when { white-space: nowrap; }
 .indicator-grid col.when { width: 20%; }
 td small, .meta { color: var(--muted); }
 
+.drop-target {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--surface-2);
+}
+.drop-target.over { border-color: var(--ink); }
+
 form.stack, .grid-form { display: grid; gap: 12px; }
 .grid-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 

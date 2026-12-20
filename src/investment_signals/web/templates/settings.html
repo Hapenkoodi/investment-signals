@@ -49,6 +49,13 @@
         </select>
       </label>
       <p class="note">On counts units and euro cost from the open lots in the transactions file. The portfolio file still names each holding and how to price it. A holding with no trades keeps its own numbers. The Holdings page lists any difference.</p>
+      <label>Monthly Nordnet import reminder
+        <select name="import_reminder">
+          <option value="false" {% if not stored.import_reminder %}selected{% endif %}>Off</option>
+          <option value="true" {% if stored.import_reminder %}selected{% endif %}>On</option>
+        </select>
+      </label>
+      <p class="note">When this is on, the portfolio page asks for this month's export until an import is saved. The reminder stays on that page. A phone message is not sent.</p>
     </section>
     <section class="panel">
       <h2>Poe</h2>

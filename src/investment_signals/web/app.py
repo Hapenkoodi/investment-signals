@@ -6,7 +6,8 @@ The process binds to 127.0.0.1. Portfolio files stay in the private folder.
 import contextlib
 import html
 import os
-from datetime import UTC, datetime
+import uuid
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -23,7 +24,12 @@ from fi_tax.errors import TaxInputError
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
-from investment_signals.plugins.investing.imports import BrokerImportError, import_broker_text
+from investment_signals.plugins.investing.import_preview import (
+    commit_upload,
+    preview_upload,
+    reminder_due,
+)
+from investment_signals.plugins.investing.imports import BrokerImportError
 from investment_signals.plugins.investing.lookthrough import format_weight_text, parse_weight_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
@@ -134,6 +140,7 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     app = FastAPI(title="Investment Signals", version=__version__, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(_ROOT / "static")), name="static")
+    app.state.pending_imports = {}
     jobs = JobBook(paths)
 
     def page(request: Request, name: str, **context: Any) -> HTMLResponse:
@@ -163,6 +170,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         # example would otherwise sit above the owner's own figures.
         latest = next((run for run in runs if run.portfolio_name == figures.name), None)
         spans = _spans(paths, latest.id if latest else "")
+        stored, _settings_error = try_stored(paths.settings_path)
         return page(
             request,
             "dashboard.html",
@@ -175,6 +183,12 @@ def create_app(paths: WebPaths) -> FastAPI:
             latest=latest,
             summary=ai_summary(latest.brief_markdown, spans) if latest else None,
             brief_href=f"/runs/{latest.id}" if latest else "",
+            import_reminder=reminder_due(
+                stored.last_nordnet_import,
+                date.today(),
+                enabled=stored.import_reminder,
+            ),
+            import_error=request.query_params.get("import_error", ""),
         )
 
     @app.get("/tax", response_class=HTMLResponse)
@@ -435,22 +449,24 @@ def create_app(paths: WebPaths) -> FastAPI:
         return RedirectResponse("/transactions", status_code=303)
 
     @app.post("/transactions/import")
-    async def import_transactions(request: Request) -> Response:
+    @app.post("/import/preview")
+    async def preview_import(request: Request) -> Response:
         form = await request.form()
         if not matches(request, form):
             return _expired(request)
         upload = form.get("file")
-        source = str(form.get("source", "")).strip()
+        source = str(form.get("source", "auto")).strip() or "auto"
+        transfer_cost = str(form.get("transfer_cost", "none")).strip() or "none"
         raw = await upload.read() if upload is not None and not isinstance(upload, str) else b""
         try:
-            text = raw.decode("utf-8-sig")
-            result = import_broker_text(
-                source,
-                text,
-                paths.portfolio_path,
-                paths.transactions_path,
+            preview = preview_upload(
+                raw,
+                source=source,
+                portfolio_path=paths.portfolio_path,
+                transactions_path=paths.transactions_path,
+                transfer_cost=transfer_cost,
             )
-        except (BrokerImportError, UnicodeDecodeError) as exc:
+        except BrokerImportError as exc:
             return page(
                 request,
                 "transactions.html",
@@ -463,7 +479,98 @@ def create_app(paths: WebPaths) -> FastAPI:
                 notice="",
                 action_label=action_label,
             )
-        return RedirectResponse(f"/transactions?imported={result.imported}", status_code=303)
+        pending_id = uuid.uuid4().hex
+        pending = app.state.pending_imports
+        pending[pending_id] = {
+            "raw": raw,
+            "source": preview.source,
+            "transfer_cost": preview.transfer_cost,
+        }
+        return page(
+            request,
+            "import_preview.html",
+            title="Import preview",
+            nav="portfolio",
+            sub="transactions",
+            preview=preview,
+            pending_id=pending_id,
+            action_label=action_label,
+            error="",
+        )
+
+    @app.post("/import/confirm")
+    async def confirm_import(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        pending_id = str(form.get("pending", ""))
+        held = app.state.pending_imports.get(pending_id)
+        if held is None:
+            return page(
+                request,
+                "transactions.html",
+                status=400,
+                title="Transactions",
+                nav="portfolio",
+                sub="transactions",
+                trades=_trades(paths),
+                error="The preview expired. Choose the file again.",
+                notice="",
+                action_label=action_label,
+            )
+        replace = str(form.get("replace", "")).lower() in {"true", "on", "1"}
+        try:
+            preview = preview_upload(
+                held["raw"],
+                source=held["source"],
+                portfolio_path=paths.portfolio_path,
+                transactions_path=paths.transactions_path,
+                transfer_cost=held["transfer_cost"],
+            )
+            if preview.needs_replace and not replace:
+                return page(
+                    request,
+                    "import_preview.html",
+                    status=400,
+                    title="Import preview",
+                    nav="portfolio",
+                    sub="transactions",
+                    preview=preview,
+                    pending_id=pending_id,
+                    action_label=action_label,
+                    error=(
+                        "The Nordnet export is the full history. "
+                        "Confirm that it replaces the current transactions."
+                    ),
+                )
+            imported = commit_upload(
+                held["raw"],
+                source=held["source"],
+                portfolio_path=paths.portfolio_path,
+                transactions_path=paths.transactions_path,
+                replace=replace,
+                transfer_cost=held["transfer_cost"],
+            )
+        except BrokerImportError as exc:
+            return page(
+                request,
+                "transactions.html",
+                status=400,
+                title="Transactions",
+                nav="portfolio",
+                sub="transactions",
+                trades=_trades(paths),
+                error=str(exc),
+                notice="",
+                action_label=action_label,
+            )
+        app.state.pending_imports.pop(pending_id, None)
+        stored, _message = try_stored(paths.settings_path)
+        save_stored(
+            paths.settings_path,
+            stored.model_copy(update={"last_nordnet_import": date.today()}),
+        )
+        return RedirectResponse(f"/transactions?imported={imported}", status_code=303)
 
     @app.get("/watchlist", response_class=HTMLResponse)
     def watchlist(request: Request) -> HTMLResponse:
@@ -533,7 +640,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         if not matches(request, form):
             return _expired(request)
         try:
-            stored = _settings_from_form(form)
+            stored = _settings_from_form(form, paths)
             save_stored(paths.settings_path, stored)
         except (SettingsError, ValidationError, ValueError) as exc:
             message = explain(exc) if isinstance(exc, ValidationError) else str(exc)
@@ -836,7 +943,7 @@ def _settings_context(paths: WebPaths) -> dict[str, Any]:
     }
 
 
-def _settings_from_form(form: Any) -> StoredSettings:
+def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
     raw_limit = str(form.get("monthly_point_limit", "")).strip()
     limit = int(raw_limit) if raw_limit else None
     return StoredSettings.model_validate(
@@ -853,8 +960,15 @@ def _settings_from_form(form: Any) -> StoredSettings:
             == "true",
             "theme": form.get("theme", "dark"),
             "base_currency": form.get("base_currency", "EUR"),
+            "import_reminder": str(form.get("import_reminder", "")).lower() == "true",
+            "last_nordnet_import": _last_import(paths),
         }
     )
+
+
+def _last_import(paths: WebPaths) -> date | None:
+    stored, _message = try_stored(paths.settings_path)
+    return stored.last_nordnet_import
 
 
 def _resolved(paths: WebPaths) -> Any:
