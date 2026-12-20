@@ -7,6 +7,13 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.14] - 2026-12-20
+
+### Changed
+
+- Examples in code comments, tests, the changelog, and the MCP notes no longer use values, fund codes, or ISINs from the owner's own portfolio, or name the owner's chat app. They use made-up values such as `IE0000000001` and `0P0000ABCD.F`.
+- `AGENTS.md`: nothing from the owner's own setup goes into the public repository, including commit messages and pull request text.
+
 ## [0.6.13] - 2026-12-20
 
 ### Added
@@ -81,7 +88,7 @@ Tags and GitHub releases are not published by this file. The commit named under 
 ### Fixed
 
 - The dashboard's return card said "Period change" without the period. It now names the start of the price window, for example "Change since 1 Jun 2026".
-- The weights chart labelled bars by ticker, which says nothing for a fund such as `0P00006STJ.F`. Bars now show the holding's name, shortened when long, and the full name with the ticker on hover.
+- The weights chart labelled bars by ticker, which says nothing for a fund such as `0P0000ABCD.F`. Bars now show the holding's name, shortened when long, and the full name with the ticker on hover.
 - After a fund conversion, the Nordnet import named the holding after the old fund. It now uses the new fund's name.
 
 ## [0.6.2] - 2026-12-17
@@ -101,7 +108,7 @@ Tags and GitHub releases are not published by this file. The commit named under 
 ### Fixed
 
 - An ISIN is never sent to yfinance as a ticker. yfinance treats it as a search, which priced one fund as another security and failed the brief, and printed `Empty ticker name` for another. Such a holding is left out with a `missing_data` warning.
-- The dashboard shares one yfinance adapter for 15 minutes instead of building one per panel per request, and a ticker Yahoo cannot price is asked once. On a 25-holding portfolio the first page load went from 101 s to 60 s and the next from 91 s to under a second, and Yahoo stopped answering `401 Invalid Crumb`.
+- The dashboard shares one yfinance adapter for 15 minutes instead of building one per panel per request, and a ticker Yahoo cannot price is asked once. On a real portfolio of a few dozen holdings the first page load went from 101 s to 60 s and the next from 91 s to under a second, and Yahoo stopped answering `401 Invalid Crumb`.
 - yfinance's own error lines are no longer printed. A missing price still shows as a `missing_data` warning.
 
 ### Changed

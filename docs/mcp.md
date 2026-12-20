@@ -1,6 +1,6 @@
 # Read-only MCP server
 
-`investment-signals mcp` serves portfolio tools on stdin and stdout. It does not open a network port. An OpenClaw assistant, or another MCP client, can call the tools and answer a Telegram question with the figures the tools return. The model writes the sentence. The tools compute the numbers.
+`investment-signals mcp` serves portfolio tools on stdin and stdout. It does not open a network port. An OpenClaw assistant, or another MCP client, can call the tools and answer a chat question with the figures the tools return. The model writes the sentence. The tools compute the numbers.
 
 The tools are read-only:
 
@@ -50,7 +50,7 @@ openclaw gateway restart
 openclaw mcp list
 ```
 
-Ask your OpenClaw assistant in Telegram, for example, for Nokia's return or for the tax effect of selling 10 Nokia shares. Tell the assistant to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
+Ask your OpenClaw assistant in its chat app, for example, for Nokia's return or for the tax effect of selling 10 Nokia shares. Tell the assistant to use the tool figures and not to invent a number. A sale preview does not record a trade. Nothing here is investment advice or tax advice.
 
 ## What leaves the machine
 

@@ -318,13 +318,13 @@ def test_an_isin_is_never_sent_to_yfinance(monkeypatch: pytest.MonkeyPatch) -> N
 
     fake = types.SimpleNamespace(download=refuse, Ticker=refuse)
     monkeypatch.setitem(sys.modules, "yfinance", fake)
-    assert looks_like_isin("IE0009AT0XB8")
+    assert looks_like_isin("IE0000000001")
     assert not looks_like_isin("NOKIA.HE")
-    assert not looks_like_isin("0P000134K9.F")
+    assert not looks_like_isin("0P0000ABCD.F")
     market = build_market("yfinance", Path(__file__).resolve().parents[1] / "examples" / "market")
     with pytest.raises(MarketDataError, match="is an ISIN"):
-        market.history("IE0009AT0XB8")
-    assert market.fundamentals("IE0009AT0XB8").sector == ""
+        market.history("IE0000000001")
+    assert market.fundamentals("IE0000000001").sector == ""
 
 
 def test_live_markets_are_shared_and_remember_failures(monkeypatch: pytest.MonkeyPatch) -> None:
