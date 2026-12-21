@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from investment_signals.cli import app
+from investment_signals.cli import app, network_warning
 from investment_signals.web.paths import demo_root
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,14 +17,27 @@ def test_no_arguments_starts_the_dashboard_without_opening_a_browser(
 ) -> None:
     called: dict[str, object] = {}
 
-    def fake_serve(*, port: int, open_browser: bool) -> None:
+    def fake_serve(*, host: str, port: int, open_browser: bool) -> None:
+        called["host"] = host
         called["port"] = port
         called["open"] = open_browser
 
     monkeypatch.setattr("investment_signals.cli.serve_local", fake_serve)
     result = RUNNER.invoke(app, ["--no-browser", "--port", "8123"])
     assert result.exit_code == 0, result.stderr
-    assert called == {"port": 8123, "open": False}
+    assert called == {"host": "127.0.0.1", "port": 8123, "open": False}
+
+    result = RUNNER.invoke(app, ["web", "--no-browser", "--host", "0.0.0.0"])
+    assert result.exit_code == 0, result.stderr
+    assert called == {"host": "0.0.0.0", "port": 8000, "open": False}
+
+
+def test_listening_beyond_localhost_warns_that_there_is_no_login() -> None:
+    assert network_warning("127.0.0.1") is None
+    assert network_warning("localhost") is None
+    warning = network_warning("192.168.1.20")
+    assert warning is not None
+    assert "no login" in warning
 
 
 def test_import_csv_command_uses_the_sample(tmp_path: Path) -> None:
