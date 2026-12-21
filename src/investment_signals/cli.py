@@ -24,18 +24,26 @@ watch_app = typer.Typer(help="Add, remove, and list names that are not positions
 app.add_typer(watch_app, name="watchlist")
 
 
+LOCALHOST = "127.0.0.1"
+HOST_HELP = (
+    "Address to listen on. The default 127.0.0.1 keeps the dashboard on this machine. "
+    "0.0.0.0 or a LAN address opens it to the network, and the dashboard has no login."
+)
+
+
 @app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
     no_browser: Annotated[
         bool, typer.Option("--no-browser", help="Do not open a browser when no command is given.")
     ] = False,
-    port: Annotated[int, typer.Option(help="Port on 127.0.0.1 when no command is given.")] = 8000,
+    port: Annotated[int, typer.Option(help="Port when no command is given.")] = 8000,
+    host: Annotated[str, typer.Option(help=HOST_HELP)] = LOCALHOST,
 ) -> None:
     """Research briefs for a personal portfolio. With no command, open the local dashboard."""
 
     if ctx.invoked_subcommand is None:
-        serve_local(port=port, open_browser=not no_browser)
+        serve_local(host=host, port=port, open_browser=not no_browser)
 
 
 @app.command()
@@ -343,18 +351,31 @@ def compare_models_command(
 
 @app.command()
 def web(
-    port: Annotated[int, typer.Option(help="Port on 127.0.0.1.")] = 8000,
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
     no_browser: Annotated[
         bool, typer.Option("--no-browser", help="Do not open a browser.")
     ] = False,
+    host: Annotated[str, typer.Option(help=HOST_HELP)] = LOCALHOST,
 ) -> None:
-    """Open the local dashboard. It does not listen on the network."""
+    """Open the local dashboard. By default it does not listen on the network."""
 
-    serve_local(port=port, open_browser=not no_browser)
+    serve_local(host=host, port=port, open_browser=not no_browser)
 
 
-def serve_local(*, port: int, open_browser: bool) -> None:
-    """Bind the dashboard to localhost and seed the demo portfolio when needed."""
+def network_warning(host: str) -> str | None:
+    """The warning to print when the dashboard listens beyond this machine."""
+
+    if host in {"127.0.0.1", "localhost", "::1"}:
+        return None
+    return (
+        f"Listening on {host}. The dashboard has no login: anyone who can reach this "
+        "port can read the portfolio and change settings. Allow only your own "
+        "machines in the firewall, and use this on a home network only."
+    )
+
+
+def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None:
+    """Start the dashboard on ``host`` and seed the demo portfolio when needed."""
 
     import uvicorn
 
@@ -373,9 +394,12 @@ def serve_local(*, port: int, open_browser: bool) -> None:
     ensure_demo_files(paths)
     url = f"http://127.0.0.1:{port}"
     typer.echo(url)
+    warning = network_warning(host)
+    if warning:
+        typer.echo(warning, err=True)
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(paths), host="127.0.0.1", port=port, log_level="info")
+    uvicorn.run(create_app(paths), host=host, port=port, log_level="info")
 
 
 @watch_app.command("list")

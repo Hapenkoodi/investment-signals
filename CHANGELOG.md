@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.18] - 2026-12-21
+
+### Added
+
+- `investment-signals --host` and `investment-signals web --host` choose the address the dashboard listens on, so it can be tried from another computer on a home network. The default stays `127.0.0.1`. Any other address prints a warning that the dashboard has no login, and that only your own machines should be allowed in the firewall.
+
 ## [0.6.17] - 2026-12-20
 
 ### Added
