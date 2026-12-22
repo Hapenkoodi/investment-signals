@@ -70,7 +70,7 @@
 
   <section class="panel" id="review-file">
     <h2>Take the figures to another AI</h2>
-    <p class="meta">Download one text file and attach it to the AI chat you use. It has your weights and targets, {% if view.plan %}the division above, {% endif %}the sectors and countries, the figures and descriptions of each company, the watchlist, and the latest suggestions, with a ready task for the AI.</p>
+    <p class="meta">Download one text file and attach it to the AI chat you use. It has your weights and targets, {% if view.plan %}the division above, {% endif %}the sectors and countries, the figures, descriptions, coming dates, and releases of each company, the watchlist, and the latest suggestions, with a ready task for the AI.</p>
     <form class="amount-form" method="get" action="/review.md">
       <input type="hidden" name="by" value="{{ view.by }}">
       {% if view.plan %}<input type="hidden" name="amount" value="{{ view.amount }}">{% endif %}

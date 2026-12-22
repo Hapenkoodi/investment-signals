@@ -24,6 +24,7 @@ SECTIONS = (
     "## Performance",
     "## Risk",
     "## Tax",
+    "## Calendar and releases",
     "## News",
     "## Alerts",
     "## Method",

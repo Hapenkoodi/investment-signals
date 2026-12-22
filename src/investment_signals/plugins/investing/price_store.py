@@ -13,13 +13,24 @@ import sqlite3
 import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
-from datetime import date, timedelta
+from dataclasses import asdict, dataclass, replace
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from investment_signals.plugins.investing.company_dates import (
+    CompanyDates,
+    dates_from_info,
+    dates_from_row,
+    dates_to_row,
+)
 from investment_signals.plugins.investing.dividends import (
     DividendQuote,
     dividend_rate_from_info,
+)
+from investment_signals.plugins.investing.feeds import (
+    SavedFeed,
+    release_from_row,
+    release_to_row,
 )
 from investment_signals.plugins.investing.fees import Charge, expense_ratio_from_info
 from investment_signals.plugins.investing.indicators import StatementFacts
@@ -113,7 +124,16 @@ class PriceStore:
                     sector_weights TEXT,
                     country_weights TEXT,
                     dividend_rate REAL,
-                    profile TEXT
+                    profile TEXT,
+                    calendar TEXT
+                );
+                CREATE TABLE IF NOT EXISTS feeds (
+                    ticker TEXT PRIMARY KEY,
+                    address TEXT NOT NULL,
+                    fetched_at TEXT NOT NULL,
+                    releases TEXT NOT NULL,
+                    dropped INTEGER NOT NULL,
+                    error TEXT NOT NULL
                 );
                 """
             )
@@ -122,7 +142,7 @@ class PriceStore:
             columns = {row[1] for row in db.execute("PRAGMA table_info(fundamentals)")}
             if "expense_ratio" not in columns:
                 db.execute("ALTER TABLE fundamentals ADD COLUMN expense_ratio REAL")
-            for column in ("country", "sector_weights", "country_weights", "profile"):
+            for column in ("country", "sector_weights", "country_weights", "profile", "calendar"):
                 if column not in columns:
                     db.execute(f"ALTER TABLE fundamentals ADD COLUMN {column} TEXT")
             if "dividend_rate" not in columns:
@@ -332,6 +352,67 @@ class PriceStore:
             return None
         return profile_from_row(loaded) if isinstance(loaded, dict) else None
 
+    def save_company_dates(self, ticker: str, found: CompanyDates) -> None:
+        """Replace the saved dates. An answer without any date keeps the earlier ones."""
+
+        if found.empty:
+            return
+        with self._connect() as db:
+            db.execute(
+                "UPDATE fundamentals SET calendar = ? WHERE ticker = ?",
+                (json.dumps(dates_to_row(found)), ticker.upper()),
+            )
+
+    def company_dates(self, ticker: str) -> CompanyDates | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT calendar FROM fundamentals WHERE ticker = ?", (ticker.upper(),)
+            ).fetchone()
+        if row is None or not row["calendar"]:
+            return None
+        try:
+            loaded = json.loads(row["calendar"])
+        except json.JSONDecodeError:
+            return None
+        return dates_from_row(loaded) if isinstance(loaded, dict) else None
+
+    def save_feed(self, ticker: str, found: SavedFeed) -> None:
+        """Save an answer. After a failure the releases of the same address are kept."""
+
+        kept = found
+        if found.error:
+            earlier = self.feed(ticker)
+            if earlier is not None and earlier.address == found.address:
+                kept = replace(found, releases=earlier.releases, dropped=earlier.dropped)
+        fetched_at = "" if kept.fetched_at is None else kept.fetched_at.isoformat()
+        with self._connect() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO feeds "
+                "(ticker, address, fetched_at, releases, dropped, error) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    ticker.upper(),
+                    kept.address,
+                    fetched_at,
+                    json.dumps([release_to_row(item) for item in kept.releases]),
+                    kept.dropped,
+                    kept.error,
+                ),
+            )
+
+    def feed(self, ticker: str) -> SavedFeed | None:
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM feeds WHERE ticker = ?", (ticker.upper(),)).fetchone()
+        if row is None:
+            return None
+        return SavedFeed(
+            address=row["address"],
+            fetched_at=datetime.fromisoformat(row["fetched_at"]) if row["fetched_at"] else None,
+            releases=tuple(release_from_row(item) for item in json.loads(row["releases"])),
+            dropped=row["dropped"],
+            error=row["error"],
+        )
+
     def expense_ratio(self, ticker: str) -> Charge:
         key = ticker.upper()
         with self._connect() as db:
@@ -430,6 +511,9 @@ class DiskMarket:
 
     def profile(self, ticker: str) -> Profile | None:
         return self.store.profile(ticker)
+
+    def company_dates(self, ticker: str) -> CompanyDates | None:
+        return self.store.company_dates(ticker)
 
     def expense_ratio(self, ticker: str) -> Charge:
         return self.store.expense_ratio(ticker)
@@ -547,6 +631,7 @@ def refresh_store(
                 dividend_rate_from_info(info),
             )
             store.save_profile(key, profile_from_info(info))
+            store.save_company_dates(key, dates_from_info(info, as_of=end))
         saved.append(ticker.upper())
     for status, code, payload in fx_rows:
         if status == "ok" and isinstance(payload, list) and payload:

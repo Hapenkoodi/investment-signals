@@ -51,6 +51,14 @@
           <option value="true" {% if stored.include_watchlist %}selected{% endif %}>On</option>
         </select>
       </label>
+      {% if overrides.company_feed %}<p class="note">{{ overrides.company_feed }} overrides the company dates and releases setting saved here.</p>{% endif %}
+      <label>Company dates and releases in briefs
+        <select name="company_feed">
+          <option value="true" {% if stored.company_feed %}selected{% endif %}>On</option>
+          <option value="false" {% if not stored.company_feed %}selected{% endif %}>Off: only your own news and report files</option>
+        </select>
+      </label>
+      <p class="note">On adds the coming earnings and dividend dates and the latest releases of your companies to a brief. The releases come from the feeds saved on the <a href="/calendar">Calendar</a> page. Off also stops the app from reading those feeds.</p>
       <label>Holdings from transactions
         <select name="holdings_from_transactions">
           <option value="false" {% if not stored.holdings_from_transactions %}selected{% endif %}>Off: units and cost from the portfolio file</option>

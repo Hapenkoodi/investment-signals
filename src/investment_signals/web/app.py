@@ -27,6 +27,7 @@ from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
 from investment_signals.plugins.investing.benchmarks import BENCHMARKS
 from investment_signals.plugins.investing.benchmarks import DEFAULT as DEFAULT_BENCHMARK
+from investment_signals.plugins.investing.feeds import FeedError
 from investment_signals.plugins.investing.import_preview import (
     commit_upload,
     preview_upload,
@@ -52,6 +53,11 @@ from investment_signals.settings import (
     effective_settings,
     save_stored,
     try_stored,
+)
+from investment_signals.web.calendar_page import (
+    load_calendar_page,
+    refresh_company_feeds,
+    save_feed_form,
 )
 from investment_signals.web.charts import load_charts
 from investment_signals.web.csrf import COOKIE, issue_token, matches
@@ -197,6 +203,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         period = request.query_params.get("period", "")
         figures = load_dashboard(paths, period)
         runs = _history(paths)
+        refresh_company_feeds(paths)
         # Only a brief about this portfolio. An older brief of the fictional
         # example would otherwise sit above the owner's own figures.
         latest = next((run for run in runs if run.portfolio_name == figures.name), None)
@@ -277,6 +284,7 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     @app.get("/stocks/{ticker}", response_class=HTMLResponse)
     def stock_page(request: Request, ticker: str) -> HTMLResponse:
+        refresh_company_feeds(paths)
         view = load_stock(paths, ticker)
         if view is None:
             return page(
@@ -587,6 +595,40 @@ def create_app(paths: WebPaths) -> FastAPI:
             return targets_page(request, by, amount, str(exc), dict(zip(keys, values, strict=True)))
         query = urlencode({"by": by, "done": "saved"} | ({"amount": amount} if amount else {}))
         return RedirectResponse(f"/targets?{query}", status_code=303)
+
+    def calendar_page(
+        request: Request, error: str = "", typed: dict[str, str] | None = None
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "calendar.html",
+            status=400 if error else 200,
+            title="Calendar",
+            nav="portfolio",
+            sub="calendar",
+            view=load_calendar_page(paths, typed=typed),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/calendar", response_class=HTMLResponse)
+    def calendar(request: Request) -> HTMLResponse:
+        refresh_company_feeds(paths)
+        return calendar_page(request)
+
+    @app.post("/calendar/feeds")
+    async def save_feed_addresses(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        keys = [str(item) for item in form.getlist("key")]
+        values = [str(item) for item in form.getlist("feed")]
+        try:
+            save_feed_form(paths, keys, values)
+        except FeedError as exc:
+            return calendar_page(request, str(exc), dict(zip(keys, values, strict=False)))
+        # The page that opens next starts the refresh.
+        return RedirectResponse("/calendar?done=saved", status_code=303)
 
     @app.post("/cash")
     async def save_cash(request: Request) -> Response:
@@ -1185,6 +1227,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             "web_search": str(form.get("web_search", "")).lower() == "true",
             "market": form.get("market", "fixture"),
             "include_watchlist": str(form.get("include_watchlist", "")).lower() == "true",
+            "company_feed": str(form.get("company_feed", "true")).lower() == "true",
             "holdings_from_transactions": str(form.get("holdings_from_transactions", "")).lower()
             == "true",
             "theme": form.get("theme", "dark"),

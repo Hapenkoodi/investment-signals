@@ -130,6 +130,7 @@ def main() -> None:
             for name, url in (
                 ("holdings.png", "/holdings"),
                 ("watchlist.png", "/watchlist"),
+                ("calendar.png", "/calendar"),
                 ("settings.png", "/settings"),
             ):
                 _open(page, base + url)

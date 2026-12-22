@@ -7,6 +7,20 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.9] - 2026-12-22
+
+### Added
+
+- The Calendar page under Portfolio. It lists the coming earnings reports, ex-dividend dates, and dividend payments of your companies and watchlist names, with the source and its date. An estimate of the source is marked, and a missing date is left out and not guessed.
+- Company releases. Save the address of a company's RSS or Atom feed on the Calendar page, and its latest releases are read in the background. The addresses are saved in `data/private/feeds.yaml`.
+- A brief has a section for the dates of the next 90 days and the releases of the last 14 days. Code writes the dates, titles, and sources. Your own news and report files are used as before.
+- The Indicators page and the review file for another AI have the same dates and releases.
+- A setting, and `INVESTMENT_COMPANY_FEED`, to turn the section and the reading of feeds off.
+
+### Security
+
+- A feed address must lead to a public web site over `https`. The host and every redirect are checked before connecting, so a feed cannot reach this machine or the home network. A release that tries to instruct an AI model is dropped and named.
+
 ## [0.7.8] - 2026-12-22
 
 ### Added

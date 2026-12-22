@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "company.html" import about %}
+{% from "releases.html" import release_text %}
 {% block main %}
   {% if stock is none %}
     <div class="page-head">
@@ -33,6 +34,53 @@
         {{ stock.risk | indicator_table }}
       </article>
     </section>
+    {% if stock.news.events or stock.news.releases or not stock.news.is_fund %}
+    <section class="panel" id="company-news">
+      <h2>Coming dates and releases</h2>
+      {% if stock.news.events %}
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead><tr><th>Date</th><th>Event</th><th>Source</th></tr></thead>
+          <tbody>
+            {% for row in stock.news.events %}
+            <tr>
+              <td data-label="Date">{{ row.day }}</td>
+              <td data-label="Event">{{ row.label }}</td>
+              <td data-label="Source">{{ row.source }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="note">The source has no coming earnings or dividend date for this company.</p>
+      {% endif %}
+      {% if stock.news.releases %}
+      <div class="table-wrap">
+        <table class="cards-on-narrow releases">
+          <thead><tr><th>Date</th><th>Release</th><th>Source</th></tr></thead>
+          <tbody>
+            {% for row in stock.news.releases %}
+            <tr>
+              <td data-label="Date">{{ row.day or "—" }}</td>
+              <td class="wide" data-label="Release">{{ release_text(row) }}</td>
+              <td data-label="Source">{{ row.source }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% elif stock.news.note %}
+      <p class="note">{{ stock.news.note }}</p>
+      {% elif stock.news.has_feed %}
+      <p class="note">The news feed of this company has no releases.</p>
+      {% elif static_mode %}
+      <p class="note">No news feed is saved for this company.</p>
+      {% else %}
+      <p class="note">No news feed is saved for this company. Add its address on the <a href="/calendar#feeds">Calendar</a> page.</p>
+      {% endif %}
+    </section>
+    {% endif %}
     {% if mention %}
     <section class="panel" id="mention-trend">
       <h2>Mention trend</h2>

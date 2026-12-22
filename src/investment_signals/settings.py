@@ -45,6 +45,7 @@ class StoredSettings(BaseModel):
     web_search: bool = False
     market: MarketName = "fixture"
     include_watchlist: bool = False
+    company_feed: bool = True
     holdings_from_transactions: bool = False
     theme: ThemeName = "dark"
     base_currency: CurrencyName = "EUR"
@@ -89,6 +90,7 @@ class EffectiveSettings(BaseModel):
     web_search: bool
     market: MarketName
     include_watchlist: bool
+    company_feed: bool
     holdings_from_transactions: bool
     theme: ThemeName
     base_currency: CurrencyName
@@ -178,6 +180,9 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
     include, include_over = _bool_env("INVESTMENT_INCLUDE_WATCHLIST", stored.include_watchlist)
     if include_over:
         overrides["include_watchlist"] = "INVESTMENT_INCLUDE_WATCHLIST"
+    feed, feed_over = _bool_env("INVESTMENT_COMPANY_FEED", stored.company_feed)
+    if feed_over:
+        overrides["company_feed"] = "INVESTMENT_COMPANY_FEED"
     from_trades, from_trades_over = _bool_env(
         "INVESTMENT_HOLDINGS_FROM_TRANSACTIONS", stored.holdings_from_transactions
     )
@@ -222,6 +227,7 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
         web_search=search,
         market=market,  # type: ignore[arg-type]
         include_watchlist=include,
+        company_feed=feed,
         holdings_from_transactions=from_trades,
         theme=theme,  # type: ignore[arg-type]
         base_currency=currency,  # type: ignore[arg-type]

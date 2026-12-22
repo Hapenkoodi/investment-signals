@@ -194,6 +194,8 @@ investment-signals
 
 ![Watchlist with fixture prices](docs/screenshots/watchlist.png)
 
+![Calendar with coming dates and company releases](docs/screenshots/calendar.png)
+
 ![Settings, with the API key hidden](docs/screenshots/settings.png)
 
 The portfolio page accepts a Nordnet export. The file is previewed first: new, changed, and removed rows are listed, and the transactions file is written only after confirmation. Settings can turn on a monthly reminder. The reminder appears on the portfolio page until an import is saved that month. It is not sent to a phone.
@@ -250,11 +252,13 @@ The Prices page under Portfolio shows where each price comes from, and lists fir
 
 The Targets page under Portfolio keeps the share you want each company, or each sector, to have of your holdings. Enter a new sum, and the page divides it between the ones below their target, in euros and in approximate units at the latest price, with the price's source and date. It never suggests a sale. Names on the watchlist can have a target too, so new money can start a holding. If the targets do not add up to 100 percent, the page shows the difference. The targets are saved in `data/private/targets.yaml`, and the sum is not saved ([docs/design.md](docs/design.md#target-weights)). The division is a calculation from your own targets, not investment advice and not an order.
 
-The Indicators button of a holding or a watchlist name opens its page: what the company does, its industry, country, size, and links to its website and Yahoo Finance, then the financial ratios and the risk figures. The ticker and the name of a security are links to the same page wherever they appear.
+The Calendar page under Portfolio lists the coming earnings reports, ex-dividend dates, and dividend payments of your companies and watchlist names, and their latest releases. The dates come from the market source together with the prices, and a date it calls an estimate is marked as one. A missing date is left out. Releases come from the RSS or Atom feed of each company. Paste the feed addresses on the page, and they are saved in `data/private/feeds.yaml`. The same dates and releases are in a brief, where code copies the dates, titles, and sources, and the model only writes about them. One setting turns this off, and a brief then uses only your own files ([docs/design.md](docs/design.md#calendar-and-releases)).
+
+The Indicators button of a holding or a watchlist name opens its page: what the company does, its industry, country, size, and links to its website and Yahoo Finance, then the financial ratios, the risk figures, and the coming dates and releases. The ticker and the name of a security are links to the same page wherever they appear.
 
 "Download the review file" on the Targets page makes one Markdown file of these figures, with a ready task, to attach to the AI chat you use. It has weights and percentages. Euro amounts and unit counts come along only when you tick the box. ISINs, accounts, trades, taxes, and your own notes are never in it. The app does not send the file, but it does tell which companies you own, so choose where you attach it.
 
-Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, whether a brief is written at start, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, the display currency, and the comparison index. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server binds to `127.0.0.1` unless `--host` says otherwise.
+Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, whether a brief is written at start, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, whether briefs include company dates and releases, the theme default, the display currency, and the comparison index. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server binds to `127.0.0.1` unless `--host` says otherwise.
 
 The default provider is automatic: Poe when `POE_API_KEY` is set, and the fake provider otherwise. With Poe and a monthly point cap, the dashboard writes one brief when it starts. A second start on the same day does not write another, so restarts do not spend points. Settings turns this off.
 
@@ -269,6 +273,7 @@ The default provider is automatic: Poe when `POE_API_KEY` is set, and the fake p
 | Web search | `POE_WEB_SEARCH` |
 | Market source | `INVESTMENT_MARKET` |
 | Watchlist in briefs | `INVESTMENT_INCLUDE_WATCHLIST` |
+| Company dates and releases | `INVESTMENT_COMPANY_FEED` |
 | Theme default | `INVESTMENT_THEME` |
 | Display currency | `INVESTMENT_BASE_CURRENCY` |
 | Comparison index | `INVESTMENT_BENCHMARK` (`msci_world`, `sp500`, `omx_helsinki`, `omxh25`, or `none`) |
@@ -345,7 +350,7 @@ Reading order:
 
 ## Portfolio and transactions
 
-**News and reports for your own portfolio.** A brief started from the dashboard reads Markdown, text, or PDF files from `data/private/news/` and `data/private/reports/` when those folders exist. The fictional notes in `examples/` are used only for the example portfolio, because notes about Atlas Devices or Fjord Trucks say nothing about other holdings. With neither, the brief says that no source documents were indexed.
+**News and reports for your own portfolio.** A brief started from the dashboard reads Markdown, text, or PDF files from `data/private/news/` and `data/private/reports/` when those folders exist. The fictional notes in `examples/` are used only for the example portfolio, because notes about Atlas Devices or Fjord Trucks say nothing about other holdings. With neither, the brief says that no source documents were indexed. The company dates and releases from the Calendar page are a section of their own beside these files and never replace them.
 
 YAML is the full portfolio: a name, euro cash, and holdings. CSV is the same positions with a `kind` column (`holding` or `cash`). v0.1 reports in EUR.
 
@@ -422,7 +427,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 - **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
 - **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
-- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, and 0.7.8 adds links to the page of each company and a review file for another AI. The rest follows as 0.7.9, 0.7.10, and so on: an earnings, dividend, and news feed, a scheduled weekly brief, delivery to a phone, price and risk alerts, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
+- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, 0.7.8 adds links to the page of each company and a review file for another AI, and 0.7.9 adds the calendar and the company releases. The rest follows as 0.7.10, 0.7.11, and so on: a scheduled weekly brief, delivery to a phone, price and risk alerts, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
 - **v1.0.** A login for the dashboard. It is the last step before 1.0. The number 0.8 is not used.
 - **v1.1–v1.5.** In order: a security master, data quality and lineage, an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
 - **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.

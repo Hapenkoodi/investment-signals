@@ -40,7 +40,7 @@ A fund or ETF is split by country and by sector when an allocation is known. The
 
 ## Dividend forecast
 
-The portfolio page estimates dividends for the next 12 months, holding by holding. The annual amount per share comes from the price source when that source has one. An amount entered on the holding is used only when the source has none. The euro figure is the share count times that amount, converted at the latest euro rate. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. After tax subtracts the 30 percent basic rate from that taxable share. Each row shows the source and the date. The total is marked as an estimate. A missing amount is an empty cell, and that holding is left out of the total. The page does not invent a payment calendar.
+The portfolio page estimates dividends for the next 12 months, holding by holding. The annual amount per share comes from the price source when that source has one. An amount entered on the holding is used only when the source has none. The euro figure is the share count times that amount, converted at the latest euro rate. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. After tax subtracts the 30 percent basic rate from that taxable share. Each row shows the source and the date. The total is marked as an estimate. A missing amount is an empty cell, and that holding is left out of the total. The forecast does not invent payment days. The ones the source knows are on the Calendar page.
 
 ## Fund costs
 
@@ -59,6 +59,16 @@ The Prices page sorts every holding by its price: needs one, manual, or exchange
 Targets are percents of the holdings without cash. Company targets and sector targets are two separate sets in `targets.yaml`. For a new sum, the total is the priced holdings plus the sum, and each target is worth its percent of that total. A name's gap is what it is short of that value. The sum is divided in proportion to the gaps, no name gets more than its gap, and the cents add up. A name at or above its target gets nothing, and nothing is sold. When every gap is filled, the rest is shown as left over.
 
 A name without a price is left out with a warning, and the other targets then share the whole in their own proportions. A holding without a target counts in the total and gets no money. The sectors follow the same rule as the exposure on the dashboard: a fund is split when its split is known, and otherwise stays in the ETF or Fund group. Units are left blank when the currency of a watchlist price is unknown, has no saved euro rate, or may be in pence or cents. A company target follows the holding when it is linked to a ticker on the Prices page. A `targets.yaml` that cannot be read is reported and never overwritten. The calculation is in code and no model is called. The public demo has no Targets page.
+
+## Calendar and releases
+
+Dates and releases have different sources. The earnings date, the ex-dividend date, and the payment day come with the ratios from the market source, so they need no request of their own. A date is copied as it is. The source's estimate says so, a span of days stays a span, a past date is dropped, and a missing one is a gap. A name without any coming date is listed under the table, but a fund is not, because it has no earnings report.
+
+Releases come only from feeds whose address the user has saved. The app does not search for a feed and does not read news pages. A feed is read in the background at most every three hours, and an hour after a failure. A page never waits for one. When a feed fails, the page and the brief say why, and the releases read earlier stay. With the example market nothing is fetched, the releases are fictional, and the day is the last day of the example prices.
+
+A feed is text from outside. The address must be `https` on a public web site. The host is looked up once, every address of it must be public, and the connection goes to the address that was checked. A redirect goes through the same checks. Titles and summaries are cut to plain text. A release that tries to instruct a model is dropped, counted, and named by company. In a brief the text is escaped, so it cannot make a link, a table cell, or a facts block.
+
+A brief shows the dates of the next 90 days and the releases of the last 14 days. Code writes the table. The model gets the titles and summaries without their figures, and its text goes through the same figure guardrail as the rest. The user's own `news/` and `reports/` files are read as before. With the setting off, the section and the fetching are both gone.
 
 ## Company facts on the Indicators page
 

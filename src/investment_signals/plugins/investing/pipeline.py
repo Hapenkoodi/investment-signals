@@ -11,7 +11,7 @@ import re
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +42,14 @@ from investment_signals.plugins.investing.agents import (
     script_library,
 )
 from investment_signals.plugins.investing.brief import render_brief
+from investment_signals.plugins.investing.company_feed import (
+    CompanyFeed,
+    CompanyRelease,
+    build_company_feed,
+    read_feeds,
+)
+from investment_signals.plugins.investing.feed_fetch import refresh_feeds
+from investment_signals.plugins.investing.feeds import FeedError, SavedFeed, load_feeds
 from investment_signals.plugins.investing.instruments import grouping_sector
 from investment_signals.plugins.investing.lookthrough import portfolio_exposure
 from investment_signals.plugins.investing.manual_prices import (
@@ -63,6 +71,7 @@ from investment_signals.plugins.investing.models import (
     SectionCommentary,
 )
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.price_store import PriceStore
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, situation_notes
 from investment_signals.plugins.investing.tax_view import (
     TaxView,
@@ -70,6 +79,7 @@ from investment_signals.plugins.investing.tax_view import (
     tax_situation_notes,
 )
 from investment_signals.plugins.investing.watchlist import (
+    WatchItem,
     WatchlistError,
     WatchSnapshot,
     load_watchlist,
@@ -98,6 +108,10 @@ class BriefConfig:
     db_path: Path = Path("data/private/signals.db")
     model: str | None = None
     include_watchlist: bool = False
+    # Dates and releases of the companies. Off uses only the owner's own files.
+    company_feed: bool = True
+    # Feed addresses. None is ``feeds.yaml`` next to the portfolio.
+    feeds_path: Path | None = None
     holdings_from_transactions: bool = False
     watchlist_path: Path | None = None
     web_search: bool | None = None
@@ -129,6 +143,7 @@ class _State:
     policy: PolicyRate | None = None
     tax: TaxView | None = None
     excerpts: list[tuple[str, str]] = field(default_factory=list)
+    company_feed: CompanyFeed | None = None
     rejected: list[str] = field(default_factory=list)
     data_notes: SectionCommentary | None = None
     risk_notes: SectionCommentary | None = None
@@ -343,6 +358,41 @@ def _stages(
             extra_warnings=_holding_warnings(state.portfolio),
         )
 
+    async def company_feed() -> None:
+        names, funds = _followed(state, market)
+        path = state.config.feeds_path or state.config.portfolio_path.parent / "feeds.yaml"
+        store_path = state.config.db_path.parent / "prices.sqlite"
+        live = state.config.market != "fixture"
+        feeds: dict[str, SavedFeed] = {}
+        problem = ""
+        try:
+            if live:
+                addresses = {
+                    ticker: address
+                    for ticker, address in load_feeds(path).items()
+                    if ticker in names
+                }
+                if addresses:
+                    with tracer.span("tool.fetch_feeds", feeds=str(len(addresses))):
+                        await asyncio.to_thread(refresh_feeds, PriceStore(store_path), addresses)
+            feeds = read_feeds(state.config.market, state.config.market_dir, store_path, path)
+        except FeedError as exc:
+            # The rest of the brief does not need the feeds.
+            problem = str(exc)
+        found = build_company_feed(
+            names,
+            market,
+            feeds,
+            date.today() if live else _require_risk(state).as_of,
+            funds=funds,
+            problem=problem,
+        )
+        for ticker in found.dropped:
+            with tracer.span("guardrail.injection", document=f"{ticker} company feed"):
+                logger.warning("dropped a release from the feed of %s", ticker)
+            state.rejected.append(f"{ticker} company feed")
+        state.company_feed = found
+
     async def retrieve() -> None:
         portfolio = _require_portfolio(state)
         documents = _load_documents(state.config.news_dir) + _load_documents(
@@ -369,14 +419,7 @@ def _stages(
     async def commentaries() -> None:
         agents = [_data_agent(), _news_agent(), _risk_agent(), _tax_agent()]
         if state.config.include_watchlist:
-            path = state.config.watchlist_path or (
-                state.config.portfolio_path.parent / "watchlist.yaml"
-            )
-            try:
-                items = load_watchlist(path)
-            except WatchlistError as exc:
-                raise BriefError(str(exc)) from exc
-            state.watch_rows = quote_watchlist(items, market)
+            state.watch_rows = quote_watchlist(_watch_items(state), market)
             agents.append(_watch_agent())
         await asyncio.gather(*agents)
 
@@ -403,7 +446,7 @@ def _stages(
             )
 
     async def _news_agent() -> None:
-        agent_id = "news_reader:empty" if not state.excerpts else "news_reader"
+        agent_id = "news_reader" if state.excerpts or _releases(state) else "news_reader:empty"
         with tracer.span("agent.news_reader"):
             state.news_notes = await _comment(
                 completer,
@@ -474,6 +517,7 @@ def _stages(
             guardrail_notes=state.guardrail_notes,
             watchlist=state.watch_rows if state.config.include_watchlist else None,
             watch_notes=state.watch_notes if state.config.include_watchlist else None,
+            company_feed=state.company_feed,
         )
 
     async def persist() -> None:
@@ -501,7 +545,7 @@ def _stages(
         with tracer.span("storage.save"):
             runs.save(record, tracer, cost)
 
-    return [
+    stages = [
         Stage("load_portfolio", load),
         Stage("market_data", market_data),
         Stage("tax", tax_stage),
@@ -511,6 +555,9 @@ def _stages(
         Stage("assemble", assemble),
         Stage("persist", persist),
     ]
+    if state.config.company_feed:
+        stages.insert(3, Stage("company_feed", company_feed))
+    return stages
 
 
 def _registry(market: MarketData, vectors: VectorStore) -> ToolRegistry:
@@ -649,13 +696,43 @@ def _tax_prompt(state: _State) -> str:
 
 
 def _news_prompt(state: _State) -> str:
-    if not state.excerpts:
+    releases = _releases(state)
+    if not state.excerpts and not releases:
         return "DOCUMENT_STATE: empty\nNo source documents were indexed."
     lines = ["DOCUMENT_STATE: ready", "Sources:"]
     for source, text in state.excerpts:
         lines.append(f"- {source}: {strip_figures(text)}")
+    for row in releases:
+        words = strip_figures(f"{row.release.title}. {row.release.summary}")
+        lines.append(f"- Release of {row.name}: {words}")
     lines.append("Write a headline and two short paragraphs about the background only.")
     return "\n".join(lines)
+
+
+def _releases(state: _State) -> tuple[CompanyRelease, ...]:
+    return state.company_feed.releases if state.company_feed is not None else ()
+
+
+def _followed(state: _State, market: MarketData) -> tuple[dict[str, str], set[str]]:
+    """Names by ticker, and which of them are funds. The watchlist only when a brief has it."""
+
+    holdings = _require_portfolio(state).holdings
+    names = {item.ticker.upper(): item.name or item.ticker for item in holdings}
+    funds = {item.ticker.upper() for item in holdings if item.instrument in {"etf", "fund"}}
+    if state.config.include_watchlist:
+        for item in _watch_items(state):
+            if item.ticker.upper() not in names:
+                known = market.fundamentals(item.ticker).name
+                names[item.ticker.upper()] = known or item.ticker
+    return names, funds
+
+
+def _watch_items(state: _State) -> list[WatchItem]:
+    path = state.config.watchlist_path or state.config.portfolio_path.parent / "watchlist.yaml"
+    try:
+        return load_watchlist(path)
+    except WatchlistError as exc:
+        raise BriefError(str(exc)) from exc
 
 
 def _watch_prompt(state: _State) -> str:

@@ -113,6 +113,8 @@ def brief(
         transactions_path=transactions,
         db_path=db,
         include_watchlist=include,
+        company_feed=resolved.company_feed,
+        feeds_path=portfolio.parent / "feeds.yaml",
         holdings_from_transactions=resolved.holdings_from_transactions,
         watchlist_path=portfolio.parent / "watchlist.yaml",
         web_search=stored.web_search,

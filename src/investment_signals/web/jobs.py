@@ -9,12 +9,13 @@ from datetime import UTC, datetime
 
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.settings import SettingsError, effective_settings, try_stored
-from investment_signals.web.paths import WebPaths, document_dirs
+from investment_signals.web.paths import WebPaths, document_dirs, feeds_path
 
 STAGE_LABELS = {
     "load_portfolio": "Reading the portfolio",
     "market_data": "Loading market data",
     "tax": "Calculating tax",
+    "company_feed": "Reading company dates and releases",
     "retrieve": "Retrieving documents",
     "commentaries": "Writing commentaries",
     "coordinator": "Writing the summary",
@@ -100,6 +101,7 @@ class JobBook:
             chosen = None
         stored_market = chosen.market if chosen is not None else "fixture"
         include = chosen.include_watchlist if chosen is not None else False
+        company_feed = chosen.company_feed if chosen is not None else True
         from_trades = chosen.holdings_from_transactions if chosen is not None else False
         news_dir, reports_dir = document_dirs(self.paths)
         config = BriefConfig(
@@ -115,6 +117,8 @@ class JobBook:
             db_path=self.paths.db_path,
             model=job.model or None,
             include_watchlist=include,
+            company_feed=company_feed,
+            feeds_path=feeds_path(self.paths),
             holdings_from_transactions=from_trades,
             watchlist_path=self.paths.watchlist_path,
             web_search=stored.web_search,

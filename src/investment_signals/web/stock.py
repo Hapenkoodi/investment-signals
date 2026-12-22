@@ -26,6 +26,7 @@ from investment_signals.plugins.investing.profile import Profile, merge_profiles
 from investment_signals.plugins.investing.risk import RiskError, euro_value_series
 from investment_signals.plugins.investing.suggestions import SuggestionError, load_days
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
+from investment_signals.web.calendar_page import CompanyNews, company_news
 from investment_signals.web.company import CompanyCard, company_card
 from investment_signals.web.format import instrument_label, percent
 from investment_signals.web.paths import WebPaths, suggestions_path
@@ -61,6 +62,7 @@ class StockView:
     risk: tuple[IndicatorRow, ...]
     note: str
     company: CompanyCard
+    news: CompanyNews
 
 
 def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> StockView | None:
@@ -116,6 +118,14 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
         ),
         note=note,
         company=_company(paths, market, key, holding, has_history=bool(closes)),
+        news=company_news(
+            paths,
+            market,
+            key,
+            name,
+            is_fund=holding is not None and holding.instrument in {"etf", "fund"},
+            today=today,
+        ),
     )
 
 
