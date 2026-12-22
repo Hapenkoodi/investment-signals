@@ -31,6 +31,9 @@ _SECTOR_NAMES = {
     "real_estate": "Real estate",
 }
 
+# The sectors a portfolio can have a target for before it holds anything in them.
+SECTORS = tuple(dict.fromkeys(_SECTOR_NAMES.values()))
+
 _SUM_LOW = 0.98
 _SUM_HIGH = 1.02
 

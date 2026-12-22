@@ -31,6 +31,7 @@ from investment_signals.plugins.investing.fees import (
 from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.lookthrough import Allocation, allocation_from_maps
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
+from investment_signals.plugins.investing.profile import Profile, load_fixture_profiles
 from investment_signals.plugins.investing.total_return import PriceHistory
 
 # Deposit facility rate, last observation, SDMX CSV.
@@ -160,6 +161,9 @@ class FixtureMarket:
 
     def country(self, ticker: str) -> str:
         return self.fundamentals(ticker).country
+
+    def profile(self, ticker: str) -> Profile | None:
+        return load_fixture_profiles(self.directory / "fundamentals.yaml").get(ticker.upper())
 
     def fx(self, currency: str) -> list[FxBar]:
         code = currency.upper()

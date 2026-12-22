@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -37,6 +38,7 @@ from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.suggestions import SuggestionError
+from investment_signals.plugins.investing.targets import TargetError, move_target
 from investment_signals.plugins.investing.watchlist import (
     WatchlistError,
     add_watch,
@@ -67,7 +69,7 @@ from investment_signals.web.ledger import (
     update_holding,
 )
 from investment_signals.web.mentions import cached_marks, load_mention
-from investment_signals.web.paths import WebPaths
+from investment_signals.web.paths import WebPaths, targets_path
 from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
@@ -89,6 +91,7 @@ from investment_signals.web.suggestions import (
     suggested_tickers,
 )
 from investment_signals.web.summary import ai_summary
+from investment_signals.web.targets_page import group_of, load_targets_page, save_target_form
 from investment_signals.web.tax_page import load_tax_year
 from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
@@ -471,7 +474,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             return str(form.get(name, "")).strip()
 
         try:
-            link_ticker(
+            linked = link_ticker(
                 paths.portfolio_path,
                 paths.transactions_path,
                 text("key"),
@@ -493,6 +496,9 @@ def create_app(paths: WebPaths) -> FastAPI:
                 },
                 ask_combine=isinstance(exc, CombineError),
             )
+        # The link itself is done. A targets file that cannot be read says so on its own page.
+        with contextlib.suppress(TargetError):
+            move_target(targets_path(paths), text("key"), linked)
         return RedirectResponse("/prices?done=linked", status_code=303)
 
     @app.post("/prices")
@@ -514,6 +520,49 @@ def create_app(paths: WebPaths) -> FastAPI:
         return RedirectResponse(
             "/prices?done=saved" if changed else "/prices?done=same", status_code=303
         )
+
+    def targets_page(
+        request: Request,
+        by: str,
+        amount: str,
+        error: str = "",
+        typed: dict[str, str] | None = None,
+    ) -> HTMLResponse:
+        view = load_targets_page(paths, by, amount, typed=typed)
+        return page(
+            request,
+            "targets.html",
+            status=400 if error or view.amount_error else 200,
+            title="Targets",
+            nav="portfolio",
+            sub="targets",
+            view=view,
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/targets", response_class=HTMLResponse)
+    def targets(request: Request, by: str = "", amount: str = "") -> HTMLResponse:
+        # The sum is only in the address: the calculator stores nothing.
+        return targets_page(request, by, amount)
+
+    @app.post("/targets")
+    async def save_target_weights(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        by = group_of(str(form.get("by", "")))
+        amount = str(form.get("amount", "")).strip()
+        keys = [str(item) for item in form.getlist("key")]
+        values = [str(item) for item in form.getlist("target")]
+        if len(keys) != len(values):
+            return targets_page(request, by, amount, "The form was incomplete. Nothing was saved.")
+        try:
+            save_target_form(targets_path(paths), by, keys, values)
+        except TargetError as exc:
+            return targets_page(request, by, amount, str(exc), dict(zip(keys, values, strict=True)))
+        query = urlencode({"by": by, "done": "saved"} | ({"amount": amount} if amount else {}))
+        return RedirectResponse(f"/targets?{query}", status_code=303)
 
     @app.post("/cash")
     async def save_cash(request: Request) -> Response:

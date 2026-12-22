@@ -99,12 +99,12 @@ def load_prices_page(
         known = key in in_file
         isin = holding.isin or (key if looks_like_isin(key) else "")
         mark = euro_mark(holding, book)
-        close = _last_close(market, key)
+        close = last_close(market, key)
         source, price, day, note = "", "", "", ""
         if close is not None:
             source, day = "exchange", close[0].isoformat()
             price = money(close[1], code=holding.currency)
-            note = _currency_note(market, holding)
+            note = currency_note(market, holding)
         elif mark is not None:
             source, day = "manual", mark[0].isoformat()
             price = money(mark[1])
@@ -179,7 +179,7 @@ def _only_in_trades(paths: WebPaths, shown: Portfolio) -> list[Holding]:
     ]
 
 
-def _last_close(market: MarketData, ticker: str) -> tuple[date, float] | None:
+def last_close(market: MarketData, ticker: str) -> tuple[date, float] | None:
     if looks_like_isin(ticker):
         return None
     try:
@@ -189,7 +189,7 @@ def _last_close(market: MarketData, ticker: str) -> tuple[date, float] | None:
     return (bars[-1].date, bars[-1].close) if bars else None
 
 
-def _currency_note(market: MarketData, holding: Holding) -> str:
+def currency_note(market: MarketData, holding: Holding) -> str:
     """A price in one currency read as another puts a wrong value in the totals."""
 
     try:

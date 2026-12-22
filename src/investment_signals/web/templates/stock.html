@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "company.html" import about %}
 {% block main %}
   {% if stock is none %}
     <div class="page-head">
@@ -16,6 +17,10 @@
       </div>
     </div>
     {% if stock.note %}<p class="note">{{ stock.note }}</p>{% endif %}
+    <section class="panel company" aria-labelledby="about-company">
+      <h2 id="about-company">About {{ stock.name }}</h2>
+      {{ about(stock.company) }}
+    </section>
     <section class="indicator-grid">
       <article class="panel">
         <h2>Financials</h2>

@@ -39,6 +39,9 @@ from investment_signals.web import periods
 from investment_signals.web.format import account_label, instrument_label, money, percent
 from investment_signals.web.paths import WebPaths, price_store_path
 
+# Yahoo may mean pence or cents with these, and the saved code does not tell which.
+MINOR_UNITS = frozenset(("GBP", "GBX", "ILA", "ZAC"))
+
 
 @dataclass(frozen=True)
 class ExposureRow:
@@ -629,7 +632,7 @@ def open_market(paths: WebPaths) -> MarketData:
     if kind != "yfinance":
         return build_market(kind, paths.market_dir)
     store = PriceStore(price_store_path(paths))
-    schedule_price_refresh(store, _refresh_names(paths), _refresh_currencies(paths))
+    schedule_price_refresh(store, _refresh_names(paths), _refresh_currencies(paths, store))
     return DiskMarket(store)
 
 
@@ -651,7 +654,7 @@ def _refresh_names(paths: WebPaths) -> list[str]:
     return names
 
 
-def _refresh_currencies(paths: WebPaths) -> list[str]:
+def _refresh_currencies(paths: WebPaths, store: PriceStore) -> list[str]:
     try:
         portfolio = load_portfolio(paths.portfolio_path)
     except PortfolioError:
@@ -661,6 +664,12 @@ def _refresh_currencies(paths: WebPaths) -> list[str]:
     codes.extend(_recently_traded(paths).values())
     if index is not None:
         codes.append(index.currency)
+    # The Targets page tells how many units of a watchlist name a sum would buy.
+    with contextlib.suppress(WatchlistError):
+        for item in load_watchlist(paths.watchlist_path):
+            profile = store.profile(item.ticker)
+            if profile is not None and profile.currency not in MINOR_UNITS | {""}:
+                codes.append(profile.currency)
     return list(dict.fromkeys(codes))
 
 

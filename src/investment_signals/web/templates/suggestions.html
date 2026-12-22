@@ -1,3 +1,4 @@
+{% from "company.html" import about %}
 {% macro figures(rows) %}
 <dl class="figures">
   {% for row in rows %}<div><dt>{{ row.label }}</dt><dd{% if row.tone %} class="{{ row.tone }}"{% endif %}>{{ row.value }}</dd></div>
@@ -9,17 +10,7 @@
 <button type="button" class="info-name" popovertarget="{{ card_id }}" aria-haspopup="dialog">{{ row.name }}</button>
 <div class="info-card" id="{{ card_id }}" popover role="dialog" aria-label="About {{ row.name }}">
   <p class="info-title">{{ row.name }} <small>{{ row.ticker }}</small></p>
-  <p class="info-text">{{ row.card.summary or "The price source has not given a description of this company." }}</p>
-  <dl>
-    {% for label, text in row.card.facts %}<div><dt>{{ label }}</dt><dd>{{ text }}</dd></div>
-    {% endfor %}
-  </dl>
-  {% if row.card.website or row.card.quote_url %}
-  <p class="info-links">
-    {% if row.card.website %}<a href="{{ row.card.website }}" target="_blank" rel="noopener noreferrer">{{ row.card.website_label }}</a>{% endif %}
-    {% if row.card.quote_url %}<a href="{{ row.card.quote_url }}" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>{% endif %}
-  </p>
-  {% endif %}
+  {{ about(row.card) }}
 </div>
 {% endmacro %}
 
