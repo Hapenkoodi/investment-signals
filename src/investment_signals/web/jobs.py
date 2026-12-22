@@ -56,6 +56,12 @@ class JobBook:
         with self._lock:
             return self._jobs.get(job_id)
 
+    def latest(self) -> JobView | None:
+        """The run started last since the dashboard was opened."""
+
+        with self._lock:
+            return next(reversed(self._jobs.values()), None)
+
     def start(self, provider: str, model: str = "") -> JobView:
         if provider not in {"fake", "poe"}:
             raise ValueError("Unknown provider.")

@@ -405,6 +405,7 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
 
     from investment_signals.web.app import create_app
     from investment_signals.web.paths import default_paths, ensure_demo_files
+    from investment_signals.web.start_brief import start_daily_brief
 
     _load_env_file()
     try:
@@ -423,10 +424,16 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         typer.echo(warning, err=True)
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
-    config = uvicorn.Config(create_app(paths), host=host, port=port, log_level="info")
+    web = create_app(paths)
+    config = uvicorn.Config(web, host=host, port=port, log_level="info")
     server = uvicorn.Server(config)
     with contextlib.suppress(KeyboardInterrupt):
-        server.run(sockets=listen_sockets(config))
+        # A port that is taken ends the command here, before a brief spends any points.
+        sockets = listen_sockets(config)
+        line = start_daily_brief(web.state.jobs, paths)
+        if line:
+            typer.echo(line)
+        server.run(sockets=sockets)
     if not server.started:
         raise typer.Exit(code=3)
 

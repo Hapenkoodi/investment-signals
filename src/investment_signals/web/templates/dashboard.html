@@ -138,11 +138,16 @@
     <p class="meta">{{ latest.created_at | when }} · {{ latest.model or latest.provider }}</p>
     <p class="meta">{{ summary.status }}</p>
     <p><a href="{{ brief_href }}">Open brief</a></p>
+    {% include "job_note.html" %}
   </section>
   {% elif not static_mode %}
   <section class="panel">
     <h2>AI summary</h2>
+    {% if job|default(none) %}
+    {% include "job_note.html" %}
+    {% else %}
     <p class="empty">No brief yet. <a href="/runs/new">Start a run</a>.</p>
+    {% endif %}
   </section>
   {% endif %}
 

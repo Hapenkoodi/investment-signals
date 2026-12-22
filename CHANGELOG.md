@@ -7,6 +7,21 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.5] - 2026-12-22
+
+### Added
+
+- The dashboard writes a brief with Poe when it starts, at most once a day. It needs `POE_API_KEY` and a monthly point cap. The portfolio page shows that the brief is being written, or why it failed. "Write a brief when the dashboard starts" in Settings (`INVESTMENT_BRIEF_ON_START`) turns it off.
+- The name of a watchlist suggestion opens a card with the sector, industry, country, employees, market value, dividend yield, and a short description, and links to the company's website and Yahoo Finance. It opens by pointing, by a tap, and from the keyboard. Earlier lists get the facts in the background.
+
+### Changed
+
+- The default provider is now "Automatic": Poe when its key is set, and Fake otherwise. Earlier versions wrote `provider: fake` to `settings.yaml` at every save, so a saved Fake is read as Automatic. Choose Fake again in Settings to keep it.
+
+### Fixed
+
+- A dividend yield of one percent or less from Yahoo Finance was shown a hundred times too large, for example 40% instead of 0.4%. Saved values are corrected at the next price refresh.
+
 ## [0.7.4] - 2026-12-22
 
 ### Fixed

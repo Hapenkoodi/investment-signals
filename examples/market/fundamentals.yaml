@@ -111,6 +111,10 @@ KAAM.EX:
   profit_margin: 0.118
   revenue_growth: 0.142
   debt_to_equity: 0.22
+  industry: Diagnostics and research
+  city: Oulu
+  employees: 2100
+  summary: Makes blood analysers and the test kits they use, mainly for hospital laboratories in the Nordic countries. The company is made up for this example.
 REVO.EX:
   name: Revontuli Software
   sector: Technology
@@ -124,6 +128,10 @@ REVO.EX:
   profit_margin: 0.164
   revenue_growth: 0.231
   debt_to_equity: 0.08
+  industry: Application software
+  city: Tampere
+  employees: 640
+  summary: Sells planning software to factories and warehouses as a yearly subscription. The company is made up for this example.
 HALL.EX:
   name: Halla Foods
   sector: Consumer staples
@@ -137,6 +145,10 @@ HALL.EX:
   profit_margin: 0.054
   revenue_growth: 0.036
   debt_to_equity: 0.61
+  industry: Packaged foods
+  city: Seinäjoki
+  employees: 1850
+  summary: Makes frozen vegetables and ready meals for grocery chains and school kitchens. The company is made up for this example.
 SKER.EX:
   name: Skerry Shipping
   sector: Industrials
@@ -150,6 +162,10 @@ SKER.EX:
   profit_margin: 0.137
   revenue_growth: 0.088
   debt_to_equity: 0.94
+  industry: Marine shipping
+  city: Gothenburg
+  employees: 3200
+  summary: Runs short-sea cargo routes between Baltic and North Sea ports with its own fleet. The company is made up for this example.
 PILV.EX:
   name: Pilvi Cloud
   sector: Technology
@@ -163,6 +179,10 @@ PILV.EX:
   profit_margin: -0.027
   revenue_growth: 0.318
   debt_to_equity: 0.41
+  industry: Software infrastructure
+  city: Denver
+  employees: 2900
+  summary: Rents data storage and backup to mid-sized companies. It is growing and does not yet make a profit. The company is made up for this example.
 TYRS.EX:
   name: Tyrsky Marine
   sector: Energy
@@ -176,6 +196,10 @@ TYRS.EX:
   profit_margin: 0.071
   revenue_growth: 0.127
   debt_to_equity: 0.73
+  industry: Oil and gas equipment and services
+  city: Turku
+  employees: 780
+  summary: Services offshore wind and gas platforms with its own vessels and crews. The company is made up for this example.
 GRAN.EX:
   name: Granit Materials
   sector: Basic materials
@@ -189,6 +213,10 @@ GRAN.EX:
   profit_margin: 0.092
   revenue_growth: 0.049
   debt_to_equity: 0.38
+  industry: Building materials
+  city: Kiruna
+  employees: 4100
+  summary: Quarries stone and makes cement for road and house building. The company is made up for this example.
 MEAD.EX:
   name: Meadowlark Health
   sector: Healthcare
@@ -202,6 +230,10 @@ MEAD.EX:
   profit_margin: 0.103
   revenue_growth: 0.095
   debt_to_equity: 0.55
+  industry: Medical care facilities
+  city: Omaha
+  employees: 26500
+  summary: Runs outpatient clinics and a home care service in the Midwest. The company is made up for this example.
 VINT.EX:
   name: Vinter Homes
   sector: Consumer discretionary
@@ -215,6 +247,10 @@ VINT.EX:
   profit_margin: 0.021
   revenue_growth: -0.064
   debt_to_equity: 1.32
+  industry: Residential construction
+  city: Lahti
+  employees: 520
+  summary: Builds timber houses to order. The company is made up for this example.
 COBR.EX:
   name: Cobalt Ridge Mining
   sector: Basic materials
@@ -228,3 +264,7 @@ COBR.EX:
   profit_margin: -0.184
   revenue_growth: -0.112
   debt_to_equity: 0.87
+  industry: Other industrial metals and mining
+  city: Boise
+  employees: 310
+  summary: Explores for cobalt and copper and runs one small mine. The company is made up for this example.

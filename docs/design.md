@@ -68,8 +68,12 @@ The first visit of a day builds that day's list of at most four names. A name qu
 
 With live prices the candidates come from Yahoo's screener, one request per region (Finland, Sweden, United States). Twelve names are then read in full and checked against the rules from their own price history. The screener request holds a region, a market value, and a trading volume, and nothing about the portfolio. This runs in a background thread. The page does not wait, and a failure is a notice that is retried after ten minutes. Suggestions use at most half of the monthly GDELT limit.
 
-A day is saved once, with its date and price source, and is never replaced. Days older than a year are dropped. Valuation against a name's own history is not a rule, because the price source has no history of the ratios.
+The name of a suggestion opens a card with facts about the company. They come from the same answer that gave the ratios, so the picked names need no further request, and they are saved with the day. Names on lists saved before 0.7.5 are read once in the background. The description is the source's own text: it is shortened, escaped, and not given to the model. Only an `http` or `https` address becomes a link.
+
+A day is saved once, with its date and price source, and its names, prices, and reasons are never replaced. Days older than a year are dropped. Valuation against a name's own history is not a rule, because the price source has no history of the ratios.
 
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.
+
+The default provider is `auto`: Poe when the key is set, and the fake provider otherwise. `serve_local` starts one Poe brief after the port is open and before the server runs. It is skipped when no point cap is set, when the setting is off, or when a Poe brief of the same portfolio already exists for the local date. Creating the app does not start one, so tests and the static demo never do.

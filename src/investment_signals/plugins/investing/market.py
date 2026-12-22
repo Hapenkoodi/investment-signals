@@ -456,11 +456,10 @@ def _yahoo_debt_to_equity(value: object) -> float | None:
 
 
 def fundamentals_from_info(ticker: str, info: dict[str, Any]) -> Fundamentals:
-    """Map a yfinance ``info`` dict. A dividend yield above 1 is treated as a percent."""
+    """Map a yfinance ``info`` dict. Yahoo gives the dividend yield in percent: 0.4 is 0.4%."""
 
-    dividend = _optional_float(info.get("dividendYield"))
-    if dividend is not None and dividend > 1:
-        dividend = dividend / 100.0
+    percent = _optional_float(info.get("dividendYield"))
+    dividend = None if percent is None else percent / 100.0
     currency = str(info.get("currency") or "USD").upper()
     name = str(info.get("shortName") or info.get("longName") or ticker)
     sector = str(info.get("sector") or "Unknown")

@@ -18,6 +18,8 @@ import yaml
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 ProviderName = Literal["fake", "poe"]
+# "auto" is Poe when its key is set, and otherwise the fake provider.
+ProviderChoice = Literal["auto", "fake", "poe"]
 MarketName = Literal["fixture", "yfinance"]
 MentionName = Literal["none", "gdelt"]
 ThemeName = Literal["dark", "light"]
@@ -34,7 +36,8 @@ class SettingsError(ValueError):
 class StoredSettings(BaseModel):
     """What ``settings.yaml`` may contain. Secrets are not fields."""
 
-    provider: ProviderName = "fake"
+    brief_provider: ProviderChoice = "auto"
+    brief_on_start: bool = True
     poe_model: str = ""
     poe_models: str = ""
     monthly_point_limit: int | None = None
@@ -78,6 +81,7 @@ class EffectiveSettings(BaseModel):
     """The values the process will use, after precedence."""
 
     provider: ProviderName
+    brief_on_start: bool
     poe_model: str
     poe_models: str
     monthly_point_limit: int | None
@@ -106,6 +110,9 @@ def load_stored(path: Path) -> StoredSettings:
     cleaned = {
         key: value for key, value in raw.items() if key not in {"poe_api_key", "POE_API_KEY"}
     }
+    # Before 0.7.5 every save wrote ``provider: fake``, chosen or not, so only Poe is kept.
+    if cleaned.pop("provider", None) == "poe":
+        cleaned.setdefault("brief_provider", "poe")
     try:
         return StoredSettings.model_validate(cleaned)
     except ValidationError as exc:
@@ -138,8 +145,18 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
 
     overrides: dict[str, str] = {}
     provider = _choice(
-        "INVESTMENT_PROVIDER", stored.provider, {"fake", "poe"}, overrides, "provider"
+        "INVESTMENT_PROVIDER",
+        stored.brief_provider,
+        set(get_args(ProviderChoice)),
+        overrides,
+        "provider",
     )
+    api_key_set = _nonempty("POE_API_KEY")
+    if provider == "auto":
+        provider = "poe" if api_key_set else "fake"
+    on_start, on_start_over = _bool_env("INVESTMENT_BRIEF_ON_START", stored.brief_on_start)
+    if on_start_over:
+        overrides["brief_on_start"] = "INVESTMENT_BRIEF_ON_START"
     market = _choice(
         "INVESTMENT_MARKET", stored.market, {"fixture", "yfinance"}, overrides, "market"
     )
@@ -197,6 +214,7 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
         effort = stored.reasoning_effort
     return EffectiveSettings(
         provider=provider,  # type: ignore[arg-type]
+        brief_on_start=on_start,
         poe_model=model,
         poe_models=models,
         monthly_point_limit=limit,
@@ -209,7 +227,7 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
         base_currency=currency,  # type: ignore[arg-type]
         benchmark=benchmark,  # type: ignore[arg-type]
         overrides=overrides,
-        api_key_set=bool(os.getenv("POE_API_KEY", "").strip()),
+        api_key_set=api_key_set,
     )
 
 

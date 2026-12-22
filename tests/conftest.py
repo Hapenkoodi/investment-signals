@@ -21,6 +21,9 @@ def _fresh_live_markets(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         raise OSError("tests do not call the screener")
 
     monkeypatch.setattr(suggestions, "yfinance_quotes", offline)
+    monkeypatch.setattr("investment_signals.web.suggestions.yfinance_info", offline)
+    # The key decides the default provider, and a developer's own must not start a paid run.
+    monkeypatch.delenv("POE_API_KEY", raising=False)
     yield
     reset_suggestions()
     reset_price_refresh()
