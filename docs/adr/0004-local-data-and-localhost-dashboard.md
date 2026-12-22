@@ -16,4 +16,4 @@ Portfolio and transaction files live in gitignored `data/private/`. The first `w
 
 The interactive app has no public deployment. API and Playwright tests use temporary files. The screenshots in `docs/screenshots/` are from the demo data. `investment-signals export-demo` writes a static site from the fictional examples, and the GitHub Pages workflow publishes that site only.
 
-Since 0.6.18, `--host` can open the dashboard to a home network for testing from another computer. The default stays `127.0.0.1`. Any other address prints a warning, because the dashboard has no login. A login is planned before any use beyond a trusted home network.
+Since 0.6.18, `--host` can open the dashboard to a home network for testing from another computer. Since 0.7.4, `127.0.0.1` keeps working next to the address given with `--host`. The default stays `127.0.0.1`. Any other address prints a warning, because the dashboard has no login. A login is planned before any use beyond a trusted home network.

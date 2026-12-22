@@ -3,9 +3,10 @@
 from pathlib import Path
 
 import pytest
+import uvicorn
 from typer.testing import CliRunner
 
-from investment_signals.cli import app, network_warning
+from investment_signals.cli import app, listen_sockets, network_warning
 from investment_signals.web.paths import demo_root
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,3 +65,23 @@ def test_demo_root_finds_the_checkout_examples() -> None:
     root = demo_root()
     assert (root / "portfolio.yaml").exists()
     assert (root / "market").is_dir()
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("127.0.0.1", ["127.0.0.1"]),
+        ("localhost", ["127.0.0.1"]),
+        ("0.0.0.0", ["0.0.0.0"]),
+        # A second loopback address stands in for a home network address.
+        ("127.0.0.2", ["127.0.0.2", "127.0.0.1"]),
+    ],
+)
+def test_this_machine_is_reached_at_localhost_with_any_host(host: str, expected: list[str]) -> None:
+    sockets = listen_sockets(uvicorn.Config("unused:app", host=host, port=0))
+    try:
+        assert [sock.getsockname()[0] for sock in sockets] == expected
+        assert len({sock.getsockname()[1] for sock in sockets}) == 1
+    finally:
+        for sock in sockets:
+            sock.close()
