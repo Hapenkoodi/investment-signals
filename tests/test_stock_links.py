@@ -115,3 +115,17 @@ def test_the_public_demo_links_only_to_files_it_has(tmp_path: Path) -> None:
         found |= set(re.findall(r'href="(stock-[^"]+)"', text))
     assert "stock-PTEL.EX.html" in found
     assert all((tmp_path / name).exists() for name in found)
+
+
+def test_only_the_figure_columns_of_a_brief_are_aligned_right() -> None:
+    text = "| Date | Event | Value |\n| --- | --- | ---: |\n| today | Report | 5 |\n"
+    page = str(render_brief_html(text))
+    assert '<th class="num">Value</th>' in page
+    assert '<td class="num" data-label="Value">5</td>' in page
+    assert '<td data-label="Event">Report</td>' in page
+    assert "style=" not in page
+    forged = str(
+        render_brief_html('<table><tr><td class="error num" style="x">a</td></tr></table>')
+    )
+    assert "error" not in forged
+    assert "style=" not in forged

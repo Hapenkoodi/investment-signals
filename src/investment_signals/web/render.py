@@ -35,7 +35,8 @@ _TAGS = {
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _TABLE = re.compile(r"<table>.*?</table>", re.DOTALL)
 _HEADER = re.compile(r"<th(?:\s[^>]*)?>(.*?)</th>", re.DOTALL)
-_CELL = re.compile(r"<td(?:\s[^>]*)?>(.*?)</td>", re.DOTALL)
+_CELL = re.compile(r"<td(\s[^>]*)?>(.*?)</td>", re.DOTALL)
+_RIGHT = re.compile(r'(<t[hd]) style="text-align: right;">')
 _TAG = re.compile(r"<[^>]+>")
 
 
@@ -50,7 +51,13 @@ def render_brief_html(
 
     text = _COMMENT.sub("", source)
     html = markdown.markdown(text, extensions=["tables", "sane_lists"])
-    clean = nh3.clean(html, tags=_TAGS, attributes={"td": {"data-label"}, "th": {"data-label"}})
+    # The table syntax says which columns are figures. A style attribute is not let through.
+    clean = nh3.clean(
+        _RIGHT.sub(r'\1 class="num">', html),
+        tags=_TAGS,
+        attributes={"td": {"data-label"}, "th": {"data-label"}},
+        allowed_classes={"td": {"num"}, "th": {"num"}},
+    )
     return Markup(_label_cells(clean, stock_pages, static))
 
 
@@ -67,10 +74,11 @@ def _label_cells(html: str, stock_pages: Container[str], static: bool) -> str:
         def cell(match: re.Match[str]) -> str:
             label = headers[cursor["n"] % len(headers)]
             cursor["n"] += 1
-            text = match.group(1)
+            text = match.group(2)
+            figure = ' class="num"' if 'class="num"' in (match.group(1) or "") else ""
             if label == "Ticker" and text.strip() in stock_pages:
                 text = linked(text, text.strip(), stock_pages, static=static)
-            return f'<td data-label="{_attr(label)}">{text}</td>'
+            return f'<td{figure} data-label="{_attr(label)}">{text}</td>'
 
         return _CELL.sub(cell, body)
 

@@ -20,6 +20,7 @@ Tags and GitHub releases are not published by this file. The commit named under 
 ### Changed
 
 - The public demo shows a new recorded brief of the fictional portfolio, written by Claude-Haiku-5.5, with the calendar and the releases.
+- In the tables of a brief, text columns are aligned left and only the figures right.
 
 ### Security
 

@@ -518,11 +518,7 @@ button.secondary {
 .brief { padding: 8px 8px 20px; }
 .brief h1 { font-size: 28px; }
 .brief table { font-size: 14px; width: 100%; }
-.brief tr > :nth-child(n+3), .brief tr > :last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.brief tr > :first-child { text-align: left; }
+.brief .num { white-space: normal; }
 .brief blockquote h1, .brief blockquote h2, .brief blockquote h3,
 .brief blockquote h4, .brief blockquote h5, .brief blockquote h6 {
   font-size: inherit;
