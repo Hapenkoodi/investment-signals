@@ -2,12 +2,13 @@
 
 import contextlib
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.benchmarks import Benchmark, benchmark
 from investment_signals.plugins.investing.dividends import dividend_forecast
 from investment_signals.plugins.investing.fees import fund_costs
 from investment_signals.plugins.investing.lookthrough import (
@@ -22,7 +23,9 @@ from investment_signals.plugins.investing.manual_prices import (
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
 from investment_signals.plugins.investing.models import Portfolio, RiskReport
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.positions import read_trades
 from investment_signals.plugins.investing.price_store import (
+    REFRESH_DAYS,
     DiskMarket,
     PriceStore,
     schedule_price_refresh,
@@ -565,7 +568,7 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
     leaves the portfolio file's numbers in place.
     """
 
-    from investment_signals.plugins.investing.positions import from_transactions, read_trades
+    from investment_signals.plugins.investing.positions import from_transactions
 
     portfolio = load_portfolio(paths.portfolio_path)
     if not holdings_from_trades(paths):
@@ -640,7 +643,11 @@ def _refresh_names(paths: WebPaths) -> list[str]:
         names.extend(item.ticker for item in portfolio.holdings)
     with contextlib.suppress(WatchlistError):
         names.extend(item.ticker for item in load_watchlist(paths.watchlist_path))
+    names.extend(_recently_traded(paths))
     names.extend(("^VIX", "^GSPC", "RSP", "SPY"))
+    index = chosen_benchmark(paths)
+    if index is not None:
+        names.append(index.symbol)
     return names
 
 
@@ -649,7 +656,36 @@ def _refresh_currencies(paths: WebPaths) -> list[str]:
         portfolio = load_portfolio(paths.portfolio_path)
     except PortfolioError:
         return []
-    return [item.currency for item in portfolio.holdings]
+    index = chosen_benchmark(paths)
+    codes = [item.currency for item in portfolio.holdings]
+    codes.extend(_recently_traded(paths).values())
+    if index is not None:
+        codes.append(index.currency)
+    return list(dict.fromkeys(codes))
+
+
+def _recently_traded(paths: WebPaths) -> dict[str, str]:
+    """Names traded within the saved history and their currencies.
+
+    A name sold since then still belongs to the return of the days it was held.
+    """
+
+    first = date.today() - timedelta(days=REFRESH_DAYS)
+    return {
+        row.ticker.strip().upper(): row.currency
+        for row in read_trades(paths.transactions_path)
+        if row.action in {"buy", "sell"} and row.trade_date >= first
+    }
+
+
+def chosen_benchmark(paths: WebPaths) -> Benchmark | None:
+    """The index chosen in Settings, or None when it is turned off."""
+
+    try:
+        stored, _error = try_stored(paths.settings_path)
+        return benchmark(effective_settings(stored).benchmark)
+    except SettingsError:
+        return None
 
 
 def _price_note(market: MarketData, as_of: date) -> str:

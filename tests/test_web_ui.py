@@ -104,7 +104,7 @@ def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_
             page.goto(app_url)
             page.wait_for_selector("text=Total value")
             expect(page.locator("html")).to_have_attribute("data-theme", scheme)
-            expect(page.locator(".y-axis")).to_contain_text("0")
+            expect(page.locator(".y-axis").first).to_contain_text("0")
             scroll = page.evaluate("() => document.documentElement.scrollWidth")
             client = page.evaluate("() => document.documentElement.clientWidth")
             assert scroll <= client + 1
@@ -121,4 +121,28 @@ def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_
             client = page.evaluate("() => document.documentElement.clientWidth")
             assert scroll <= client + 1
             page.close()
+        browser.close()
+
+
+def test_the_chart_tip_shows_the_day_under_the_pointer(app_url: str) -> None:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(app_url)
+        plot = page.locator("#total-return .value-plot")
+        first, last = plot.locator(".x-axis span").all_inner_texts()
+        plot.scroll_into_view_if_needed()
+        box = plot.bounding_box()
+        assert box is not None
+        middle = box["y"] + box["height"] / 3
+        tip = plot.locator(".chart-tip")
+        # The lines fill the box, so they meet the axis labels.
+        drawn = plot.locator("svg line").first.bounding_box()
+        assert drawn is not None
+        assert drawn["width"] > box["width"] * 0.95
+        page.mouse.move(box["x"] + 2, middle)
+        expect(tip).to_contain_text(first)
+        expect(tip).to_contain_text("Example index")
+        page.mouse.move(box["x"] + box["width"] - 2, middle)
+        expect(tip).to_contain_text(last)
         browser.close()

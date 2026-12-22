@@ -88,6 +88,26 @@ CANDIDATES = {
     "COBR.EX": (3.48, -0.50, 0.030, 1.4, -0.0025),  # falling, so the rules leave it out
 }
 LATE_DAYS = 80
+INDEX_STORY = 0.21
+INDEX_END = 1210.0
+# Per unit in the listing currency, on the ex-dividend day.
+DIVIDENDS = {
+    "PTEL.EX": (("2025-04-08", 0.12), ("2026-04-08", 0.14)),
+    "AURA.EX": (("2025-03-27", 0.70), ("2026-03-26", 0.60)),
+    "KVAR.EX": (("2025-03-20", 0.75), ("2026-03-19", 0.80)),
+    "FJORD-B.EX": (("2025-04-03", 8.00), ("2026-04-02", 8.50)),
+    "ATLS.EX": (
+        ("2025-02-10", 0.24),
+        ("2025-05-12", 0.24),
+        ("2025-08-11", 0.24),
+        ("2025-11-10", 0.24),
+        ("2026-02-09", 0.25),
+        ("2026-05-11", 0.25),
+        ("2026-08-10", 0.25),
+        ("2026-11-09", 0.25),
+    ),
+    "NORD.ETF": (("2025-06-10", 1.10), ("2026-06-09", 1.20)),
+}
 END_FX = {"USD": 0.92, "SEK": 0.088}
 FX_SIGMA = {"USD": 0.004, "SEK": 0.003}
 
@@ -190,6 +210,31 @@ def gauge_rows(days: list[date]) -> list[str]:
     return rows
 
 
+def index_rows(days: list[date]) -> list[str]:
+    """A made-up index for the comparison: the market factor and little else."""
+
+    rng = random.Random(SEED + 21)
+    moves = [move + rng.gauss(0.0, 0.003) for move in market_moves(days, random.Random(SEED))]
+    tilt = (math.log(1.0 + INDEX_STORY) - sum(moves[1:])) / (len(moves) - 1)
+    logs = [0.0]
+    for move in moves[1:]:
+        logs.append(logs[-1] + move + tilt)
+    scale = INDEX_END / math.exp(logs[-1])
+    return [
+        f"{day.isoformat()},DEMO.INDEX,{math.exp(value) * scale:.4f}"
+        for day, value in zip(days, logs, strict=True)
+    ]
+
+
+def dividend_rows() -> list[str]:
+    """Ex-dividend days in the last two years. The amounts match the yearly rates."""
+
+    rows = ["date,ticker,amount"]
+    for ticker, payments in DIVIDENDS.items():
+        rows.extend(f"{day},{ticker},{amount:.2f}" for day, amount in payments)
+    return rows
+
+
 def main() -> None:
     rng = random.Random(SEED)
     days = business_days(START, END)
@@ -198,8 +243,10 @@ def main() -> None:
     prices = price_rows(days, rng)
     prices.extend(gauge_rows(days))
     prices.extend(candidate_rows(days))
+    prices.extend(index_rows(days))
     (root / "prices.csv").write_text("\n".join(prices) + "\n", encoding="utf-8")
     (root / "fx.csv").write_text("\n".join(fx_rows(days, rng)) + "\n", encoding="utf-8")
+    (root / "dividends.csv").write_text("\n".join(dividend_rows()) + "\n", encoding="utf-8")
     print(f"wrote {len(days)} business days to {root}")
 
 

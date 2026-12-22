@@ -15,7 +15,7 @@
   {% if static_mode %}
   <section class="panel">
     <h2>Demo defaults</h2>
-    <p>This public page does not save settings. Provider {{ stored.provider }}. Market {{ stored.market }}. Theme {{ stored.theme }}. Base currency {{ stored.base_currency }}. Watchlist in briefs is {{ "on" if stored.include_watchlist else "off" }}. Web search is {{ "on" if stored.web_search else "off" }}.</p>
+    <p>This public page does not save settings. Provider {{ stored.provider }}. Market {{ stored.market }}. Theme {{ stored.theme }}. Base currency {{ stored.base_currency }}. The comparison index is a made-up one. Watchlist in briefs is {{ "on" if stored.include_watchlist else "off" }}. Web search is {{ "on" if stored.web_search else "off" }}.</p>
   </section>
   {% else %}
   <form class="stack" method="post" action="/settings">
@@ -115,6 +115,16 @@
         </select>
       </label>
       <p class="note">Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR.</p>
+      {% if overrides.benchmark %}<p class="note">{{ overrides.benchmark }} overrides the comparison index saved here.</p>{% endif %}
+      <label>Comparison index
+        <select name="benchmark">
+          {% for item in benchmarks %}
+          <option value="{{ item.code }}" {% if stored.benchmark == item.code %}selected{% endif %}>{{ item.name }}{% if item.code == 'omxh25' %} (without dividends){% endif %}</option>
+          {% endfor %}
+          <option value="none" {% if stored.benchmark == 'none' %}selected{% endif %}>None</option>
+        </select>
+      </label>
+      <p class="note">The portfolio page compares the total return with this index over the chosen period. With the fixture market a made-up index is used.</p>
       <button type="submit">Save settings</button>
     </section>
   </form>

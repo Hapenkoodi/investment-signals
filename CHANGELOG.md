@@ -7,6 +7,23 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.2] - 2026-12-22
+
+### Added
+
+- "Total return" on the portfolio page shows the time-weighted return of the holdings with dividends, next to an index over the same period and from the same start. It also shows how much came from dividends and the difference to the index. Money added or taken out does not count as a return. Trading fees, taxes, and cash are not included, and the formula and the dates are on the page.
+- "Comparison index" in Settings (`INVESTMENT_BENCHMARK`): MSCI World, S&P 500, OMX Helsinki, OMX Helsinki 25, or none. MSCI World is the default. OMX Helsinki 25 is available only without dividends, and the page says so.
+- The panel is marked Incomplete and names the holding when prices or a received dividend are missing. Nothing is filled in by guessing.
+
+### Changed
+
+- The background price refresh also saves the closing price without dividend adjustment, the dividends, and the splits. It fetches the chosen index and the names sold lately too. An existing `prices.sqlite` is extended in place, and the panel fills in after the first refresh. The other figures are calculated as before.
+
+### Fixed
+
+- Pointing at the value chart showed the value of the wrong day.
+- The line of the value chart did not reach the edges of its box on wide and narrow screens, so it did not line up with the amounts and the dates beside it.
+
 ## [0.7.1] - 2026-12-22
 
 ### Added

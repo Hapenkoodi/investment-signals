@@ -5,9 +5,11 @@
     if (!tip || !points.length) {
       return;
     }
+    // The points are placed in the drawing's own units, not in pixels or percent.
+    var width = plot.querySelector("svg").viewBox.baseVal.width;
     function show(event) {
       var rect = plot.getBoundingClientRect();
-      var x = ((event.clientX - rect.left) / rect.width) * 100;
+      var x = ((event.clientX - rect.left) / rect.width) * width;
       var best = points[0];
       var bestDist = Math.abs(parseFloat(best.getAttribute("cx")) - x);
       points.forEach(function (point) {

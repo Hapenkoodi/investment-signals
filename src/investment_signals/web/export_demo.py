@@ -17,6 +17,7 @@ from pathlib import Path
 
 from investment_signals import __version__
 from investment_signals.core.storage import RunStore
+from investment_signals.plugins.investing.benchmarks import BENCHMARKS
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.recorded_run import load_recorded_run
 from investment_signals.settings import StoredSettings
@@ -24,6 +25,7 @@ from investment_signals.web import periods
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
+from investment_signals.web.performance import load_performance
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
 from investment_signals.web.stock import load_stock
@@ -111,6 +113,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 nav="portfolio",
                 figures=load_dashboard(paths, item.code),
                 charts=load_charts(paths, item.code),
+                performance=load_performance(paths, item.code),
                 latest=record,
                 summary=summary,
                 brief_href="brief.html",
@@ -142,6 +145,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 nav="portfolio",
                 figures=figures,
                 charts=charts,
+                performance=load_performance(paths),
                 latest=record,
                 summary=summary,
                 brief_href="brief.html",
@@ -179,6 +183,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 title="Settings",
                 nav="settings",
                 stored=demo_settings,
+                benchmarks=BENCHMARKS,
                 overrides={},
                 api_key_set=False,
                 error="",

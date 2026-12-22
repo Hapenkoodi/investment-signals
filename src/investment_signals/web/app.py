@@ -24,6 +24,8 @@ from fi_tax.errors import TaxInputError
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
+from investment_signals.plugins.investing.benchmarks import BENCHMARKS
+from investment_signals.plugins.investing.benchmarks import DEFAULT as DEFAULT_BENCHMARK
 from investment_signals.plugins.investing.import_preview import (
     commit_upload,
     preview_upload,
@@ -65,6 +67,7 @@ from investment_signals.web.ledger import (
 )
 from investment_signals.web.mentions import cached_marks, load_mention
 from investment_signals.web.paths import WebPaths
+from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
 from investment_signals.web.render import render_brief_html
@@ -190,6 +193,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             sub="overview",
             figures=figures,
             charts=load_charts(paths, period),
+            performance=load_performance(paths, period),
             periods=PERIODS,
             default_period=DEFAULT_PERIOD,
             latest=latest,
@@ -997,6 +1001,7 @@ def _settings_context(paths: WebPaths) -> dict[str, Any]:
             "api_key_set": bool(os.getenv("POE_API_KEY", "").strip()),
             "error": message or str(exc),
             "saved": False,
+            "benchmarks": BENCHMARKS,
         }
     return {
         "stored": stored,
@@ -1004,6 +1009,7 @@ def _settings_context(paths: WebPaths) -> dict[str, Any]:
         "api_key_set": resolved.api_key_set,
         "error": message,
         "saved": False,
+        "benchmarks": BENCHMARKS,
     }
 
 
@@ -1024,6 +1030,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             == "true",
             "theme": form.get("theme", "dark"),
             "base_currency": form.get("base_currency", "EUR"),
+            "benchmark": form.get("benchmark", DEFAULT_BENCHMARK),
             "import_reminder": str(form.get("import_reminder", "")).lower() == "true",
             "last_nordnet_import": _last_import(paths),
             "mention_trend_source": form.get("mention_trend_source", "none"),

@@ -9,10 +9,11 @@ import csv
 import logging
 import re
 import time
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 
 import httpx
 import yaml
@@ -30,6 +31,7 @@ from investment_signals.plugins.investing.fees import (
 from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.lookthrough import Allocation, allocation_from_maps
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
+from investment_signals.plugins.investing.total_return import PriceHistory
 
 # Deposit facility rate, last observation, SDMX CSV.
 # https://data.ecb.europa.eu/data/data-categories
@@ -58,6 +60,14 @@ def clear_live_markets() -> None:
     """Forget cached yfinance adapters, for tests and for a forced refresh."""
 
     _live_markets.clear()
+
+
+@runtime_checkable
+class TotalHistoryMarket(Protocol):
+    """A market that can also give closes and dividends separately."""
+
+    def total_history(self, ticker: str) -> PriceHistory:
+        """Closes without dividend adjustment, and the dividends and splits."""
 
 
 class MarketData(Protocol):
@@ -93,6 +103,7 @@ class FixtureMarket:
         self.directory = directory
         self._prices = _read_prices(directory / "prices.csv")
         self._fx = _read_fx(directory / "fx.csv") if (directory / "fx.csv").exists() else {}
+        self._payments = _read_payments(directory / "dividends.csv")
         fundamentals_path = directory / "fundamentals.yaml"
         self._fundamentals = (
             _read_fundamentals(fundamentals_path) if fundamentals_path.exists() else {}
@@ -113,6 +124,10 @@ class FixtureMarket:
         if not bars:
             raise MarketDataError(f"fixture has no prices for {ticker}")
         return list(bars)
+
+    def total_history(self, ticker: str) -> PriceHistory:
+        paid = self._payments.get(ticker.upper(), ())
+        return PriceHistory(tuple(self.history(ticker)), tuple(paid))
 
     def fundamentals(self, ticker: str) -> Fundamentals:
         found = self._fundamentals.get(ticker.upper())
@@ -341,30 +356,57 @@ def closes_from_frame(frame: Any) -> list[tuple[date, float]]:
     first level is ``Close``. NaN rows are skipped.
     """
 
-    columns = list(getattr(frame, "columns", []))
-    if not columns:
+    if not list(getattr(frame, "columns", [])):
         raise MarketDataError("price frame has no columns")
-    close = None
-    if isinstance(columns[0], tuple):
-        for column in columns:
-            if str(column[0]).lower() == "close":
-                close = frame[column]
-                break
-    else:
-        for column in columns:
-            if str(column).lower() == "close":
-                close = frame[column]
-                break
-    if close is None:
+    rows = _positive_rows(frame, "close")
+    if rows is None:
         raise MarketDataError("price frame has no close column")
-    rows: list[tuple[date, float]] = []
-    for index, value in close.items():
-        number = _float_or_none(value)
-        if number is None or number <= 0:
-            continue
-        rows.append((_as_date(index), number))
-    rows.sort(key=lambda item: item[0])
     return rows
+
+
+@dataclass(frozen=True)
+class DownloadedHistory:
+    """One download: closes adjusted for dividends, and the parts they are made of."""
+
+    adjusted: list[tuple[date, float]]
+    history: PriceHistory
+
+
+def history_from_frame(frame: Any) -> DownloadedHistory:
+    """Read a yfinance frame downloaded with ``auto_adjust=False`` and ``actions=True``."""
+
+    closes = closes_from_frame(frame)
+    adjusted = _positive_rows(frame, "adj close")
+    dividends = _positive_rows(frame, "dividends")
+    if adjusted is None or dividends is None:
+        raise MarketDataError("price frame has no dividend columns")
+    # A fund can also pay out realized gains. Yahoo lists those apart from dividends.
+    paid = dividends + (_positive_rows(frame, "capital gains") or [])
+    return DownloadedHistory(
+        adjusted=adjusted,
+        history=PriceHistory(
+            closes=tuple(Bar(day, close) for day, close in closes),
+            dividends=tuple(sorted(paid)),
+            splits=tuple(_positive_rows(frame, "stock splits") or ()),
+        ),
+    )
+
+
+def _positive_rows(frame: Any, name: str) -> list[tuple[date, float]] | None:
+    """The rows of one column that hold a positive number, or None without the column."""
+
+    for column in frame.columns:
+        label = column[0] if isinstance(column, tuple) else column
+        if str(label).lower() != name:
+            continue
+        rows: list[tuple[date, float]] = []
+        for index, value in frame[column].items():
+            number = _float_or_none(value)
+            if number is not None and number > 0:
+                rows.append((_as_date(index), number))
+        rows.sort(key=lambda item: item[0])
+        return rows
+    return None
 
 
 def eur_per_unit_from_euro_pair(closes: list[tuple[date, float]]) -> list[FxBar]:
@@ -497,7 +539,9 @@ def _refuse_isin(ticker: str) -> None:
         )
 
 
-def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> Any:
+def _download(
+    ticker: str, start: date, end: date, *, adjusted: bool = True, actions: bool = False
+) -> Any:
     _refuse_isin(ticker)
     try:
         import yfinance as yf
@@ -510,6 +554,7 @@ def _download(ticker: str, start: date, end: date, *, adjusted: bool = True) -> 
         end=(end + timedelta(days=1)).isoformat(),
         progress=False,
         auto_adjust=adjusted,
+        actions=actions,
     )
     return frame
 
@@ -545,6 +590,22 @@ def _read_prices(path: Path) -> dict[str, list[Bar]]:
         )
     for bars in grouped.values():
         bars.sort(key=lambda bar: bar.date)
+    return grouped
+
+
+def _read_payments(path: Path) -> dict[str, list[tuple[date, float]]]:
+    """Dividends per unit by ex-dividend day. A missing file is no dividends."""
+
+    grouped: dict[str, list[tuple[date, float]]] = {}
+    if not path.exists():
+        return grouped
+    for row in _csv_rows(path):
+        ticker = row["ticker"].strip().upper()
+        grouped.setdefault(ticker, []).append(
+            (date.fromisoformat(row["date"]), float(row["amount"]))
+        )
+    for rows in grouped.values():
+        rows.sort()
     return grouped
 
 

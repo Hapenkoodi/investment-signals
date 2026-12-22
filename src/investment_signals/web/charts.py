@@ -101,15 +101,15 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
     axis now spans a rounded range around the values, and its labels say where
     it starts, so the scale stays readable.
 
-    The viewBox matches the drawn box, so the stroke is not stretched. A
-    non-scaling stroke keeps it at about 2 px in both themes.
+    The drawing fills the box at every width, so the lines meet the labels
+    beside them. A non-scaling stroke keeps the line at about 2 px.
     """
 
     if not series:
         return Markup("")
     high = max(value for _day, value in series)
     low = min(value for _day, value in series)
-    floor, mid, ceiling = _range(low, high)
+    floor, mid, ceiling = value_range(low, high)
     width, height = 720.0, 180.0
     top, bottom = 12.0, 164.0
     coords: list[str] = []
@@ -139,7 +139,8 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
         f'<figure class="value-chart">'
         f'<div class="y-axis" aria-hidden="true">{labels}</div>'
         f'<div class="value-plot">'
-        f'<svg class="chart" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        f'<svg class="chart" viewBox="0 0 {width:.0f} {height:.0f}" '
+        f'preserveAspectRatio="none" role="img" '
         f'aria-label="Portfolio value {label}, axis from {escape(_axis(floor))}">'
         f"{lines}"
         f'<polyline class="value-line" fill="none" stroke="var(--accent)" '
@@ -203,7 +204,7 @@ def _ticks(high: float) -> tuple[float, float, float]:
     return 0.0, raw, raw * 2
 
 
-def _range(low: float, high: float) -> tuple[float, float, float]:
+def value_range(low: float, high: float) -> tuple[float, float, float]:
     """A rounded floor and ceiling around the values, and their midpoint.
 
     The step is a tidy number, so 41,200 to 58,700 becomes 40,000 to 60,000.
