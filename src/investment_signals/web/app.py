@@ -68,6 +68,7 @@ from investment_signals.web.paths import WebPaths
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
 from investment_signals.web.render import render_brief_html
+from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
 from investment_signals.web.suggestions import (
@@ -212,6 +213,20 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="portfolio",
             sub="tax",
             tax=view,
+        )
+
+    @app.get("/tax/simulate", response_class=HTMLResponse)
+    def simulate(request: Request) -> HTMLResponse:
+        # A plain GET: the page calculates and stores nothing.
+        view = load_sale_page(paths, request.query_params)
+        return page(
+            request,
+            "sale.html",
+            title="Simulate a sale",
+            nav="portfolio",
+            sub="tax",
+            status=400 if view.error and view.asked else 200,
+            sale=view,
         )
 
     @app.get("/tax.csv")

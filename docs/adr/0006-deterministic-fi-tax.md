@@ -14,4 +14,4 @@ Finnish capital-gains, dividend, and equity-savings rules are specific enough to
 
 ## Consequences
 
-`tests/test_fi_tax.py` and `evals/test_vero_examples.py` lock FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, equity-savings withdrawals, and closure losses. The portfolio file and the transaction file are not reconciled, so loss-harvest notes do not apply the deemed-cost choice. The result is a bookkeeping sketch, not a filing.
+`tests/test_fi_tax.py` and `evals/test_vero_examples.py` lock FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, equity-savings withdrawals, and closure losses. The portfolio file and the transaction file are not reconciled, so loss-harvest notes do not apply the deemed-cost choice. The sale simulator (`fi_tax/simulate.py`) reads the transaction lots, runs the same calculation with and without the sale, and does apply it. The result is a bookkeeping sketch, not a filing.

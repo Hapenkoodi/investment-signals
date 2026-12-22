@@ -7,6 +7,23 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.0] - 2026-12-22
+
+The first release of the planned version 0.7. Its other features follow as 0.7.1, 0.7.2, and so on.
+
+### Added
+
+- "Simulate a sale" on the Tax page shows what a sale would do to the year's tax before it is made. Pick a holding and a quantity, and optionally a date, a price, and a fee. Each lot is shown oldest first with the actual cost, the deemed cost (20 percent, or 40 percent after ten years), and the one that gives the smaller gain. The year is shown with and without the sale: the 1,000 euro limit, losses used against capital gains and then against other capital income, losses left for later years, and the tax at 30 and 34 percent. When a sale crosses the 1,000 euro limit, the tax on the year's earlier gains is included. The figures are calculated in code, nothing is saved, and it is not a tax return.
+
+### Changed
+
+- The MCP tool `sale_preview` uses the same calculation as the page. It also returns the actual and deemed cost of each lot, the gain, and how losses are used, and it accepts a fee and an account.
+
+### Fixed
+
+- The Tax page dropped the last zeros of a whole quantity, so 100 units was shown as 1 and 50 as 5. The amounts in euros were right.
+- `sale_preview` gave no tax change when the year had no earlier sales or dividends, and it looked for the purchases only in the account named in the portfolio file.
+
 ## [0.6.19] - 2026-12-22
 
 ### Added

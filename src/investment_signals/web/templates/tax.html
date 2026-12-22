@@ -5,6 +5,7 @@
       <h1>Year-end tax {{ tax.year }}</h1>
       <p class="lede">Realised gains and losses for the calendar year, lot by lot. Not tax advice. Confirm every figure with vero.fi or a tax advisor before you file.</p>
     </div>
+    {% if not static_mode %}<a class="button" href="/tax/simulate">Simulate a sale</a>{% endif %}
   </div>
   {% if tax.years|length > 1 %}
   <form class="year-form" method="get" action="{% if static_mode %}tax.html{% else %}/tax{% endif %}">

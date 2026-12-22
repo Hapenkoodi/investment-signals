@@ -362,6 +362,7 @@ td small, .meta { color: var(--muted); }
 
 form.stack, .grid-form { display: grid; gap: 12px; }
 .grid-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-end { display: flex; align-items: flex-end; }
 
 label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 550; }
 
@@ -667,4 +668,12 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .suggestions td.wide { display: block; text-align: left; }
   .suggestions td.wide::before { display: block; margin-bottom: 4px; }
   .gantt-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Ten columns: let the headings wrap so that dates and amounts do not. */
+@media (min-width: 721px) {
+  .sale-lots th { white-space: normal; vertical-align: bottom; }
+}
+@media (min-width: 1200px) {
+  .sale-lots td { white-space: nowrap; }
 }

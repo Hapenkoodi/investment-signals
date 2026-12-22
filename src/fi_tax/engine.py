@@ -536,6 +536,7 @@ def _one_year(
     withdrawal_income += sum((item.taxable_eur for item in closures), Decimal("0"))
     other_income = dividend_income + withdrawal_income
 
+    gains_before_losses = taxable_gains
     loss_used = Decimal("0.00")
     updated: list[LossCarry] = []
     for carry in sorted(carries, key=lambda item: item.origin_year):
@@ -579,6 +580,7 @@ def _one_year(
         tax_after_credit_eur=money(tax - credit),
         closure_loss_eur=closure_loss,
         remaining_losses=list(updated),
+        loss_used_on_gains_eur=gains_before_losses - taxable_gains,
     )
     return result, updated
 

@@ -232,7 +232,7 @@ A ticker on the portfolio or the watchlist opens that name's indicators. P/E, EV
 
 ![The same indicators at 390 pixels wide](docs/screenshots/indicators-390.png)
 
-`investment-signals mcp` serves read-only portfolio tools on stdin and stdout: the portfolio summary, one holding's return, the tax year, a sale preview that is not recorded, and a search of the local documents. There is no trading tool. [docs/mcp.md](docs/mcp.md) shows how to connect an OpenClaw assistant. The server stays on this machine. When the assistant answers, the tool figures are in the prompt its model sees.
+`investment-signals mcp` serves read-only portfolio tools on stdin and stdout: the portfolio summary, one holding's return, the tax year, a sale preview that is not recorded (the same calculation as the dashboard's sale simulator), and a search of the local documents. There is no trading tool. [docs/mcp.md](docs/mcp.md) shows how to connect an OpenClaw assistant. The server stays on this machine. When the assistant answers, the tool figures are in the prompt its model sees.
 
 The watchlist is a separate YAML file, `data/private/watchlist.yaml`, copied from [`examples/watchlist.yaml`](examples/watchlist.yaml) on first start. Add a ticker with an optional note and target price. The page shows the fixture or Yahoo price, the last session and the period change, a sparkline, and the fundamentals the market adapter already returns. Add to holdings opens the holding form with the ticker filled in and removes the name from the watchlist when the position is saved. Watch on a holding moves it the other way, and refuses to empty the portfolio. A brief includes a watchlist section only when Settings, `INVESTMENT_INCLUDE_WATCHLIST`, or `--include-watchlist yes` asks for it. The table is computed in code. The note under it is model text and still goes through the figure guardrail.
 
@@ -365,6 +365,8 @@ Regenerate the example price files with `uv run python scripts/generate_example_
 
 `fi_tax` does not call a model. The defaults follow the Finnish Tax Administration's public pages for the 2026 rules, and the code cites those pages. The dashboard's Tax page shows one calendar year's disposals lot by lot, the 1,000 euro rule, and losses still available to carry forward. Download `form-9a-YYYY.csv` to compare with a broker's annual summary. The column names are the Tax Administration's 2026 form 9A record description. The file is not a MyTax upload, and it is not tax advice.
 
+"Simulate a sale" on the Tax page answers "what if I sold this?". Pick a holding and a quantity, and optionally a date, a price, and a fee. The page shows each lot, oldest first, with the actual cost, the deemed cost, and the one that gives the smaller gain. It then compares the year with and without the sale: the 1,000 euro limit, losses used against capital gains and then against other capital income, losses left for later years, and the tax at 30 and 34 percent. When a sale crosses the 1,000 euro limit, the gains of the year's earlier sales become taxable, and the change in tax includes them. The figures come from `fi_tax`, no model is called, and nothing is saved. It needs the purchases in the transaction file.
+
 - [Capital income rates](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/maksa-vero-sijoituksista/): 30% up to 30,000 euros, 34% above.
 - [Selling shares](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osakkeiden_myynt/) and the [detailed disposal guidance](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48262/arvopaperien-luovutusten-verotus4/): FIFO inside an account, deemed acquisition cost of 20% or 40% after ten years, the 1,000 euro disposal rule, and losses usable in the loss year and the five following years.
 - [Listed dividends](https://www.vero.fi/henkiloasiakkaat/omaisuus/sijoitukset/osingot/listatusta-yhti%C3%B6st%C3%A4-saadut-osingot/): 85% taxable.
@@ -375,7 +377,7 @@ The library calculates FIFO gains and chooses the larger of actual cost and the 
 
 An equity-savings loss is deductible when the account is closed, not on an ordinary withdrawal. The closure loss is outside the 1,000 euro disposal rule. The brief prints that loss when an `osa_closure` row is in the file.
 
-Still uncertain, and labeled as such in the brief and the tax report: the 1,000 euro totals in a real filing include every asset disposed of in the year, not only this file; treaty withholding ceilings and the overall foreign-credit limit are not applied; unlisted dividends and gift or inheritance acquisition values are not calculated; a closure while securities remain on the account is rejected rather than estimated. The portfolio cost basis and the transaction lots are not reconciled, so loss-harvest notes do not apply the deemed-cost choice.
+Still uncertain, and labeled as such in the brief and the tax report: the 1,000 euro totals in a real filing include every asset disposed of in the year, not only this file; treaty withholding ceilings and the overall foreign-credit limit are not applied; unlisted dividends and gift or inheritance acquisition values are not calculated; a closure while securities remain on the account is rejected rather than estimated. The portfolio cost basis and the transaction lots are not reconciled, so loss-harvest notes do not apply the deemed-cost choice. The sale simulator reads the transaction lots and does apply it.
 
 ## Tests, evals, and CI
 
@@ -404,7 +406,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 - **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
 - **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
-- **v0.7. Next.** "Arkikäyttö": a scheduled weekly brief, delivery to a phone, signals, and an MCP server for the portfolio tools. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
+- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page. The rest follows as 0.7.1, 0.7.2, and so on: a scheduled weekly brief, delivery to a phone, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
 - **v0.8.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not part of v0.7 or v0.8.
 

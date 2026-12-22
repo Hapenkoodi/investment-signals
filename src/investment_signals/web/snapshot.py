@@ -3,6 +3,7 @@
 import contextlib
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
@@ -19,7 +20,7 @@ from investment_signals.plugins.investing.manual_prices import (
     mark_portfolio,
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
-from investment_signals.plugins.investing.models import Portfolio
+from investment_signals.plugins.investing.models import Portfolio, RiskReport
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.price_store import (
     DiskMarket,
@@ -296,7 +297,7 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
             "the 30 percent basic rate on that taxable share. The 34 percent bracket and "
             "foreign withholding are not applied. A missing amount is left blank."
         )
-        gauge = market_gauge(market)
+    gauge = market_gauge(market)
     gauge_rows = _gauge_rows(gauge)
     gauge_note = _gauge_note(gauge)
     if forecast.missing:
@@ -573,6 +574,44 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
         return from_transactions(portfolio, read_trades(paths.transactions_path))
     except TaxInputError:
         return portfolio
+
+
+def marked_holdings(paths: WebPaths) -> tuple[Portfolio, RiskReport | None, list[str]]:
+    """The portfolio, its marked holdings, and the tickers without a price.
+
+    Raises ``PortfolioError``, ``MarketDataError``, or ``RiskError``.
+    """
+
+    portfolio = view_portfolio(paths)
+    market = open_market(paths)
+    book = load_manual_prices(manual_prices_path(paths.portfolio_path))
+    priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
+        portfolio, market, book
+    )
+    if not priced:
+        return portfolio, None, unpriced
+    covered = Portfolio(
+        name=portfolio.name,
+        base_currency=portfolio.base_currency,
+        cash_eur=portfolio.cash_eur,
+        holdings=priced,
+    )
+    risk = compute_risk(covered, prices, fx, sectors, euro_marks=marks, mark_as_of=mark_as_of)
+    return portfolio, risk, unpriced
+
+
+def unit_prices(risk: RiskReport | None) -> dict[str, Decimal]:
+    """The latest euro price of one unit, by ticker."""
+
+    if risk is None:
+        return {}
+    return {
+        item.ticker: (Decimal(str(item.market_value_eur)) / Decimal(str(item.shares))).quantize(
+            Decimal("0.0001")
+        )
+        for item in risk.holdings
+        if item.shares > 0
+    }
 
 
 def open_market(paths: WebPaths) -> MarketData:
