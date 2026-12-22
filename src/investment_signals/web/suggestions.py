@@ -7,12 +7,14 @@ never waits for the network, and a failure becomes a notice.
 
 from __future__ import annotations
 
+import contextlib
 import tempfile
 import threading
 import time
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 from investment_signals.plugins.investing import suggestions as rules
 from investment_signals.plugins.investing.indicators import Indicator
@@ -25,6 +27,11 @@ from investment_signals.plugins.investing.price_store import (
     refresh_store,
     yfinance_bars,
     yfinance_info,
+)
+from investment_signals.plugins.investing.profile import (
+    Profile,
+    load_fixture_profiles,
+    profile_from_info,
 )
 from investment_signals.plugins.investing.suggestions import (
     Followed,
@@ -43,10 +50,23 @@ from investment_signals.web.stock import IndicatorRow, indicator_row
 EARLIER_SHOWN = 30
 _RETRY_SECONDS = 600.0
 _GDELT_PAUSE = 5.0
+_PROFILES_PER_FILL = 20
 
 _lock = threading.Lock()
 _running: set[Path] = set()
 _failed: dict[Path, tuple[float, str]] = {}
+_profiles_asked: set[tuple[Path, str]] = set()
+
+
+@dataclass(frozen=True)
+class CompanyCard:
+    """What opens from a name: facts, the source's description, and links out."""
+
+    facts: tuple[tuple[str, str], ...]
+    summary: str
+    website: str
+    website_label: str
+    quote_url: str
 
 
 @dataclass(frozen=True)
@@ -60,6 +80,7 @@ class SuggestionRow:
     financial: tuple[IndicatorRow, ...]
     risk: tuple[IndicatorRow, ...]
     followed: str
+    card: CompanyCard
 
 
 @dataclass(frozen=True)
@@ -94,10 +115,12 @@ def load_suggestions(paths: WebPaths, *, today: date | None = None) -> Suggestio
     pending, error = False, ""
     if current is None:
         pending, error = _schedule(paths, day)
+    if live:
+        _fill_profiles(path, days)
     owned = owned_tickers(paths)
 
     def view(item: SuggestionDay) -> DayView:
-        rows = tuple(_row(row, watched, owned) for row in item.items)
+        rows = tuple(_row(row, watched, owned, live) for row in item.items)
         return DayView(item.day.isoformat(), rows, item.notice)
 
     return SuggestionsView(
@@ -136,7 +159,8 @@ def build_fixture_day(paths: WebPaths, day: date) -> SuggestionDay:
         recent=rules.recent_tickers(_days(path, live=False), day),
         trending=lambda ticker, name: suggestion_trending(paths, ticker, name),
     )
-    return rules.save_day(path, picked)
+    profiles = load_fixture_profiles(paths.market_dir / "fundamentals.yaml")
+    return rules.save_day(path, rules.with_profiles(picked, profiles))
 
 
 def build_live_day(paths: WebPaths, day: date, followed: Followed) -> SuggestionDay:
@@ -146,6 +170,14 @@ def build_live_day(paths: WebPaths, day: date, followed: Followed) -> Suggestion
     recent = rules.recent_tickers(_days(path, live=True), day)
     groups, failed = rules.screen_candidates(rules.yfinance_quotes)
     chosen = rules.shortlist(groups, followed, recent)
+    profiles: dict[str, Profile] = {}
+
+    def info(ticker: str) -> dict[str, object] | None:
+        found = yfinance_info(ticker)
+        if found:
+            profiles[ticker] = profile_from_info(found)
+        return found
+
     # A store of its own, so names that are only looked at do not pile up in the saved prices.
     with tempfile.TemporaryDirectory() as raw:
         store = PriceStore(Path(raw) / "candidates.sqlite")
@@ -156,7 +188,7 @@ def build_live_day(paths: WebPaths, day: date, followed: Followed) -> Suggestion
             start=day - timedelta(days=REFRESH_DAYS),
             end=day,
             fetch_bars=yfinance_bars,
-            fetch_info=yfinance_info,
+            fetch_info=info,
         )
         if chosen and not result.saved:
             raise SuggestionError("No price history could be read for the screened names.")
@@ -172,7 +204,7 @@ def build_live_day(paths: WebPaths, day: date, followed: Followed) -> Suggestion
             trending=_paced_check(paths),
             notice=notice,
         )
-    return rules.save_day(path, picked)
+    return rules.save_day(path, rules.with_profiles(picked, profiles))
 
 
 def reset_suggestions() -> None:
@@ -181,6 +213,7 @@ def reset_suggestions() -> None:
     with _lock:
         _running.clear()
         _failed.clear()
+        _profiles_asked.clear()
 
 
 def _schedule(paths: WebPaths, day: date) -> tuple[bool, str]:
@@ -215,6 +248,35 @@ def _schedule(paths: WebPaths, day: date) -> tuple[bool, str]:
 
     threading.Thread(target=job, name="suggestions", daemon=True).start()
     return True, ""
+
+
+def _fill_profiles(path: Path, days: list[SuggestionDay]) -> None:
+    """Read the company facts of saved names that have none, in the background.
+
+    Each name is asked for once while the dashboard runs, the newest days first.
+    """
+
+    missing = dict.fromkeys(
+        item.ticker for day in days for item in day.items if item.profile is None
+    )
+    with _lock:
+        wanted = [name for name in missing if (path, name) not in _profiles_asked]
+        wanted = wanted[:_PROFILES_PER_FILL]
+        _profiles_asked.update((path, name) for name in wanted)
+    if not wanted:
+        return
+
+    def job() -> None:
+        found: dict[str, Profile] = {}
+        for ticker in wanted:
+            # The client raises many types, and a card without facts is not worth a notice.
+            with contextlib.suppress(Exception):
+                if info := yfinance_info(ticker):
+                    found[ticker] = profile_from_info(info)
+        with contextlib.suppress(SuggestionError, OSError):
+            rules.save_profiles(path, found)
+
+    threading.Thread(target=job, name="suggestion-profiles", daemon=True).start()
 
 
 def _days(path: Path, live: bool) -> list[SuggestionDay]:
@@ -266,7 +328,7 @@ def _paced_check(paths: WebPaths) -> rules.TrendingCheck | None:
     return check
 
 
-def _row(item: Suggestion, watched: set[str], owned: frozenset[str]) -> SuggestionRow:
+def _row(item: Suggestion, watched: set[str], owned: frozenset[str], live: bool) -> SuggestionRow:
     followed = ""
     if item.ticker in owned:
         followed = "In your holdings"
@@ -286,4 +348,39 @@ def _row(item: Suggestion, watched: set[str], owned: frozenset[str]) -> Suggesti
         financial=shown(item.financial),
         risk=shown(item.risk),
         followed=followed,
+        card=_card(item, live),
     )
+
+
+def _card(item: Suggestion, live: bool) -> CompanyCard:
+    known = item.profile or Profile()
+    currency = known.currency or item.currency
+    place = ", ".join(part for part in (known.city, known.country) if part)
+    value = "" if known.market_cap is None else _large(known.market_cap, currency)
+    dividend = "" if known.dividend_yield is None else f"{known.dividend_yield * 100:.1f}%"
+    facts = (
+        ("Sector", known.sector or item.sector),
+        ("Industry", known.industry),
+        ("Country", place),
+        ("Employees", "" if known.employees is None else f"{known.employees:,}"),
+        ("Market value", value),
+        ("Dividend yield", dividend),
+        ("Exchange", known.exchange),
+        ("Currency", currency),
+    )
+    host = urlsplit(known.website).hostname or ""
+    return CompanyCard(
+        facts=tuple((label, text) for label, text in facts if text),
+        summary=known.summary,
+        website=known.website,
+        website_label=host.removeprefix("www."),
+        # The fictional names of the example have no page there.
+        quote_url=f"https://finance.yahoo.com/quote/{quote(item.ticker, safe='')}" if live else "",
+    )
+
+
+def _large(value: float, currency: str) -> str:
+    for size, word in ((1e12, "trillion"), (1e9, "billion"), (1e6, "million")):
+        if value >= size:
+            return f"{value / size:,.1f} {word} {currency}".strip()
+    return f"{value:,.0f} {currency}".strip()

@@ -15,7 +15,7 @@
   {% if static_mode %}
   <section class="panel">
     <h2>Demo defaults</h2>
-    <p>This public page does not save settings. Provider {{ stored.provider }}. Market {{ stored.market }}. Theme {{ stored.theme }}. Base currency {{ stored.base_currency }}. The comparison index is a made-up one. Watchlist in briefs is {{ "on" if stored.include_watchlist else "off" }}. Web search is {{ "on" if stored.web_search else "off" }}.</p>
+    <p>This public page does not save settings. Provider {{ "automatic" if stored.brief_provider == "auto" else stored.brief_provider }}. Market {{ stored.market }}. Theme {{ stored.theme }}. Base currency {{ stored.base_currency }}. The comparison index is a made-up one. Watchlist in briefs is {{ "on" if stored.include_watchlist else "off" }}. Web search is {{ "on" if stored.web_search else "off" }}.</p>
   </section>
   {% else %}
   <form class="stack" method="post" action="/settings">
@@ -24,11 +24,20 @@
       <h2>Runs</h2>
       {% if overrides.provider %}<p class="note">{{ overrides.provider }} overrides the provider saved here.</p>{% endif %}
       <label>Default provider
-        <select name="provider">
-          <option value="fake" {% if stored.provider == 'fake' %}selected{% endif %}>Fake</option>
-          <option value="poe" {% if stored.provider == 'poe' %}selected{% endif %}>Poe</option>
+        <select name="brief_provider">
+          <option value="auto" {% if stored.brief_provider == 'auto' %}selected{% endif %}>Automatic: Poe when its key is set</option>
+          <option value="poe" {% if stored.brief_provider == 'poe' %}selected{% endif %}>Poe</option>
+          <option value="fake" {% if stored.brief_provider == 'fake' %}selected{% endif %}>Fake, no key and no cost</option>
         </select>
       </label>
+      {% if overrides.brief_on_start %}<p class="note">{{ overrides.brief_on_start }} overrides the choice saved here.</p>{% endif %}
+      <label>Write a brief when the dashboard starts
+        <select name="brief_on_start">
+          <option value="true" {% if stored.brief_on_start %}selected{% endif %}>On, once a day with Poe</option>
+          <option value="false" {% if not stored.brief_on_start %}selected{% endif %}>Off</option>
+        </select>
+      </label>
+      <p class="note">This spends Poe points, so it needs the monthly point cap below. A second start on the same day does not write another brief. With the Fake provider nothing is started.</p>
       {% if overrides.market %}<p class="note">{{ overrides.market }} overrides the market source saved here.</p>{% endif %}
       <label>Market source
         <select name="market">

@@ -449,6 +449,39 @@ button.secondary {
 .suggestions input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
 .suggestions td.why { min-width: 26ch; max-width: 40ch; font-size: 14px; }
 .suggestions td.why p { margin: 0 0 6px; }
+.info-name {
+  background: none;
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 2px 0;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.info-card {
+  inset: auto;
+  margin: 0;
+  width: min(360px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  font-weight: 400;
+}
+.info-card dl { margin: 0; }
+.info-card dl div { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+.info-card dt { color: var(--muted); }
+.info-card dd { margin: 0; text-align: right; }
+.info-card p { margin: 0; }
+.info-card .info-title { font-weight: 600; font-size: 16px; margin-bottom: 8px; }
+.info-card .info-text { margin-top: 12px; line-height: 1.5; }
+.info-card .info-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
 .figures { margin: 0; font-size: 13px; }
 .figures div { display: flex; justify-content: space-between; gap: 12px; }
 .figures dt { color: var(--muted); white-space: nowrap; }

@@ -201,4 +201,5 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
     shutil.copyfile(_STATIC / "app.css", styles / "app.css")
     shutil.copyfile(_STATIC / "theme.js", styles / "theme.js")
     shutil.copyfile(_STATIC / "chart.js", styles / "chart.js")
+    shutil.copyfile(_STATIC / "info.js", styles / "info.js")
     return record.provider

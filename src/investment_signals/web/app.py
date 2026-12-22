@@ -164,6 +164,7 @@ def create_app(paths: WebPaths) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(_ROOT / "static")), name="static")
     app.state.pending_imports = {}
     jobs = JobBook(paths)
+    app.state.jobs = jobs
 
     def page(request: Request, name: str, **context: Any) -> HTMLResponse:
         status = int(context.pop("status", 200))
@@ -207,6 +208,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             latest=latest,
             summary=ai_summary(latest.brief_markdown, spans) if latest else None,
             brief_href=f"/runs/{latest.id}" if latest else "",
+            job=jobs.latest(),
             import_reminder=reminder_due(
                 stored.last_nordnet_import,
                 date.today(),
@@ -856,6 +858,8 @@ def create_app(paths: WebPaths) -> FastAPI:
         if job is None:
             return page(request, "missing.html", status=404, title="Not found")
         template = "job_status.html" if _wants_partial(request) else "job.html"
+        if request.query_params.get("view") == "note":
+            template = "job_note.html"
         return page(request, template, title="Run", nav="runs", job=job)
 
     @app.get("/runs/{run_id}", response_class=HTMLResponse)
@@ -1099,7 +1103,8 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
     limit = int(raw_limit) if raw_limit else None
     return StoredSettings.model_validate(
         {
-            "provider": form.get("provider", "fake"),
+            "brief_provider": form.get("brief_provider", "auto"),
+            "brief_on_start": str(form.get("brief_on_start", "true")).lower() == "true",
             "poe_model": form.get("poe_model", ""),
             "poe_models": form.get("poe_models", ""),
             "monthly_point_limit": limit,

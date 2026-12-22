@@ -5,6 +5,24 @@
 </dl>
 {% endmacro %}
 
+{% macro info_card(row, card_id) %}
+<button type="button" class="info-name" popovertarget="{{ card_id }}" aria-haspopup="dialog">{{ row.name }}</button>
+<div class="info-card" id="{{ card_id }}" popover role="dialog" aria-label="About {{ row.name }}">
+  <p class="info-title">{{ row.name }} <small>{{ row.ticker }}</small></p>
+  <dl>
+    {% for label, text in row.card.facts %}<div><dt>{{ label }}</dt><dd>{{ text }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% if row.card.summary %}<p class="info-text">{{ row.card.summary }}</p>{% endif %}
+  {% if row.card.website or row.card.quote_url %}
+  <p class="info-links">
+    {% if row.card.website %}<a href="{{ row.card.website }}" target="_blank" rel="noopener noreferrer">{{ row.card.website_label }}</a>{% endif %}
+    {% if row.card.quote_url %}<a href="{{ row.card.quote_url }}" target="_blank" rel="noopener noreferrer">Yahoo Finance</a>{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endmacro %}
+
 {% macro day_table(day, form_id, choose) %}
 <div class="table-wrap">
   <table class="cards-on-narrow suggestions">
@@ -27,7 +45,7 @@
           <input type="checkbox" name="ticker" value="{{ row.ticker }}" form="{{ form_id }}" aria-label="Select {{ row.ticker }}"{% if row.followed %} disabled{% endif %}>
         </td>
         {% endif %}
-        <td data-label="">{{ row.ticker }}<br><small>{{ row.name }}{% if row.sector %} · {{ row.sector }}{% endif %}</small>{% if row.followed %}<br><small class="followed">{{ row.followed }}</small>{% endif %}</td>
+        <td data-label="">{{ row.ticker }}<br>{{ info_card(row, "about-" ~ day.day ~ "-" ~ row.ticker) }}{% if row.sector %}<br><small>{{ row.sector }}</small>{% endif %}{% if row.followed %}<br><small class="followed">{{ row.followed }}</small>{% endif %}</td>
         <td class="num" data-label="Price"><span>{{ row.price }}<br><small>{{ row.as_of }}</small></span></td>
         <td class="why" data-label="">{% for reason in row.reasons %}<p>{{ reason }}</p>{% endfor %}</td>
         <td class="wide" data-label="Financial">{{ figures(row.financial) }}</td>

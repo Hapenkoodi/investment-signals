@@ -4,6 +4,7 @@ import json
 import re
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from investment_signals.plugins.investing import suggestions as rules
 from investment_signals.plugins.investing.market import build_market
+from investment_signals.plugins.investing.profile import profile_from_info
 from investment_signals.plugins.investing.suggestions import (
     Candidate,
     Followed,
@@ -77,6 +79,12 @@ def _wait(paths: WebPaths, done: Callable[[SuggestionsView], bool]) -> Suggestio
             return view
         time.sleep(0.05)
     raise AssertionError("the background build did not finish")
+
+
+def _pick() -> SuggestionDay:
+    market = build_market("fixture", MARKET)
+    candidates = rules.load_fixture_candidates(MARKET / "candidates.yaml")
+    return pick_day(candidates, market, Followed(), day=DAY)
 
 
 def _rising(ticker: str = "", up: float = 0.004) -> list[float]:
@@ -283,6 +291,7 @@ def test_live_prices_build_the_day_in_the_background(
         return [(first + timedelta(days=index), close) for index, close in enumerate(closes)]
 
     info = {"longName": "New Works Oyj", "sector": "Energy", "currency": "EUR", "trailingPE": 11.0}
+    info |= {"country": "Finland", "industry": "Wind power", "website": "https://www.example.com"}
     monkeypatch.setattr(rules, "yfinance_quotes", quotes)
     monkeypatch.setattr(page_module, "yfinance_bars", bars)
     monkeypatch.setattr(page_module, "yfinance_info", lambda _ticker: info)
@@ -300,6 +309,61 @@ def test_live_prices_build_the_day_in_the_background(
     assert "PTEL2.EX" not in asked
     saved = json.loads(suggestions_path(paths).read_text(encoding="utf-8"))
     assert saved["days"][0]["day"] == DAY.isoformat()
+    card = view.today.rows[0].card
+    assert ("Industry", "Wind power") in card.facts
+    assert ("Country", "Finland") in card.facts
+    assert (card.website, card.website_label) == ("https://www.example.com", "example.com")
+    assert card.quote_url == "https://finance.yahoo.com/quote/NEWA.EX"
+
+
+def test_days_saved_without_company_facts_get_them_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = _paths(tmp_path)
+    save_stored(paths.settings_path, StoredSettings(market="yfinance"))
+    picked = replace(_pick(), source="yfinance")
+    path = suggestions_path(paths)
+    save_day(path, picked)
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    for item in raw["days"][0]["items"]:
+        del item["profile"]  # as 0.7.4 wrote it
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    first = picked.items[0].ticker
+    asked: list[str] = []
+
+    def info(ticker: str) -> dict[str, object]:
+        asked.append(ticker)
+        if ticker != first:
+            raise OSError("offline")
+        return {"country": "Finland", "longBusinessSummary": "Makes <b>things</b>."}
+
+    monkeypatch.setattr(page_module, "yfinance_info", info)
+
+    def known(view: SuggestionsView) -> bool:
+        return view.today is not None and bool(view.today.rows[0].card.summary)
+
+    view = _wait(paths, known)
+    assert view.today is not None
+    assert ("Country", "Finland") in view.today.rows[0].card.facts
+    assert [row.price for row in view.today.rows] == [
+        f"{item.price:,.2f} {item.currency}" for item in picked.items
+    ]
+    load_suggestions(paths, today=DAY)
+    assert sorted(asked) == sorted(item.ticker for item in picked.items)
+
+
+def test_the_card_escapes_the_source_text_and_links_only_to_web_addresses(tmp_path: Path) -> None:
+    paths = _paths(tmp_path)
+    today = date.today()
+    picked = replace(_pick(), day=today)
+    info = {"longBusinessSummary": "<script>x</script>", "website": "javascript:alert(1)"}
+    profiles = {item.ticker: profile_from_info(info) for item in picked.items}
+    save_day(suggestions_path(paths), rules.with_profiles(picked, profiles))
+    _client, _token, text = _session(paths)
+    assert "&lt;script&gt;x&lt;/script&gt;" in text
+    assert "<script>x" not in text
+    assert "javascript:" not in text
+    assert "finance.yahoo.com" not in text  # the example names are fictional
 
 
 def test_a_silent_screener_is_a_notice_and_saves_nothing(
@@ -329,3 +393,10 @@ def test_the_demo_shows_an_earlier_day_and_no_form(tmp_path: Path) -> None:
     assert "not investment advice" in text
     assert "checkbox" not in text
     assert "Add selected" not in text
+    assert (tmp_path / "static" / "info.js").exists()
+    cards = re.findall(r'<button type="button" class="info-name" popovertarget="([^"]+)"', text)
+    assert cards
+    assert len(cards) == len(set(cards))
+    assert all(f'id="{card}" popover' in text for card in cards)
+    assert "<dt>Industry</dt>" in text
+    assert "<dt>Country</dt>" in text

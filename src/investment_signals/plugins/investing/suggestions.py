@@ -19,7 +19,7 @@ import re
 import tempfile
 import threading
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -33,6 +33,7 @@ from investment_signals.plugins.investing.indicators import (
     risk_indicators,
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError
+from investment_signals.plugins.investing.profile import Profile, profile_from_row
 from investment_signals.plugins.investing.watchlist import WatchlistError, clean_watch_ticker
 
 PER_DAY = 4
@@ -113,6 +114,7 @@ class Suggestion:
     reasons: tuple[str, ...]
     financial: tuple[Indicator, ...]
     risk: tuple[Indicator, ...]
+    profile: Profile | None = None
 
 
 @dataclass(frozen=True)
@@ -371,6 +373,27 @@ def load_days(path: Path) -> list[SuggestionDay]:
     return sorted(days, key=lambda item: item.day, reverse=True)
 
 
+def with_profiles(day: SuggestionDay, profiles: Mapping[str, Profile]) -> SuggestionDay:
+    """Add company facts to the names that have none. Nothing else changes."""
+
+    return replace(
+        day,
+        items=tuple(
+            replace(item, profile=item.profile or profiles.get(item.ticker)) for item in day.items
+        ),
+    )
+
+
+def save_profiles(path: Path, profiles: Mapping[str, Profile]) -> None:
+    """Add company facts to days that were saved without them."""
+
+    with _save_lock:
+        days = load_days(path)
+        filled = [with_profiles(day, profiles) for day in days]
+        if filled != days:
+            _write_days(path, filled)
+
+
 def save_day(path: Path, new: SuggestionDay) -> SuggestionDay:
     """Save a day once. When that day is already saved, the saved one is returned."""
 
@@ -384,23 +407,27 @@ def save_day(path: Path, new: SuggestionDay) -> SuggestionDay:
         oldest = new.day - timedelta(days=KEEP_DAYS)
         kept = [new, *(item for item in days if item.day >= oldest)]
         kept.sort(key=lambda item: item.day, reverse=True)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        text = json.dumps(
-            {"days": [asdict(item) for item in kept]},
-            default=_iso,
-            ensure_ascii=False,
-            indent=1,
-        )
-        # Written beside the file and then moved, so a reader never sees half of it.
-        handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-        try:
-            with os.fdopen(handle, "w", encoding="utf-8") as stream:
-                stream.write(text)
-            os.replace(name, path)
-        except BaseException:
-            Path(name).unlink(missing_ok=True)
-            raise
+        _write_days(path, kept)
     return new
+
+
+def _write_days(path: Path, days: Sequence[SuggestionDay]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(
+        {"days": [asdict(item) for item in days]},
+        default=_iso,
+        ensure_ascii=False,
+        indent=1,
+    )
+    # Written beside the file and then moved, so a reader never sees half of it.
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
 
 
 def _iso(value: object) -> str:
@@ -424,6 +451,7 @@ def _day_from(row: dict[str, object]) -> SuggestionDay:
 def _suggestion_from(row: dict[str, object]) -> Suggestion:
     price = _number(row["price"])
     reasons = row["reasons"]
+    profile = row.get("profile")  # absent on days saved before 0.7.5
     if price is None or not isinstance(reasons, list):
         raise TypeError("a suggestion needs a price and reasons")
     return Suggestion(
@@ -436,6 +464,7 @@ def _suggestion_from(row: dict[str, object]) -> Suggestion:
         reasons=tuple(str(item) for item in reasons),
         financial=_indicators_from(row["financial"]),
         risk=_indicators_from(row["risk"]),
+        profile=profile_from_row(profile) if isinstance(profile, dict) else None,
     )
 
 

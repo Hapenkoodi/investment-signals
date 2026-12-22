@@ -68,7 +68,9 @@ def test_environment_beats_the_settings_file(
     path = tmp_path / "settings.yaml"
     save_stored(
         path,
-        StoredSettings(provider="fake", poe_model="From-File", web_search=True, theme="light"),
+        StoredSettings(
+            brief_provider="fake", poe_model="From-File", web_search=True, theme="light"
+        ),
     )
     monkeypatch.setenv("INVESTMENT_PROVIDER", "poe")
     monkeypatch.setenv("POE_MODEL", "From-Env")
@@ -81,7 +83,7 @@ def test_environment_beats_the_settings_file(
     monkeypatch.setenv("POE_WEB_SEARCH", "off")
     assert poe_request_settings(web_search=True)["extra_body"]["web_search"] is False
     resolved = effective_settings(
-        StoredSettings(provider="fake", poe_model="From-File", theme="light")
+        StoredSettings(brief_provider="fake", poe_model="From-File", theme="light")
     )
     assert resolved.provider == "poe"
     assert resolved.poe_model == "From-Env"
@@ -108,7 +110,7 @@ def test_settings_round_trip_hides_the_api_key(
         "/settings",
         data={
             "csrf": token,
-            "provider": "fake",
+            "brief_provider": "fake",
             "poe_model": "Claude-Haiku-5.5",
             "poe_models": "",
             "monthly_point_limit": "40",
