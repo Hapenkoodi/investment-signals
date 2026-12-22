@@ -7,6 +7,7 @@
     </div>
   </div>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if message|default("") %}<p class="hint" role="status">{{ message }}</p>{% endif %}
   <section class="panel">
     {% if rows %}
     <div class="table-wrap">
@@ -53,6 +54,7 @@
     </div>
     {% endif %}
   </section>
+  {% include "suggestions.html" %}
   {% if not static_mode %}
   <section class="panel">
     <h2>Add a name</h2>

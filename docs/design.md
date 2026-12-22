@@ -58,6 +58,14 @@ The portfolio page shows a gauge from 0 to 100 and the components behind it. The
 
 Mention trends are off until Settings chooses GDELT. The latest day's mention count is compared with the median of the earlier days. The marker appears only when the latest count is at least twice that median and at least three mentions above it. The stock page lists the daily counts and the source titles. A title that matches the injection check is dropped. The summary is written in code and contains no figures. The page says the trend is not a buy or sell signal. A failed GDELT call is a notice. The demo counts are made up.
 
+## Watchlist suggestions
+
+The first visit of a day builds that day's list of at most four names. A name qualifies when its last close is above its 50-session average, that average is above the 200-session average, and the return over 63 sessions is positive. Names are ranked by that return divided by their annualized volatility over the same sessions. A sector that the holdings are not known to cover adds a small preference. At most two names share a sector, and a name shown in the last 14 days comes back only when there are too few others. The model is not asked.
+
+With live prices the candidates come from Yahoo's screener, one request per region (Finland, Sweden, United States). Twelve names are then read in full and checked against the rules from their own price history. The screener request holds a region, a market value, and a trading volume, and nothing about the portfolio. This runs in a background thread. The page does not wait, and a failure is a notice that is retried after ten minutes. Suggestions use at most half of the monthly GDELT limit.
+
+A day is saved once, with its date and price source, and is never replaced. Days older than a year are dropped. Valuation against a name's own history is not a rule, because the price source has no history of the ratios.
+
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

@@ -7,6 +7,17 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.6.19] - 2026-12-22
+
+### Added
+
+- The watchlist page suggests up to four new names a day. Rules in code pick them: the price is above its 50-day average, that is above the 200-day average, and the three-month return is positive. Each suggestion shows why it is there, its financial ratios, and its risk figures. Tick several and add them with one button, or add one at a time. Names you hold or watch are not offered as new, and adding never makes a duplicate. Each day's list is saved in `data/private/suggestions.json` and does not change during the day. Earlier days can be opened on the same page. A suggestion is not investment advice.
+- With live prices the candidates come from Yahoo's stock screener for Finland, Sweden, and the United States, in the background on the first visit of the day. If it does not answer, the page says so and tries again later. With mention trends turned on, a suggested name whose news mentions are up is listed first. The demo uses made-up companies.
+
+### Fixed
+
+- The line under the button column in the holdings and watchlist tables sits at the bottom of the row again, and the Remove button on the holdings page is no longer cut off on a wide screen.
+
 ## [0.6.18] - 2026-12-21
 
 ### Added

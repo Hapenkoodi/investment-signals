@@ -71,6 +71,23 @@ BETA = {
 MARKET_SIGMA = 0.011
 SELL_OFF = (date(2026, 3, 23), 12, -0.016)  # start, business days, daily move
 RECOVERY = (date(2026, 4, 9), 30, 0.0065)
+
+# Names that are neither held nor watched. The watchlist page picks its daily
+# suggestions from them: last close, two-year return, own daily volatility, beta,
+# and an extra daily drift over the last LATE_DAYS sessions.
+CANDIDATES = {
+    "KAAM.EX": (31.40, 0.55, 0.014, 0.8, 0.0022),
+    "REVO.EX": (12.60, 0.80, 0.017, 1.2, 0.0026),
+    "HALL.EX": (8.15, 0.20, 0.009, 0.5, 0.0014),
+    "SKER.EX": (46.20, 0.35, 0.015, 1.0, 0.0019),
+    "PILV.EX": (88.50, 0.95, 0.020, 1.3, 0.0028),
+    "TYRS.EX": (5.72, -0.10, 0.016, 0.9, 0.0021),
+    "GRAN.EX": (19.30, 0.15, 0.013, 1.1, 0.0017),
+    "MEAD.EX": (142.0, 0.40, 0.012, 0.7, 0.0018),
+    "VINT.EX": (6.05, -0.35, 0.016, 1.0, -0.0020),  # falling, so the rules leave it out
+    "COBR.EX": (3.48, -0.50, 0.030, 1.4, -0.0025),  # falling, so the rules leave it out
+}
+LATE_DAYS = 80
 END_FX = {"USD": 0.92, "SEK": 0.088}
 FX_SIGMA = {"USD": 0.004, "SEK": 0.003}
 
@@ -112,6 +129,25 @@ def price_rows(days: list[date], rng: random.Random) -> list[str]:
         closes[-1] = end_price
         for day, close in zip(days, closes, strict=True):
             rows.append(f"{day.isoformat()},{ticker},{close:.4f}")
+    return rows
+
+
+def candidate_rows(days: list[date]) -> list[str]:
+    """Paths of the suggestion candidates. Their own seed leaves the other files as they are."""
+
+    market = market_moves(days, random.Random(SEED))
+    rng = random.Random(SEED + 13)
+    rows: list[str] = []
+    for ticker, (end_price, story, sigma, sensitivity, late) in CANDIDATES.items():
+        own = [sensitivity * move + rng.gauss(0.0, sigma) for move in market]
+        tilt = (math.log(1.0 + story) - sum(own[1:]) - late * LATE_DAYS) / (len(own) - 1)
+        logs = [0.0]
+        for index, move in enumerate(own[1:], start=1):
+            extra = late if index >= len(own) - LATE_DAYS else 0.0
+            logs.append(logs[-1] + move + tilt + extra)
+        scale = end_price / math.exp(logs[-1])
+        for day, value in zip(days, logs, strict=True):
+            rows.append(f"{day.isoformat()},{ticker},{math.exp(value) * scale:.4f}")
     return rows
 
 
@@ -161,6 +197,7 @@ def main() -> None:
     root.mkdir(parents=True, exist_ok=True)
     prices = price_rows(days, rng)
     prices.extend(gauge_rows(days))
+    prices.extend(candidate_rows(days))
     (root / "prices.csv").write_text("\n".join(prices) + "\n", encoding="utf-8")
     (root / "fx.csv").write_text("\n".join(fx_rows(days, rng)) + "\n", encoding="utf-8")
     print(f"wrote {len(days)} business days to {root}")

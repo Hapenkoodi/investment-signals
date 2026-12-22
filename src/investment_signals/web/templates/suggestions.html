@@ -1,0 +1,77 @@
+{% macro figures(rows) %}
+<dl class="figures">
+  {% for row in rows %}<div><dt>{{ row.label }}</dt><dd{% if row.tone %} class="{{ row.tone }}"{% endif %}>{{ row.value }}</dd></div>
+  {% endfor %}
+</dl>
+{% endmacro %}
+
+{% macro day_table(day, form_id, choose) %}
+<div class="table-wrap">
+  <table class="cards-on-narrow suggestions">
+    <thead>
+      <tr>
+        {% if choose %}<th><span class="sr-only">Select</span></th>{% endif %}
+        <th>Name</th>
+        <th class="num">Price</th>
+        <th>Why it is here</th>
+        <th>Financial</th>
+        <th>Risk</th>
+        {% if choose %}<th></th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in day.rows %}
+      <tr>
+        {% if choose %}
+        <td data-label="Select">
+          <input type="checkbox" name="ticker" value="{{ row.ticker }}" form="{{ form_id }}" aria-label="Select {{ row.ticker }}"{% if row.followed %} disabled{% endif %}>
+        </td>
+        {% endif %}
+        <td data-label="">{{ row.ticker }}<br><small>{{ row.name }}{% if row.sector %} · {{ row.sector }}{% endif %}</small>{% if row.followed %}<br><small class="followed">{{ row.followed }}</small>{% endif %}</td>
+        <td class="num" data-label="Price"><span>{{ row.price }}<br><small>{{ row.as_of }}</small></span></td>
+        <td class="why" data-label="">{% for reason in row.reasons %}<p>{{ reason }}</p>{% endfor %}</td>
+        <td class="wide" data-label="Financial">{{ figures(row.financial) }}</td>
+        <td class="wide" data-label="Risk">{{ figures(row.risk) }}</td>
+        {% if choose %}
+        <td class="row-actions" data-label="">
+          {% if not row.followed %}<button class="secondary" type="submit" form="add-one" name="ticker" value="{{ row.ticker }}" aria-label="Add {{ row.ticker }}">Add</button>{% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+<section class="panel" id="suggestions">
+  <h2>Suggestions{% if suggestions.today %} for {{ suggestions.today.day }}{% endif %}</h2>
+  <p>A few names a day, picked by rules in code from rising prices. This is not investment advice, and a suggestion is not a recommendation to buy.</p>
+  {% if suggestions.error %}<p class="note">{{ suggestions.error }}</p>{% endif %}
+  {% if suggestions.pending %}<p class="note" role="status">Today's list is being put together. <a href="/watchlist">Reload the page</a> in about a minute.</p>{% endif %}
+  {% if suggestions.today %}
+    {% if suggestions.today.notice %}<p class="note">{{ suggestions.today.notice }}</p>{% endif %}
+    {% if suggestions.today.rows %}
+      {{ day_table(suggestions.today, "add-selected", not static_mode) }}
+      {% if not static_mode %}
+      <form id="add-selected" method="post" action="/watchlist/suggestions">
+        {% include "csrf.html" %}
+        <button type="submit"{% if suggestions.today.rows|rejectattr("followed")|list|length == 0 %} disabled{% endif %}>Add selected to watchlist</button>
+      </form>
+      <form id="add-one" method="post" action="/watchlist/suggestions">{% include "csrf.html" %}</form>
+      {% endif %}
+    {% else %}
+      <p class="empty">No new name met the rules today.</p>
+    {% endif %}
+  {% endif %}
+  {% if suggestions.earlier %}
+  <h3>Earlier days</h3>
+  {% for day in suggestions.earlier %}
+  <details class="earlier">
+    <summary>{{ day.day }} <small>{{ day.rows|map(attribute="ticker")|join(", ") or "No names" }}</small></summary>
+    {% if day.notice %}<p class="note">{{ day.notice }}</p>{% endif %}
+    {% if day.rows %}{{ day_table(day, "", false) }}{% endif %}
+  </details>
+  {% endfor %}
+  {% endif %}
+</section>

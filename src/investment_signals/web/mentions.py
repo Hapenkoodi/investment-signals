@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
+import threading
 from datetime import date
 from pathlib import Path
 
@@ -19,6 +21,8 @@ from investment_signals.plugins.investing.watchlist import WatchlistError, load_
 from investment_signals.settings import try_stored
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.snapshot import dashboard_market
+
+_cache_lock = threading.Lock()
 
 
 def mention_source(paths: WebPaths) -> str:
@@ -57,6 +61,22 @@ def load_mention(paths: WebPaths, ticker: str, name: str) -> MentionTrend | None
     trend = fetch_gdelt_trend(ticker, name)
     _store(paths, trend)
     return trend
+
+
+def suggestion_trending(paths: WebPaths, ticker: str, name: str) -> bool:
+    """Whether a suggested name's mentions are up. False when that is not known.
+
+    Suggestions stop at half of the monthly call limit, so the names the owner
+    follows keep the other half.
+    """
+
+    if mention_source(paths) != "gdelt":
+        return False
+    asks = dashboard_market(paths) == "yfinance" and _cached(paths, ticker) is None
+    if asks and _calls_this_month(paths) >= mention_limit() // 2:
+        return False
+    trend = load_mention(paths, ticker, name)
+    return trend is not None and trend.trending
 
 
 def mention_marks(paths: WebPaths) -> dict[str, str]:
@@ -184,6 +204,12 @@ def _calls_this_month(paths: WebPaths) -> int:
 
 
 def _store(paths: WebPaths, trend: MentionTrend) -> None:
+    # The suggestions run in a background thread and share this file with the pages.
+    with _cache_lock:
+        _write_cache(paths, trend)
+
+
+def _write_cache(paths: WebPaths, trend: MentionTrend) -> None:
     raw = _read_cache(paths)
     month = month_key()
     calls = _calls_this_month(paths) + 2
@@ -209,4 +235,6 @@ def _store(paths: WebPaths, trend: MentionTrend) -> None:
     }
     path = _cache_path(paths)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload), encoding="utf-8")
+    fresh = path.with_suffix(".tmp")
+    fresh.write_text(json.dumps(payload), encoding="utf-8")
+    os.replace(fresh, path)
