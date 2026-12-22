@@ -415,6 +415,9 @@ button, .button {
 .price-table input[name="target"] { width: 5.5rem; text-align: right; }
 .price-table .target-cell { white-space: nowrap; }
 .amount-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.amount-form + .note { margin-top: 12px; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 

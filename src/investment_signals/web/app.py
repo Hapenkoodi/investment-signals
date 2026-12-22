@@ -68,6 +68,7 @@ from investment_signals.web.ledger import (
     update_cash,
     update_holding,
 )
+from investment_signals.web.links import StockPages, stock_href, stock_link
 from investment_signals.web.mentions import cached_marks, load_mention
 from investment_signals.web.paths import WebPaths, targets_path
 from investment_signals.web.performance import load_performance
@@ -81,6 +82,7 @@ from investment_signals.web.pricing import (
     save_manual_prices,
 )
 from investment_signals.web.render import render_brief_html
+from investment_signals.web.review_file import ReviewError, build_review
 from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
@@ -158,6 +160,8 @@ def _indicator_table(rows: object) -> str:
 templates.env.filters["whole"] = _whole
 templates.env.filters["when"] = _when
 templates.env.filters["indicator_table"] = _indicator_table
+templates.env.globals["stock_link"] = stock_link
+templates.env.globals["stock_href"] = stock_href
 
 
 def create_app(paths: WebPaths) -> FastAPI:
@@ -176,6 +180,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         context.setdefault("nav", "")
         context.setdefault("sub", "")
         context.setdefault("from_watchlist", "")
+        context.setdefault("stock_pages", StockPages(paths))
         token, fresh = issue_token(request)
         context["csrf"] = token
         context.setdefault("theme_default", _theme(paths))
@@ -204,7 +209,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="portfolio",
             sub="overview",
             figures=figures,
-            charts=load_charts(paths, period),
+            charts=load_charts(paths, period, stock_pages=StockPages(paths)),
             performance=load_performance(paths, period),
             periods=PERIODS,
             default_period=DEFAULT_PERIOD,
@@ -545,6 +550,25 @@ def create_app(paths: WebPaths) -> FastAPI:
     def targets(request: Request, by: str = "", amount: str = "") -> HTMLResponse:
         # The sum is only in the address: the calculator stores nothing.
         return targets_page(request, by, amount)
+
+    @app.get("/review.md")
+    def review_file(request: Request, by: str = "", amount: str = "", euros: str = "") -> Response:
+        try:
+            text = build_review(paths, by=group_of(by), amount=amount, euros=euros == "yes")
+        except ReviewError as exc:
+            # The Targets page tells about a bad sum itself.
+            shown = load_targets_page(paths, by, amount)
+            told = shown.amount_error or shown.error
+            return targets_page(request, by, amount, "" if told else str(exc))
+        filename = f"portfolio-review-{date.today().isoformat()}.md"
+        return Response(
+            content=text,
+            media_type="text/markdown; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store",
+            },
+        )
 
     @app.post("/targets")
     async def save_target_weights(request: Request) -> Response:
@@ -927,7 +951,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             title="Brief",
             nav="runs",
             record=record,
-            brief_html=render_brief_html(record.brief_markdown),
+            brief_html=render_brief_html(record.brief_markdown, stock_pages=StockPages(paths)),
             chart=build_timeline_chart(spans),
             cost=record.cost_usd,
         )

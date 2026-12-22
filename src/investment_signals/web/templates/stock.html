@@ -5,7 +5,7 @@
     <div class="page-head">
       <div>
         <h1>Not in this book</h1>
-        <p class="lede">{{ missing }} is not in the portfolio or the watchlist.</p>
+        <p class="lede">{{ missing }} is not in the portfolio, the watchlist, or the trades.</p>
       </div>
     </div>
   {% else %}
@@ -29,7 +29,7 @@
       </article>
       <article class="panel">
         <h2>Risk</h2>
-        <p class="note">From daily closes. Volatility is the sample standard deviation of daily returns, annualized with a 252-day year. Drawdown is the worst peak to trough. VaR is a 95 percent one-day historical loss and stays blank below 20 returns. Beta is the slope against the other holdings, or the whole portfolio for a watchlist name.</p>
+        <p class="note">From daily closes. Volatility is the sample standard deviation of daily returns, annualized with a 252-day year. Drawdown is the worst peak to trough. VaR is a 95 percent one-day historical loss and stays blank below 20 returns. Beta is the slope against the other holdings, or against the whole portfolio for a name you do not hold.</p>
         {{ stock.risk | indicator_table }}
       </article>
     </section>

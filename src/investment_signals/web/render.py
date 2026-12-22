@@ -1,10 +1,13 @@
 """Turn a generated brief into HTML the page can show."""
 
 import re
+from collections.abc import Container
 
 import markdown
 import nh3
 from markupsafe import Markup
+
+from investment_signals.web.links import linked
 
 _TAGS = {
     "h1",
@@ -36,17 +39,23 @@ _CELL = re.compile(r"<td(?:\s[^>]*)?>(.*?)</td>", re.DOTALL)
 _TAG = re.compile(r"<[^>]+>")
 
 
-def render_brief_html(source: str) -> Markup:
-    """Render our own markdown and drop anything that is not a document tag."""
+def render_brief_html(
+    source: str, *, stock_pages: Container[str] = (), static: bool = False
+) -> Markup:
+    """Render our own markdown and drop anything that is not a document tag.
+
+    A link in the text is dropped too. The only links are the ones added here,
+    from a Ticker column to the page of a security in ``stock_pages``.
+    """
 
     text = _COMMENT.sub("", source)
     html = markdown.markdown(text, extensions=["tables", "sane_lists"])
     clean = nh3.clean(html, tags=_TAGS, attributes={"td": {"data-label"}, "th": {"data-label"}})
-    return Markup(_label_cells(clean))
+    return Markup(_label_cells(clean, stock_pages, static))
 
 
-def _label_cells(html: str) -> str:
-    """Add column names so a narrow layout can stack each cell."""
+def _label_cells(html: str, stock_pages: Container[str], static: bool) -> str:
+    """Add column names so a narrow layout can stack each cell, and link the tickers."""
 
     def one(table: re.Match[str]) -> str:
         body = table.group(0).replace("<table>", '<table class="cards-on-narrow">', 1)
@@ -58,7 +67,10 @@ def _label_cells(html: str) -> str:
         def cell(match: re.Match[str]) -> str:
             label = headers[cursor["n"] % len(headers)]
             cursor["n"] += 1
-            return f'<td data-label="{_attr(label)}">{match.group(1)}</td>'
+            text = match.group(1)
+            if label == "Ticker" and text.strip() in stock_pages:
+                text = linked(text, text.strip(), stock_pages, static=static)
+            return f'<td data-label="{_attr(label)}">{text}</td>'
 
         return _CELL.sub(cell, body)
 

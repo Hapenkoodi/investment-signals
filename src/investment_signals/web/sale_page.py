@@ -58,7 +58,9 @@ class CompareRow:
 
 @dataclass(frozen=True)
 class SaleResultView:
-    heading: str
+    units: str
+    ticker: str
+    sold_on: str
     price_line: str
     proceeds: str
     gain: str
@@ -221,10 +223,9 @@ def _view(result: SaleSimulation, source: str) -> SaleResultView:
     if year != RATES_2026.tax_year:
         note += f" The {RATES_2026.tax_year} tax rules are used for {year}."
     return SaleResultView(
-        heading=(
-            f"{quantity_text(result.quantity)} units of {result.ticker} "
-            f"on {result.sold_on.isoformat()}"
-        ),
+        units=quantity_text(result.quantity),
+        ticker=result.ticker,
+        sold_on=result.sold_on.isoformat(),
         price_line=f"At {unit} EUR a unit, {source}. Selling fee {_eur(result.fee_eur)}.",
         proceeds=_eur(result.proceeds_eur),
         gain=_eur(result.gain_eur, signed=True),

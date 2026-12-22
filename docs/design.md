@@ -64,6 +64,14 @@ A name without a price is left out with a warning, and the other targets then sh
 
 The page behind the Indicators button starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.
 
+## The review file
+
+`web/review_file.py` writes one Markdown file from the same functions the pages use, so a figure in the file is the figure on the page. It is made on request, sent only as the answer to that request, and not saved or cached by the app. The owner chooses where it goes, so the default has no euro amounts and no unit counts. An ISIN used as a key is replaced with the name of the holding, and a last pass over the text removes anything else that looks like an ISIN. The names and descriptions from the price source go through the same check as a news document: text that tries to instruct a model is dropped and counted in the file.
+
+## Links to a company
+
+`web/links.py` decides whether a name is a link. It asks `known_tickers`, which lists the names `load_stock` has a page for: holdings, the watchlist, and securities in the trades. A name without a page, such as a bare ISIN, stays plain text, so no link leads to a missing page. In a brief only the "Ticker" column becomes links. A link written in the text of a brief is still dropped.
+
 ## Market sentiment
 
 The portfolio page shows a gauge from 0 to 100 and the components behind it. The score is the average of the components the price source can supply. Volatility uses VIX: 12 or lower scores 100, 32 or higher scores 0. Momentum is the index close against its 125-session average. Breadth is a proxy, equal-weight versus cap-weight, not an advance/decline count. A missing component is left blank and left out of the average. The page says the gauge is our own calculation, not CNN's Fear & Greed Index, and that it describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out. The demo series are made up.

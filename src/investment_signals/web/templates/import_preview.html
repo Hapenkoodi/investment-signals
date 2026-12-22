@@ -41,7 +41,7 @@
           <tr>
             <td data-label="Change">{{ row.kind }}</td>
             <td data-label="Date">{{ row.trade_date }}</td>
-            <td data-label="Ticker">{{ row.ticker }}</td>
+            <td data-label="Ticker">{{ stock_link(row.ticker) }}</td>
             <td data-label="Type">{{ action_label(row.action) }}</td>
             <td class="num" data-label="Quantity">{{ row.quantity }}</td>
             <td class="num" data-label="Price or gross">{{ row.amount }}</td>

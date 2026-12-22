@@ -1,12 +1,13 @@
 """SVG charts from the fixture prices. The model is not involved."""
 
 import math
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 from dataclasses import dataclass
 from datetime import date
 from html import escape
 
 from markupsafe import Markup
+from markupsafe import escape as markup_escape
 
 from investment_signals.plugins.investing.lookthrough import portfolio_exposure
 from investment_signals.plugins.investing.manual_prices import (
@@ -20,6 +21,7 @@ from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.web import periods
 from investment_signals.web.format import money
+from investment_signals.web.links import linked
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.snapshot import open_market, view_portfolio
 
@@ -35,8 +37,17 @@ class Charts:
     error: str | None
 
 
-def load_charts(paths: WebPaths, period: str = periods.DEFAULT) -> Charts:
-    """Mark the private portfolio and draw the three charts for ``period``."""
+def load_charts(
+    paths: WebPaths,
+    period: str = periods.DEFAULT,
+    *,
+    stock_pages: Container[str] = (),
+    static: bool = False,
+) -> Charts:
+    """Mark the private portfolio and draw the charts for ``period``.
+
+    A name in the weights chart links to its page when it is in ``stock_pages``.
+    """
 
     try:
         portfolio = view_portfolio(paths)
@@ -76,7 +87,11 @@ def load_charts(paths: WebPaths, period: str = periods.DEFAULT) -> Charts:
         return _empty(str(exc))
     # Names, not tickers: a fund ticker such as 0P0000ABCD.F says nothing.
     weight_rows = [
-        (_short(item.name or item.ticker), item.weight, f"{item.name} · {item.ticker}")
+        (
+            linked(item.ticker, _short(item.name or item.ticker), stock_pages, static=static),
+            item.weight,
+            f"{item.name} · {item.ticker}",
+        )
         for item in risk.holdings
     ]
     cash_weight = risk.cash_eur / risk.total_value_eur if risk.total_value_eur else 0.0
@@ -159,14 +174,18 @@ def _short(name: str, limit: int = 32) -> str:
 
 
 def _bar_chart(
-    rows: list[tuple[str, float, str]],
+    rows: Sequence[tuple[str, float, str]],
     *,
     cash: tuple[str, float] | None = None,
 ) -> Markup:
-    """Bars sorted by weight. Each row is a label, a weight, and a hover title."""
+    """Bars sorted by weight. Each row is a label, a weight, and a hover title.
+
+    A label that is already markup can hold a link. An image role would hide the
+    names and links from a screen reader, so the bars are a group.
+    """
 
     ordered = sorted(rows, key=lambda item: item[1], reverse=True)
-    parts = ['<div class="bars" role="img" aria-label="Bar chart">']
+    parts = ['<div class="bars" role="group" aria-label="Bar chart">']
     parts.extend(_bar(label, weight, "accent", title) for label, weight, title in ordered)
     if cash is not None:
         parts.append('<p class="bar-split">Cash, separate from holdings</p>')
@@ -180,7 +199,7 @@ def _bar(name: str, weight: float, tone: str, title: str = "") -> str:
     hover = f' title="{escape(title)}"' if title else ""
     return (
         f'<div class="bar-row"{hover}>'
-        f'<span class="bar-name">{escape(name)}</span>'
+        f'<span class="bar-name">{markup_escape(name)}</span>'
         f'<span class="bar-track"><span class="bar-fill {tone}" style="width:{width:.1f}%"></span>'
         f"</span>"
         f'<span class="bar-pct">{weight * 100:.1f}%</span>'

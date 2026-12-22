@@ -45,7 +45,7 @@
         <tbody>
           {% for row in view.plan.rows %}
           <tr>
-            <td data-label=""><strong>{{ row.key }}</strong>{% if row.name %}<br><small>{{ row.name }}</small>{% endif %}</td>
+            <td data-label=""><strong>{% if sectors %}{{ row.key }}{% else %}{{ stock_link(row.key) }}{% endif %}</strong>{% if row.name %}<br><small>{{ stock_link(row.key, row.name) }}</small>{% endif %}</td>
             <td class="num" data-label="New money"><strong>{{ row.money }}</strong></td>
             {% if not sectors %}
             <td class="num" data-label="About units">{{ row.units or "—" }}</td>
@@ -66,6 +66,18 @@
     {% else %}
     <p class="meta">Save at least one target below. Then you can enter a sum here and see how it would be divided.</p>
     {% endif %}
+  </section>
+
+  <section class="panel" id="review-file">
+    <h2>Take the figures to another AI</h2>
+    <p class="meta">Download one text file and attach it to the AI chat you use. It has your weights and targets, {% if view.plan %}the division above, {% endif %}the sectors and countries, the figures and descriptions of each company, the watchlist, and the latest suggestions, with a ready task for the AI.</p>
+    <form class="amount-form" method="get" action="/review.md">
+      <input type="hidden" name="by" value="{{ view.by }}">
+      {% if view.plan %}<input type="hidden" name="amount" value="{{ view.amount }}">{% endif %}
+      <button type="submit">Download the review file</button>
+      <label class="check"><input type="checkbox" name="euros" value="yes"> Include euro amounts and unit counts</label>
+    </form>
+    <p class="note">The file is made on this machine and is not sent anywhere. It still tells which companies you own and in what proportion, so choose where you attach it. Accounts, ISINs, trades, taxes, and your own notes are not in it.</p>
   </section>
 
   <section class="panel">
@@ -92,7 +104,7 @@
           <tbody>
             {% for row in view.rows %}
             <tr>
-              <td data-label=""><strong>{{ row.key }}</strong>{% if row.name %}<br>{{ row.name }}{% endif %}{% if row.note %}<br><small>{{ row.note }}</small>{% endif %}</td>
+              <td data-label=""><strong>{% if sectors %}{{ row.key }}{% else %}{{ stock_link(row.key) }}{% endif %}</strong>{% if row.name %}<br>{{ stock_link(row.key, row.name) }}{% endif %}{% if row.note %}<br><small>{{ row.note }}</small>{% endif %}</td>
               <td class="num" data-label="Value">{{ row.value or "—" }}</td>
               <td class="num" data-label="Weight now">{{ row.weight or "—" }}</td>
               <td class="num target-cell" data-label="Target, %">

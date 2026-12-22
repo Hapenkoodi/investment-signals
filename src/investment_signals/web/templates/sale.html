@@ -34,7 +34,7 @@
       <div class="form-end"><button type="submit">Calculate</button></div>
     </form>
     {% if sale.uncovered %}
-    <p class="meta">Not in the list: {{ sale.uncovered|join(", ") }}. The transactions have no open purchases for them, so the purchase date and price are not known.</p>
+    <p class="meta">Not in the list: {% for ticker in sale.uncovered %}{{ stock_link(ticker) }}{% if not loop.last %}, {% endif %}{% endfor %}. The transactions have no open purchases for them, so the purchase date and price are not known.</p>
     {% endif %}
   </article>
   {% elif not sale.error %}
@@ -46,7 +46,7 @@
   {% endif %}
   {% if sale.result %}
   {% set result = sale.result %}
-  <h2>{{ result.heading }}</h2>
+  <h2>{{ result.units }} units of {{ stock_link(result.ticker) }} on {{ result.sold_on }}</h2>
   <p class="meta">{{ result.price_line }}</p>
   <section class="kpis" aria-label="Result of the simulated sale">
     <article class="kpi">

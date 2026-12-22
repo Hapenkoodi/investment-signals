@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro security(row) %}
-<strong>{{ row.key }}</strong>
-{% if row.name %}<br>{{ row.name }}{% endif %}
+<strong>{{ stock_link(row.key) }}</strong>
+{% if row.name %}<br>{{ stock_link(row.key, row.name) }}{% endif %}
 {% if row.isin %}<br><small>{{ row.isin }}</small>{% endif %}
 {% endmacro %}
 {% macro price_cells(row) %}

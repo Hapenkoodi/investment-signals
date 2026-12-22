@@ -3,7 +3,7 @@
   <div class="page-head">
     <div>
       <h1>{{ figures.name }}</h1>
-      <p class="lede">As of {{ figures.as_of }}. {{ figures.price_note }} Tax comes from the transaction file.</p>
+      <p class="lede">As of {{ figures.as_of }}. {{ figures.price_note }} Tax comes from the transaction file.{% if not static_mode %} <a href="/targets#review-file">Download the figures for another AI</a>.{% endif %}</p>
     </div>
   </div>
   {% if figures.error %}
@@ -201,7 +201,7 @@
         {% if not static_mode %}<a class="button" href="/holdings">Edit holdings</a>{% endif %}
       </div>
       {% if figures.unpriced %}
-        <p class="note">No price was found for {{ figures.unpriced | join(", ") }}. They are left out of the totals. Give each a market ticker or a manual euro price{% if not static_mode %} on the <a href="/prices">Prices page</a>{% endif %}.</p>
+        <p class="note">No price was found for {% for ticker in figures.unpriced %}{{ stock_link(ticker) }}{% if not loop.last %}, {% endif %}{% endfor %}. They are left out of the totals. Give each a market ticker or a manual euro price{% if not static_mode %} on the <a href="/prices">Prices page</a>{% endif %}.</p>
       {% endif %}
       <div class="table-wrap">
         <table class="cards-on-narrow">
@@ -213,8 +213,8 @@
           <tbody>
             {% for row in figures.rows %}
             <tr>
-              <td data-label=""><a href="{% if static_mode %}stock-{{ row.ticker }}.html{% else %}/stocks/{{ row.ticker }}{% endif %}">{{ row.ticker }}</a>{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
-              <td data-label="Name">{{ row.name }}<br><small>{{ row.instrument }}</small></td>
+              <td data-label="">{{ stock_link(row.ticker) }}{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
+              <td data-label="Name">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.instrument }}</small></td>
               <td class="num" data-label="Quantity">{{ row.shares }}</td>
               <td class="num" data-label="Value">{{ row.value }}</td>
               <td class="num {{ row.pnl_class }}" data-label="Result">{{ row.pnl }}</td>
@@ -244,7 +244,7 @@
             <tbody>
             {% for row in figures.harvest %}
               <tr>
-                <td>{{ row.ticker }}</td>
+                <td>{{ stock_link(row.ticker) }}</td>
                 <td class="num down">{{ row.amount }}</td>
                 <td>{% if row.deductible %}Deductible{% else %}Not deductible{% endif %}</td>
               </tr>
@@ -277,7 +277,7 @@
         <tbody>
           {% for row in figures.exposure_rows %}
           <tr>
-            <td data-label="">{{ row.name }}<br><small>{{ row.ticker }}</small></td>
+            <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
             <td data-label="Sectors">{{ row.sectors }}</td>
             <td data-label="Countries">{{ row.countries }}</td>
             <td data-label="Source">{{ row.source }}</td>
@@ -310,7 +310,7 @@
         <tbody>
           {% for row in figures.dividend_rows %}
           <tr>
-            <td data-label="">{{ row.name }}<br><small>{{ row.ticker }}</small></td>
+            <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
             <td class="num" data-label="Before tax">{{ row.gross }}</td>
             <td data-label="Taxable">{{ row.rule }}</td>
             <td class="num" data-label="After tax">{{ row.after_tax }}</td>
@@ -343,7 +343,7 @@
         <tbody>
           {% for row in figures.fund_rows %}
           <tr>
-            <td data-label="">{{ row.name }}<br><small>{{ row.ticker }}</small></td>
+            <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
             <td class="num" data-label="Charge">{{ row.charge }}</td>
             <td class="num" data-label="A year">{{ row.annual }}</td>
             <td data-label="Source">{{ row.source }}</td>

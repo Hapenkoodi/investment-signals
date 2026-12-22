@@ -7,6 +7,22 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.8] - 2026-12-22
+
+### Added
+
+- A review file for another AI. The Targets page has a button that downloads one Markdown file with the weights and targets, the division of a new sum, sectors and countries, the financial and risk figures and descriptions of the companies, the watchlist, the latest suggestions, the gaps in the data, and a ready task for the AI. Euro amounts and unit counts are left out unless you tick a box. ISINs, accounts, trades, taxes, and your own notes are never in it. The app does not send the file anywhere.
+- The ticker and the name of a security are links to its Indicators page wherever they appear: on the portfolio pages, on the watchlist, in the weights chart, and in the tables of a brief.
+- A security that is only in your trades, such as one you have sold, has an Indicators page too.
+
+### Changed
+
+- On the page of sale suggestions the name opens the Indicators page, and a separate link opens the simulator.
+
+### Fixed
+
+- The Transactions page opens also when there is no portfolio file yet.
+
 ## [0.7.7] - 2026-12-22
 
 ### Added

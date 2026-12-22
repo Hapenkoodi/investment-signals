@@ -128,8 +128,14 @@ def load_suggestions(paths: WebPaths, *, today: date | None = None) -> Suggestio
 def suggested_tickers(paths: WebPaths) -> frozenset[str]:
     """Every name on a saved list. The form may add only these."""
 
-    days = _days(suggestions_path(paths), dashboard_market(paths) == "yfinance")
+    days = saved_days(paths)
     return frozenset(item.ticker for day in days for item in day.items)
+
+
+def saved_days(paths: WebPaths) -> list[SuggestionDay]:
+    """The saved lists of the price source in use. Reads the file and starts nothing."""
+
+    return _days(suggestions_path(paths), dashboard_market(paths) == "yfinance")
 
 
 def owned_tickers(paths: WebPaths) -> frozenset[str]:

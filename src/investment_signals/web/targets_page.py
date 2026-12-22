@@ -70,6 +70,7 @@ class MoneyRow:
     key: str
     name: str
     money: str
+    share: str
     units: str
     price: str
     source: str
@@ -367,6 +368,7 @@ def _plan(division: Division, items: Mapping[str, _Item], group: str) -> Plan:
                 key=part.key,
                 name=item.name if item.name != item.key else item.note if group == SECTOR else "",
                 money=money(float(part.money)),
+                share=_percent(part.money / division.amount * 100),
                 units=_units(part.money, item),
                 price=item.price,
                 source=item.source,

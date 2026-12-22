@@ -20,7 +20,7 @@
             {% for trade in trades %}
             <tr>
               <td>{{ trade.trade_date.isoformat() }}</td>
-              <td>{{ trade.ticker }}</td>
+              <td>{{ stock_link(trade.ticker) }}</td>
               <td>{{ action_label(trade.action) }}</td>
               <td class="num">{{ trade.quantity }}</td>
               <td class="num">{{ trade.unit_price if trade.unit_price is not none else trade.gross_amount }} {{ trade.currency }}</td>
