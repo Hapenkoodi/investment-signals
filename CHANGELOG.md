@@ -7,6 +7,20 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.6] - 2026-12-22
+
+### Added
+
+- Each watchlist suggestion says in the list what the company does: its industry and the first sentence of the description. Before, the list showed only a sector such as "Technology".
+
+### Changed
+
+- The company card starts with the description, which can now be about twice as long. When the price source has no description, the card says so.
+
+### Fixed
+
+- When Yahoo Finance answered with only a part of the company facts, the card stayed nearly empty for good. Such a name is now read again in the background, a moment later and then at most once an hour, and the facts already saved are kept. Lists saved by 0.7.5 get the longer description the same way.
+
 ## [0.7.5] - 2026-12-22
 
 ### Added

@@ -8,6 +8,7 @@ never waits for the network, and a failure becomes a notice.
 from __future__ import annotations
 
 import contextlib
+import math
 import tempfile
 import threading
 import time
@@ -30,6 +31,7 @@ from investment_signals.plugins.investing.price_store import (
 )
 from investment_signals.plugins.investing.profile import (
     Profile,
+    lead,
     load_fixture_profiles,
     profile_from_info,
 )
@@ -51,11 +53,13 @@ EARLIER_SHOWN = 30
 _RETRY_SECONDS = 600.0
 _GDELT_PAUSE = 5.0
 _PROFILES_PER_FILL = 20
+_PROFILE_RETRY_SECONDS = 3600.0
+_SECOND_TRY_SECONDS = 10.0
 
 _lock = threading.Lock()
 _running: set[Path] = set()
 _failed: dict[Path, tuple[float, str]] = {}
-_profiles_asked: set[tuple[Path, str]] = set()
+_profiles_asked: dict[tuple[Path, str], float] = {}
 
 
 @dataclass(frozen=True)
@@ -73,7 +77,8 @@ class CompanyCard:
 class SuggestionRow:
     ticker: str
     name: str
-    sector: str
+    field: str
+    lead: str
     price: str
     as_of: str
     reasons: tuple[str, ...]
@@ -251,32 +256,51 @@ def _schedule(paths: WebPaths, day: date) -> tuple[bool, str]:
 
 
 def _fill_profiles(path: Path, days: list[SuggestionDay]) -> None:
-    """Read the company facts of saved names that have none, in the background.
+    """Read the company facts of saved names that lack a description, in the background.
 
-    Each name is asked for once while the dashboard runs, the newest days first.
+    The source now and then answers with only a part of the facts. Such a name is
+    tried once more after a moment, and then again after an hour. The newest days
+    come first.
     """
 
     missing = dict.fromkeys(
-        item.ticker for day in days for item in day.items if item.profile is None
+        item.ticker
+        for day in days
+        for item in day.items
+        if item.profile is None or not item.profile.complete
     )
+    now = time.monotonic()
     with _lock:
-        wanted = [name for name in missing if (path, name) not in _profiles_asked]
-        wanted = wanted[:_PROFILES_PER_FILL]
-        _profiles_asked.update((path, name) for name in wanted)
+        wanted = [
+            name
+            for name in missing
+            if now - _profiles_asked.get((path, name), -math.inf) >= _PROFILE_RETRY_SECONDS
+        ][:_PROFILES_PER_FILL]
+        _profiles_asked.update({(path, name): now for name in wanted})
     if not wanted:
         return
 
     def job() -> None:
-        found: dict[str, Profile] = {}
-        for ticker in wanted:
-            # The client raises many types, and a card without facts is not worth a notice.
-            with contextlib.suppress(Exception):
-                if info := yfinance_info(ticker):
-                    found[ticker] = profile_from_info(info)
-        with contextlib.suppress(SuggestionError, OSError):
-            rules.save_profiles(path, found)
+        left = _read_profiles(path, wanted)
+        if left:
+            time.sleep(_SECOND_TRY_SECONDS)
+            _read_profiles(path, left)
 
     threading.Thread(target=job, name="suggestion-profiles", daemon=True).start()
+
+
+def _read_profiles(path: Path, tickers: list[str]) -> list[str]:
+    """Save what the source knows of each name. Returns the names still without a description."""
+
+    found: dict[str, Profile] = {}
+    for ticker in tickers:
+        # The client raises many types, and a card without facts is not worth a notice.
+        with contextlib.suppress(Exception):
+            if info := yfinance_info(ticker):
+                found[ticker] = profile_from_info(info)
+    with contextlib.suppress(SuggestionError, OSError):
+        rules.save_profiles(path, found)
+    return [name for name in tickers if name not in found or not found[name].complete]
 
 
 def _days(path: Path, live: bool) -> list[SuggestionDay]:
@@ -338,10 +362,12 @@ def _row(item: Suggestion, watched: set[str], owned: frozenset[str], live: bool)
     def shown(indicators: tuple[Indicator, ...]) -> tuple[IndicatorRow, ...]:
         return tuple(indicator_row(indicator) for indicator in indicators)
 
+    known = item.profile or Profile()
     return SuggestionRow(
         ticker=item.ticker,
         name=item.name,
-        sector=item.sector,
+        field=known.industry or known.sector or item.sector,
+        lead=lead(known.summary),
         price=f"{item.price:,.2f} {item.currency}".strip(),
         as_of=item.as_of.isoformat(),
         reasons=item.reasons,

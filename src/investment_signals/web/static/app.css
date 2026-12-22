@@ -449,6 +449,8 @@ button.secondary {
 .suggestions input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
 .suggestions td.why { min-width: 26ch; max-width: 40ch; font-size: 14px; }
 .suggestions td.why p { margin: 0 0 6px; }
+.suggestions td.who { min-width: 26ch; max-width: 34ch; white-space: normal; }
+.suggestions .lead { margin: 6px 0 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
 .info-name {
   background: none;
   color: var(--ink);
@@ -462,7 +464,7 @@ button.secondary {
 .info-card {
   inset: auto;
   margin: 0;
-  width: min(360px, calc(100vw - 16px));
+  width: min(440px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
   overflow-y: auto;
   padding: 16px;
@@ -480,7 +482,7 @@ button.secondary {
 .info-card dd { margin: 0; text-align: right; }
 .info-card p { margin: 0; }
 .info-card .info-title { font-weight: 600; font-size: 16px; margin-bottom: 8px; }
-.info-card .info-text { margin-top: 12px; line-height: 1.5; }
+.info-card .info-text { margin-bottom: 12px; line-height: 1.5; }
 .info-card .info-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
 .figures { margin: 0; font-size: 13px; }
 .figures div { display: flex; justify-content: space-between; gap: 12px; }
@@ -733,7 +735,8 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   }
   .cards-on-narrow td[data-label=""] { display: block; text-align: left; font-weight: 650; }
   .cards-on-narrow td[data-label=""]::before { content: none; }
-  .suggestions td.why { max-width: none; font-weight: 400; }
+  .suggestions td.why, .suggestions td.who { max-width: none; }
+  .suggestions td.why { font-weight: 400; }
   .suggestions td.wide { display: block; text-align: left; }
   .suggestions td.wide::before { display: block; margin-bottom: 4px; }
   .gantt-row { grid-template-columns: minmax(0, 1fr); }
