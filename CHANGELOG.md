@@ -7,6 +7,16 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.1] - 2026-12-22
+
+### Added
+
+- "Sale suggestions" on the Tax page looks for sales that would lower the tax. It covers this year, or the first weekday after New Year with a fresh 1,000 euro limit, and takes the fee of a trade into account.
+  - Tax-free sale: the best one or two sales that fit under the 1,000 euro limit, and what they save after the fees of selling and buying back.
+  - Use a loss: for each holding with a loss, how many units would lower this year's tax and by how much. The page warns that a loss is not deductible when the same shares are bought back at once without another real reason.
+  - Worth waiting for: lots that reach ten years within a year, and what the 40 percent deemed cost would save.
+- Each suggestion opens in the sale simulator. The figures are calculated in code, no model is called, and nothing is saved. Only tax is considered, so a suggestion is not investment advice.
+
 ## [0.7.0] - 2026-12-22
 
 The first release of the planned version 0.7. Its other features follow as 0.7.1, 0.7.2, and so on.

@@ -204,6 +204,9 @@ h2 { font-size: 18px; }
   margin-bottom: 20px;
 }
 
+.page-head .button { white-space: nowrap; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .subnav { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 20px; }
 .year-form { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
 .year-form select { min-height: 40px; }

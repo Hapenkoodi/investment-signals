@@ -103,7 +103,7 @@ def load_sale_page(
     try:
         if paths.transactions_path.exists():
             trades = load_transactions(paths.transactions_path)
-        choices, uncovered, as_of = _choices(paths, trades)
+        choices, uncovered, as_of = load_choices(paths, trades)
     except TaxInputError as exc:
         error = str(exc)
     asked = bool(form.get("holding"))
@@ -130,7 +130,7 @@ def load_sale_page(
     )
 
 
-def _choices(
+def load_choices(
     paths: WebPaths, trades: list[Transaction]
 ) -> tuple[tuple[Choice, ...], tuple[str, ...], str]:
     prices: dict[str, Decimal] = {}
@@ -172,14 +172,14 @@ def _simulate(
     choice = next((item for item in choices if item.value == form.get("holding")), None)
     if choice is None:
         raise TaxInputError("choose a holding from the list")
-    quantity = _number(form.get("quantity", ""), "quantity")
+    quantity = read_number(form.get("quantity", ""), "quantity")
     if quantity is None:
         raise TaxInputError("enter a quantity")
-    typed = _number(form.get("price", ""), "price")
+    typed = read_number(form.get("price", ""), "price")
     price = typed if typed is not None else choice.price
     if price is None:
         raise TaxInputError(f"there is no saved price for {choice.ticker}, so enter one")
-    fee = _number(form.get("fee", ""), "fee") or Decimal("0")
+    fee = read_number(form.get("fee", ""), "fee") or Decimal("0")
     try:
         sold_on = date.fromisoformat(form.get("date", "") or first_day.isoformat())
     except ValueError as exc:
@@ -199,7 +199,7 @@ def _simulate(
     return _view(result, source)
 
 
-def _number(text: str, name: str) -> Decimal | None:
+def read_number(text: str, name: str) -> Decimal | None:
     if not text.strip():
         return None
     try:

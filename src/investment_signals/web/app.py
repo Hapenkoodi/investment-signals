@@ -71,6 +71,7 @@ from investment_signals.web.render import render_brief_html
 from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
+from investment_signals.web.suggest_page import load_suggest_page
 from investment_signals.web.suggestions import (
     load_suggestions,
     owned_tickers,
@@ -227,6 +228,19 @@ def create_app(paths: WebPaths) -> FastAPI:
             sub="tax",
             status=400 if view.error and view.asked else 200,
             sale=view,
+        )
+
+    @app.get("/tax/suggestions", response_class=HTMLResponse)
+    def suggestions(request: Request) -> HTMLResponse:
+        view = load_suggest_page(paths, request.query_params)
+        return page(
+            request,
+            "suggest.html",
+            title="Sale suggestions",
+            nav="portfolio",
+            sub="tax",
+            status=400 if view.error else 200,
+            view=view,
         )
 
     @app.get("/tax.csv")

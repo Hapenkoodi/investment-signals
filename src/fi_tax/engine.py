@@ -32,17 +32,19 @@ from fi_tax.models import (
 from fi_tax.rates import RATES_2026, CapitalIncomeRates, capital_income_tax, money
 
 
-def held_at_least(acquired: date, sold: date, years: int) -> bool:
-    """True when the sale is on or after the anniversary ``years`` later.
-
-    A 29 February anniversary falls on 28 February in a non-leap year.
-    """
+def anniversary(acquired: date, years: int) -> date:
+    """The day ``years`` later. 29 February falls on 28 February in a non-leap year."""
 
     try:
-        anniversary = acquired.replace(year=acquired.year + years)
+        return acquired.replace(year=acquired.year + years)
     except ValueError:
-        anniversary = acquired.replace(year=acquired.year + years, day=28)
-    return sold >= anniversary
+        return acquired.replace(year=acquired.year + years, day=28)
+
+
+def held_at_least(acquired: date, sold: date, years: int) -> bool:
+    """True when the sale is on or after the anniversary ``years`` later."""
+
+    return sold >= anniversary(acquired, years)
 
 
 def allocate_money(total: Decimal, parts: list[Decimal]) -> list[Decimal]:
@@ -195,6 +197,15 @@ def _buy(lots: dict[tuple[str, str], list[Lot]], row: Transaction) -> None:
         raise TaxInputError("buy is missing a unit price")
     cost = money((row.quantity * row.unit_price + row.fee) * row.fx_rate_to_eur)
     lots[_key(row)].append(Lot(row.trade_date, row.quantity, cost))
+
+
+def price_sale(
+    held: list[Lot], row: Transaction, rates: CapitalIncomeRates = RATES_2026
+) -> SaleResult:
+    """Price one sale from the open lots of its position. The lots are not changed."""
+
+    copies = [Lot(lot.acquired_on, lot.quantity, lot.cost_eur) for lot in held]
+    return _sell({_key(row): copies}, row, rates)
 
 
 def _sell(
