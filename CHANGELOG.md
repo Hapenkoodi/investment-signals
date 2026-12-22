@@ -7,6 +7,13 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.4] - 2026-12-22
+
+### Fixed
+
+- With `--host` and a home network address, the dashboard answered only at that address, and `http://127.0.0.1:8000` did not open on the machine that runs it. It now listens on `127.0.0.1` as well.
+- The architecture diagram in the README did not render on GitHub.
+
 ## [0.7.3] - 2026-12-22
 
 ### Added

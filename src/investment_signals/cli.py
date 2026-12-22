@@ -1,12 +1,15 @@
 """Command line for briefs, tax sketches, and the plugin list."""
 
 import asyncio
+import contextlib
+import ipaddress
 import os
+import socket
 import tempfile
 import threading
 import webbrowser
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
@@ -19,6 +22,9 @@ from investment_signals.plugins.investing.pipeline import BriefConfig, BriefErro
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.registry import list_plugins
 
+if TYPE_CHECKING:
+    import uvicorn
+
 app = typer.Typer(add_completion=False, no_args_is_help=False)
 watch_app = typer.Typer(help="Add, remove, and list names that are not positions.")
 app.add_typer(watch_app, name="watchlist")
@@ -27,7 +33,8 @@ app.add_typer(watch_app, name="watchlist")
 LOCALHOST = "127.0.0.1"
 HOST_HELP = (
     "Address to listen on. The default 127.0.0.1 keeps the dashboard on this machine. "
-    "0.0.0.0 or a LAN address opens it to the network, and the dashboard has no login."
+    "0.0.0.0 or a LAN address opens it to the network, and the dashboard has no login. "
+    "127.0.0.1 works on this machine in every case."
 )
 
 
@@ -374,6 +381,23 @@ def network_warning(host: str) -> str | None:
     )
 
 
+def listen_sockets(config: "uvicorn.Config") -> list[socket.socket]:
+    """The socket for the chosen address, and one for 127.0.0.1 when it is not covered.
+
+    A LAN address alone would leave the dashboard unreachable at the address that
+    is printed and opened on this machine.
+    """
+
+    import uvicorn
+
+    first = config.bind_socket()
+    address, port = first.getsockname()[:2]
+    if address == LOCALHOST or ipaddress.ip_address(address).is_unspecified:
+        return [first]
+    local = uvicorn.Config(config.app, host=LOCALHOST, port=port, log_level=config.log_level)
+    return [first, local.bind_socket()]
+
+
 def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None:
     """Start the dashboard on ``host`` and seed the demo portfolio when needed."""
 
@@ -399,7 +423,12 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         typer.echo(warning, err=True)
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
-    uvicorn.run(create_app(paths), host=host, port=port, log_level="info")
+    config = uvicorn.Config(create_app(paths), host=host, port=port, log_level="info")
+    server = uvicorn.Server(config)
+    with contextlib.suppress(KeyboardInterrupt):
+        server.run(sockets=listen_sockets(config))
+    if not server.started:
+        raise typer.Exit(code=3)
 
 
 @watch_app.command("list")
