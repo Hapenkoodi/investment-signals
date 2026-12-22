@@ -12,6 +12,7 @@ and :func:`export_demo` says so.
 import asyncio
 import shutil
 import tempfile
+from datetime import date, timedelta
 from pathlib import Path
 
 from investment_signals import __version__
@@ -26,6 +27,7 @@ from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import load_dashboard
 from investment_signals.web.stock import load_stock
+from investment_signals.web.suggestions import build_fixture_day, load_suggestions
 from investment_signals.web.summary import ai_summary
 from investment_signals.web.timeline import build_timeline_chart
 from investment_signals.web.watch import load_watch_rows
@@ -89,6 +91,10 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
         figures = load_dashboard(paths)
         charts = load_charts(paths)
         rows, watch_error = load_watch_rows(paths)
+        # The lists of the example's last two sessions, so an earlier day is there to open.
+        demo_day = date.fromisoformat(str(record.as_of)[:10])
+        build_fixture_day(paths, demo_day - timedelta(days=1))
+        suggestions = load_suggestions(paths, today=demo_day)
         demo_settings = StoredSettings()
 
         def render(template: str, **context: object) -> str:
@@ -164,6 +170,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 nav="watchlist",
                 rows=rows,
                 error=watch_error,
+                suggestions=suggestions,
                 theme_default="dark",
                 csrf="",
             ),

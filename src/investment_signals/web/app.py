@@ -33,9 +33,11 @@ from investment_signals.plugins.investing.imports import BrokerImportError
 from investment_signals.plugins.investing.lookthrough import format_weight_text, parse_weight_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
+from investment_signals.plugins.investing.suggestions import SuggestionError
 from investment_signals.plugins.investing.watchlist import (
     WatchlistError,
     add_watch,
+    add_watches,
     load_watchlist,
     remove_watch,
 )
@@ -68,6 +70,11 @@ from investment_signals.web.periods import PERIODS
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
+from investment_signals.web.suggestions import (
+    load_suggestions,
+    owned_tickers,
+    suggested_tickers,
+)
 from investment_signals.web.summary import ai_summary
 from investment_signals.web.tax_page import load_tax_year
 from investment_signals.web.timeline import build_timeline_chart
@@ -578,18 +585,23 @@ def create_app(paths: WebPaths) -> FastAPI:
         )
         return RedirectResponse(f"/transactions?imported={imported}", status_code=303)
 
-    @app.get("/watchlist", response_class=HTMLResponse)
-    def watchlist(request: Request) -> HTMLResponse:
-        rows, error = load_watch_rows(paths)
+    def watchlist_page(request: Request, error: str = "", **context: Any) -> HTMLResponse:
+        rows, problem = load_watch_rows(paths)
         return page(
             request,
             "watchlist.html",
             title="Watchlist",
             nav="watchlist",
             rows=rows,
-            error=error,
+            error=error or problem,
             mention_marks=cached_marks(paths),
+            suggestions=load_suggestions(paths),
+            **context,
         )
+
+    @app.get("/watchlist", response_class=HTMLResponse)
+    def watchlist(request: Request) -> HTMLResponse:
+        return watchlist_page(request, message=_added_message(request))
 
     @app.post("/watchlist")
     async def create_watch(request: Request) -> Response:
@@ -603,17 +615,26 @@ def create_app(paths: WebPaths) -> FastAPI:
             target = float(raw_target) if raw_target else None
             add_watch(paths.watchlist_path, ticker, note=note, target_price=target)
         except (WatchlistError, ValueError) as exc:
-            rows, _ignored = load_watch_rows(paths)
-            return page(
-                request,
-                "watchlist.html",
-                status=400,
-                title="Watchlist",
-                nav="watchlist",
-                rows=rows,
-                error=str(exc),
-            )
+            return watchlist_page(request, str(exc), status=400)
         return RedirectResponse("/watchlist", status_code=303)
+
+    @app.post("/watchlist/suggestions")
+    async def add_suggestions(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        chosen = [str(value).strip().upper() for value in form.getlist("ticker")]
+        try:
+            if not chosen:
+                raise WatchlistError("Select at least one suggestion first.")
+            if not set(chosen) <= suggested_tickers(paths):
+                raise WatchlistError("Only names on a saved suggestion list can be added here.")
+            added, skipped = add_watches(paths.watchlist_path, chosen, owned=owned_tickers(paths))
+        except (WatchlistError, SuggestionError) as exc:
+            return watchlist_page(request, str(exc), status=400)
+        return RedirectResponse(
+            f"/watchlist?added={len(added)}&followed={len(skipped)}", status_code=303
+        )
 
     @app.post("/watchlist/{ticker}/delete")
     async def delete_watch(request: Request, ticker: str) -> Response:
@@ -623,16 +644,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         try:
             remove_watch(paths.watchlist_path, ticker)
         except WatchlistError as exc:
-            rows, _ignored = load_watch_rows(paths)
-            return page(
-                request,
-                "watchlist.html",
-                status=400,
-                title="Watchlist",
-                nav="watchlist",
-                rows=rows,
-                error=str(exc),
-            )
+            return watchlist_page(request, str(exc), status=400)
         return RedirectResponse("/watchlist", status_code=303)
 
     @app.get("/settings", response_class=HTMLResponse)
@@ -923,6 +935,22 @@ def _trades(paths: WebPaths) -> list[object]:
         return list(load_transactions(paths.transactions_path))
     except TaxInputError:
         return []
+
+
+def _added_message(request: Request) -> str:
+    """The result of adding suggestions, from the counts in the redirect."""
+
+    def count(name: str) -> int:
+        raw = request.query_params.get(name, "")
+        return int(raw) if raw.isascii() and raw.isdigit() and len(raw) < 4 else 0
+
+    added, followed = count("added"), count("followed")
+    parts: list[str] = []
+    if added:
+        parts.append(f"Added {added} {'name' if added == 1 else 'names'} to the watchlist.")
+    if followed:
+        parts.append(f"{followed} already followed, so not added again.")
+    return " ".join(parts)
 
 
 def _wants_partial(request: Request) -> bool:

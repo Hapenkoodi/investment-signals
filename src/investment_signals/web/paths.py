@@ -113,6 +113,12 @@ def price_store_path(paths: WebPaths) -> Path:
     return paths.db_path.parent / "prices.sqlite"
 
 
+def suggestions_path(paths: WebPaths) -> Path:
+    """Saved daily suggestions, next to the other private files."""
+
+    return paths.settings_path.parent / "suggestions.json"
+
+
 def ensure_demo_files(paths: WebPaths) -> None:
     """Copy the fictional examples into the private folder when it is empty."""
 

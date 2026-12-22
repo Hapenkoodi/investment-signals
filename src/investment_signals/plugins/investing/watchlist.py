@@ -3,6 +3,7 @@
 The file is YAML next to the private portfolio. Prices are not stored here.
 """
 
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -107,6 +108,26 @@ def add_watch(
     items.append(WatchItem(ticker=token, note=text, target_price=target_price))
     save_watchlist(path, items)
     return items
+
+
+def add_watches(
+    path: Path, tickers: Sequence[str], *, owned: Collection[str] = ()
+) -> tuple[list[str], list[str]]:
+    """Add several names in one save. Returns the added ones and those already followed."""
+
+    items = load_watchlist(path)
+    known = {item.ticker for item in items} | {ticker.upper() for ticker in owned}
+    added: list[str] = []
+    skipped: list[str] = []
+    for token in dict.fromkeys(clean_watch_ticker(ticker) for ticker in tickers):
+        if token in known:
+            skipped.append(token)
+            continue
+        items.append(WatchItem(ticker=token))
+        added.append(token)
+    if added:
+        save_watchlist(path, items)
+    return added, skipped
 
 
 def remove_watch(path: Path, ticker: str) -> list[WatchItem]:

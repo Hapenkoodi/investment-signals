@@ -242,6 +242,8 @@ uv run investment-signals watchlist add SAGA.EX --note "Fictional name" --target
 uv run investment-signals watchlist remove SAGA.EX
 ```
 
+The page also suggests up to four new names a day, picked by rules in code from rising prices ([docs/design.md](docs/design.md#watchlist-suggestions)). Each one shows why it is there, its financial ratios, and its risk figures. Tick the ones you want and add them with one button. The day's list is saved in `data/private/suggestions.json` and stays the same all day, and earlier days are on the same page. A list is made only on a day when you open the page. With live prices the candidates come from Yahoo's stock screener. A suggestion is not investment advice.
+
 Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, and the display currency. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server binds to `127.0.0.1` unless `--host` says otherwise.
 
 | Setting | Environment variable |
@@ -402,7 +404,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 - **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
 - **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
-- **v0.7. Next.** "Arkikäyttö": a scheduled weekly brief, delivery to a phone, signals, and an MCP server for the portfolio tools. Also the items moved here from the old v0.6 list: social-media trends, a fear-greed indicator, and watchlist suggestions.
+- **v0.7. Next.** "Arkikäyttö": a scheduled weekly brief, delivery to a phone, signals, and an MCP server for the portfolio tools. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
 - **v0.8.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not part of v0.7 or v0.8.
 

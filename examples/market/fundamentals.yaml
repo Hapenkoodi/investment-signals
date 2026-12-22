@@ -98,3 +98,133 @@ LUMI.EX:
   currency: EUR
   country: Finland
   as_of: 2026-12-11
+KAAM.EX:
+  name: Kaamos Diagnostics
+  sector: Healthcare
+  trailing_pe: 24.8
+  dividend_yield: 0.011
+  market_cap: 1800000000
+  currency: EUR
+  country: Finland
+  as_of: 2026-12-11
+  ev_to_ebitda: 14.2
+  profit_margin: 0.118
+  revenue_growth: 0.142
+  debt_to_equity: 0.22
+REVO.EX:
+  name: Revontuli Software
+  sector: Technology
+  trailing_pe: 38.5
+  dividend_yield: 0.0
+  market_cap: 1200000000
+  currency: EUR
+  country: Finland
+  as_of: 2026-12-11
+  ev_to_ebitda: 24.6
+  profit_margin: 0.164
+  revenue_growth: 0.231
+  debt_to_equity: 0.08
+HALL.EX:
+  name: Halla Foods
+  sector: Consumer staples
+  trailing_pe: 14.1
+  dividend_yield: 0.038
+  market_cap: 950000000
+  currency: EUR
+  country: Finland
+  as_of: 2026-12-11
+  ev_to_ebitda: 8.9
+  profit_margin: 0.054
+  revenue_growth: 0.036
+  debt_to_equity: 0.61
+SKER.EX:
+  name: Skerry Shipping
+  sector: Industrials
+  trailing_pe: 9.7
+  dividend_yield: 0.052
+  market_cap: 2700000000
+  currency: SEK
+  country: Sweden
+  as_of: 2026-12-11
+  ev_to_ebitda: 6.3
+  profit_margin: 0.137
+  revenue_growth: 0.088
+  debt_to_equity: 0.94
+PILV.EX:
+  name: Pilvi Cloud
+  sector: Technology
+  trailing_pe: null
+  dividend_yield: 0.0
+  market_cap: 5400000000
+  currency: USD
+  country: United States
+  as_of: 2026-12-11
+  ev_to_ebitda: 41.0
+  profit_margin: -0.027
+  revenue_growth: 0.318
+  debt_to_equity: 0.41
+TYRS.EX:
+  name: Tyrsky Marine
+  sector: Energy
+  trailing_pe: 16.9
+  dividend_yield: 0.024
+  market_cap: 640000000
+  currency: EUR
+  country: Finland
+  as_of: 2026-12-11
+  ev_to_ebitda: 9.8
+  profit_margin: 0.071
+  revenue_growth: 0.127
+  debt_to_equity: 0.73
+GRAN.EX:
+  name: Granit Materials
+  sector: Basic materials
+  trailing_pe: 12.4
+  dividend_yield: 0.033
+  market_cap: 3300000000
+  currency: SEK
+  country: Sweden
+  as_of: 2026-12-11
+  ev_to_ebitda: 7.1
+  profit_margin: 0.092
+  revenue_growth: 0.049
+  debt_to_equity: 0.38
+MEAD.EX:
+  name: Meadowlark Health
+  sector: Healthcare
+  trailing_pe: 21.6
+  dividend_yield: 0.014
+  market_cap: 18500000000
+  currency: USD
+  country: United States
+  as_of: 2026-12-11
+  ev_to_ebitda: 15.4
+  profit_margin: 0.103
+  revenue_growth: 0.095
+  debt_to_equity: 0.55
+VINT.EX:
+  name: Vinter Homes
+  sector: Consumer discretionary
+  trailing_pe: 18.2
+  dividend_yield: 0.019
+  market_cap: 410000000
+  currency: EUR
+  country: Finland
+  as_of: 2026-12-11
+  ev_to_ebitda: 12.7
+  profit_margin: 0.021
+  revenue_growth: -0.064
+  debt_to_equity: 1.32
+COBR.EX:
+  name: Cobalt Ridge Mining
+  sector: Basic materials
+  trailing_pe: null
+  dividend_yield: 0.0
+  market_cap: 520000000
+  currency: USD
+  country: United States
+  as_of: 2026-12-11
+  ev_to_ebitda: null
+  profit_margin: -0.184
+  revenue_growth: -0.112
+  debt_to_equity: 0.87

@@ -94,9 +94,9 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
         ticker=key,
         name=name,
         instrument=instrument,
-        financial=tuple(_row(item) for item in financial_indicators(facts)),
+        financial=tuple(indicator_row(item) for item in financial_indicators(facts)),
         risk=tuple(
-            _row(item)
+            indicator_row(item)
             for item in risk_indicators(
                 closes,
                 benchmark,
@@ -181,7 +181,7 @@ def _on_watchlist(paths: WebPaths, ticker: str) -> bool:
     return any(item.ticker.upper() == ticker for item in items)
 
 
-def _row(item: Indicator) -> IndicatorRow:
+def indicator_row(item: Indicator) -> IndicatorRow:
     if item.value is None:
         shown = "—"
         tone = ""

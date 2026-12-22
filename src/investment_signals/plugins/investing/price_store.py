@@ -41,7 +41,7 @@ BarsFetcher = Callable[[str, date, date], list[tuple[date, float]]]
 InfoFetcher = Callable[[str], dict[str, object] | None]
 
 # Two years and a margin, so the dashboard can show every period up to 2Y.
-_REFRESH_DAYS = 760
+REFRESH_DAYS = 760
 _WORKERS = 8
 _lock = threading.Lock()
 _running = False
@@ -479,7 +479,7 @@ def schedule_price_refresh(
 
     global _running
     end = today or date.today()
-    start = end - timedelta(days=_REFRESH_DAYS)
+    start = end - timedelta(days=REFRESH_DAYS)
     bars_fn = fetch_bars or yfinance_bars
     info_fn = fetch_info or yfinance_info
     names = list(tickers)
