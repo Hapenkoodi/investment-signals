@@ -7,14 +7,19 @@ given to the model.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from dataclasses import dataclass
+import re
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import yaml
 
-SUMMARY_LENGTH = 420
+SUMMARY_LENGTH = 900
+LEAD_LENGTH = 180
+
+# A full stop after one of these does not end a sentence.
+_ABBREVIATIONS = frozenset(("co", "corp", "dr", "inc", "ltd", "mr", "ms", "no", "st", "vs"))
 
 
 @dataclass(frozen=True)
@@ -32,12 +37,15 @@ class Profile:
     dividend_yield: float | None = None
     website: str = ""
     summary: str = ""
+    # The source also said what the company does. False for a profile saved before 0.7.6.
+    complete: bool = False
 
 
 def profile_from_info(info: Mapping[str, object]) -> Profile:
     """Map a yfinance ``info`` dict. Yahoo gives the dividend yield in percent."""
 
     percent = _number(info.get("dividendYield"))
+    summary = shorten(info.get("longBusinessSummary"))
     return Profile(
         sector=_text(info.get("sector")),
         industry=_text(info.get("industry")),
@@ -49,7 +57,8 @@ def profile_from_info(info: Mapping[str, object]) -> Profile:
         market_cap=_number(info.get("marketCap")),
         dividend_yield=None if percent is None else percent / 100.0,
         website=web_address(info.get("website")),
-        summary=shorten(info.get("longBusinessSummary")),
+        summary=summary,
+        complete=bool(summary),
     )
 
 
@@ -68,6 +77,27 @@ def profile_from_row(row: Mapping[str, object]) -> Profile:
         dividend_yield=_number(row.get("dividend_yield")),
         website=web_address(row.get("website")),
         summary=shorten(row.get("summary")),
+        complete=row.get("complete") is True,
+    )
+
+
+def merge_profiles(saved: Profile | None, found: Profile | None) -> Profile | None:
+    """Fill the gaps of a saved profile. Saved facts stay, and the longer description wins."""
+
+    if saved is None or found is None:
+        return saved or found
+    gaps = {
+        field.name: getattr(found, field.name)
+        for field in fields(Profile)
+        if getattr(saved, field.name) in ("", None)
+    }
+    return replace(
+        saved,
+        **{
+            **gaps,
+            "summary": max(saved.summary, found.summary, key=len),
+            "complete": saved.complete or found.complete,
+        },
     )
 
 
@@ -98,11 +128,24 @@ def shorten(value: object, limit: int = SUMMARY_LENGTH) -> str:
     text = " ".join(value.split()) if isinstance(value, str) else ""
     if len(text) <= limit:
         return text
-    head = text[:limit]
-    end = head.rfind(". ")
+    end = max((end for end in _sentence_ends(text) if end <= limit), default=0)
     if end >= limit // 3:
-        return head[: end + 1]
-    return head.rsplit(" ", 1)[0].rstrip(",;:") + "…"
+        return text[:end]
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def lead(summary: str) -> str:
+    """The first sentence of a description, which says what the company does."""
+
+    return shorten(summary[: next(_sentence_ends(summary), len(summary))], LEAD_LENGTH)
+
+
+def _sentence_ends(text: str) -> Iterator[int]:
+    for match in re.finditer(r"(\S+)[.!?] (?![a-z])", text):
+        word = match[1].lstrip("(").casefold()
+        # A single letter or a word with a full stop inside is an initial, as in "U.S.".
+        if len(word) > 1 and "." not in word and word not in _ABBREVIATIONS:
+            yield match.end() - 1
 
 
 def _text(value: object) -> str:

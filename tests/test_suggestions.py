@@ -338,6 +338,7 @@ def test_days_saved_without_company_facts_get_them_once(
         return {"country": "Finland", "longBusinessSummary": "Makes <b>things</b>."}
 
     monkeypatch.setattr(page_module, "yfinance_info", info)
+    monkeypatch.setattr(page_module, "_SECOND_TRY_SECONDS", 0.0)
 
     def known(view: SuggestionsView) -> bool:
         return view.today is not None and bool(view.today.rows[0].card.summary)
@@ -348,8 +349,60 @@ def test_days_saved_without_company_facts_get_them_once(
     assert [row.price for row in view.today.rows] == [
         f"{item.price:,.2f} {item.currency}" for item in picked.items
     ]
+    others = [item.ticker for item in picked.items[1:]]
+    _wait(paths, lambda _view: len(asked) >= 1 + 2 * len(others))
     load_suggestions(paths, today=DAY)
-    assert sorted(asked) == sorted(item.ticker for item in picked.items)
+    assert sorted(asked) == sorted([first, *others, *others])  # a silent name gets a second try
+
+
+def test_a_partial_answer_is_asked_for_again_and_keeps_what_was_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = _paths(tmp_path)
+    save_stored(paths.settings_path, StoredSettings(market="yfinance"))
+    picked = replace(_pick(), source="yfinance")
+    partial = {item.ticker: profile_from_info({"marketCap": 5e9}) for item in picked.items}
+    save_day(suggestions_path(paths), rules.with_profiles(picked, partial))
+    answers: list[dict[str, object]] = [{"marketCap": 7e9}]
+    asked: list[str] = []
+
+    def info(ticker: str) -> dict[str, object]:
+        asked.append(ticker)
+        return answers[-1]
+
+    monkeypatch.setattr(page_module, "yfinance_info", info)
+    monkeypatch.setattr(page_module, "_SECOND_TRY_SECONDS", 0.0)
+    _wait(paths, lambda _view: len(asked) == 2 * len(picked.items))
+    answers.append(
+        {
+            "marketCap": 9e9,
+            "industry": "Pumps",
+            "longBusinessSummary": "Makes pumps for ships. It has two plants.",
+        }
+    )
+    load_suggestions(paths, today=DAY)
+    assert len(asked) == 2 * len(picked.items)  # not again within the hour
+
+    monkeypatch.setattr(page_module, "_PROFILE_RETRY_SECONDS", 0.0)
+    view = _wait(paths, lambda item: item.today is not None and bool(item.today.rows[-1].lead))
+    assert view.today is not None
+    row = view.today.rows[-1]
+    assert (row.field, row.lead) == ("Pumps", "Makes pumps for ships.")
+    assert row.card.summary == "Makes pumps for ships. It has two plants."
+    assert dict(row.card.facts)["Market value"].startswith("5.0 billion")
+
+
+def test_the_list_says_what_a_company_does_and_the_card_admits_a_gap(tmp_path: Path) -> None:
+    paths = _paths(tmp_path)
+    _client, _token, text = _session(paths)
+    assert text.count('<p class="lead">') == rules.PER_DAY
+    assert "has not given a description" not in text
+    picked = replace(_pick(), day=date.today())
+    suggestions_path(paths).unlink()
+    save_day(suggestions_path(paths), picked)
+    _client, _token, text = _session(paths)
+    assert '<p class="lead">' not in text
+    assert text.count("has not given a description") == rules.PER_DAY
 
 
 def test_the_card_escapes_the_source_text_and_links_only_to_web_addresses(tmp_path: Path) -> None:

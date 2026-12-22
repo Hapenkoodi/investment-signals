@@ -33,7 +33,11 @@ from investment_signals.plugins.investing.indicators import (
     risk_indicators,
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError
-from investment_signals.plugins.investing.profile import Profile, profile_from_row
+from investment_signals.plugins.investing.profile import (
+    Profile,
+    merge_profiles,
+    profile_from_row,
+)
 from investment_signals.plugins.investing.watchlist import WatchlistError, clean_watch_ticker
 
 PER_DAY = 4
@@ -374,18 +378,19 @@ def load_days(path: Path) -> list[SuggestionDay]:
 
 
 def with_profiles(day: SuggestionDay, profiles: Mapping[str, Profile]) -> SuggestionDay:
-    """Add company facts to the names that have none. Nothing else changes."""
+    """Add the company facts that a name lacks. Nothing else changes."""
 
     return replace(
         day,
         items=tuple(
-            replace(item, profile=item.profile or profiles.get(item.ticker)) for item in day.items
+            replace(item, profile=merge_profiles(item.profile, profiles.get(item.ticker)))
+            for item in day.items
         ),
     )
 
 
 def save_profiles(path: Path, profiles: Mapping[str, Profile]) -> None:
-    """Add company facts to days that were saved without them."""
+    """Add company facts to days that were saved without them, or with only some."""
 
     with _save_lock:
         days = load_days(path)
