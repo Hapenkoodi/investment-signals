@@ -1236,6 +1236,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             "import_reminder": str(form.get("import_reminder", "")).lower() == "true",
             "last_nordnet_import": _last_import(paths),
             "mention_trend_source": form.get("mention_trend_source", "none"),
+            "dashboard_url": form.get("dashboard_url", ""),
         }
     )
 

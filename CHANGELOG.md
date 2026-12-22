@@ -7,6 +7,17 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.10] - 2026-12-23
+
+### Added
+
+- A weekly message for a phone. `investment-signals weekly` writes a brief with your saved settings and prints a short message: the summary, the number of alerts, the company dates of the next seven days, and a link to the brief. A scheduler you already have sends it. [docs/weekly.md](docs/weekly.md) shows how to get it to Telegram with OpenClaw.
+- A setting, and `INVESTMENT_DASHBOARD_URL`, for the address the link in the message starts with. Without it the message has no link.
+
+### Security
+
+- The message has no amounts, weights, or returns. A sentence with a link, a file reference, or an instruction to an AI model is left out of it. The app sends nothing itself and does not handle a bot token.
+
 ## [0.7.9] - 2026-12-22
 
 ### Added

@@ -7,7 +7,7 @@ when a key and a monthly point cap are set.
 from datetime import date, datetime
 
 from investment_signals.core.llm import poe_model_choices
-from investment_signals.core.storage import RunStore
+from investment_signals.core.storage import RunRecord, RunStore
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.settings import SettingsError, effective_settings, load_stored
 from investment_signals.web.jobs import JobBook
@@ -31,7 +31,7 @@ def start_daily_brief(jobs: JobBook, paths: WebPaths, *, today: date | None = No
         name = view_portfolio(paths).name
     except PortfolioError as exc:
         return f"No brief was started. {exc}"
-    if _written_on(paths, name, today or date.today()):
+    if poe_brief_of(paths, name, today or date.today()) is not None:
         return "Today's brief is already written. Start another one on the New run page."
     names = poe_model_choices(stored_models=stored.poe_models, stored_model=stored.poe_model)
     try:
@@ -41,18 +41,20 @@ def start_daily_brief(jobs: JobBook, paths: WebPaths, *, today: date | None = No
     return f"Writing today's brief with Poe ({job.model})."
 
 
-def _written_on(paths: WebPaths, portfolio: str, day: date) -> bool:
-    """Whether a Poe brief of this portfolio was finished on ``day``, in local time."""
+def poe_brief_of(paths: WebPaths, portfolio: str, day: date) -> RunRecord | None:
+    """The newest Poe brief of this portfolio finished on ``day``, in local time."""
 
     if not paths.db_path.exists():
-        return False
+        return None
     store = RunStore(paths.db_path)
     try:
-        return any(
-            run.provider == "poe"
-            and run.portfolio_name == portfolio
-            and datetime.fromisoformat(run.created_at).astimezone().date() == day
-            for run in store.list_runs()
-        )
+        for run in store.list_runs():
+            if (
+                run.provider == "poe"
+                and run.portfolio_name == portfolio
+                and datetime.fromisoformat(run.created_at).astimezone().date() == day
+            ):
+                return run
+        return None
     finally:
         store.close()

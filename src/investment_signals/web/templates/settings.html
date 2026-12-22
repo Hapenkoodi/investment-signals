@@ -82,6 +82,15 @@
       <p class="note">Off is the default. GDELT needs no key. It counts news mentions of the company name. A marker appears when the latest day is clearly above that name's own usual level. This is not a buy or sell signal. If GDELT does not answer, the page shows a notice and keeps working.</p>
     </section>
     <section class="panel">
+      <h2>Weekly message</h2>
+      <p class="note">The command <code>investment-signals weekly</code> writes a brief and prints a short message about it. A scheduler you already have, such as OpenClaw, runs it once a week and sends the message to your phone. The message has the summary, the number of alerts, and the dates of the coming week, but no amounts or weights.</p>
+      {% if overrides.dashboard_url %}<p class="note">{{ overrides.dashboard_url }} overrides the address saved here.</p>{% endif %}
+      <label>Address of this dashboard on your phone
+        <input name="dashboard_url" value="{{ stored.dashboard_url }}" maxlength="200" inputmode="url" placeholder="http://192.0.2.10:8000">
+      </label>
+      <p class="note">The message links to the brief at this address. Leave empty to send no link.</p>
+    </section>
+    <section class="panel">
       <h2>Poe</h2>
       {% if overrides.poe_model %}<p class="note">{{ overrides.poe_model }} overrides the model saved here.</p>{% endif %}
       <label>Poe model

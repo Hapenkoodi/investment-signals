@@ -70,6 +70,12 @@ A feed is text from outside. The address must be `https` on a public web site. T
 
 A brief shows the dates of the next 90 days and the releases of the last 14 days. Code writes the table. The model gets the titles and summaries without their figures, and its text goes through the same figure guardrail as the rest. The user's own `news/` and `reports/` files are read as before. With the setting off, the section and the fetching are both gone.
 
+## The weekly message
+
+`web/weekly.py` writes the brief and the text of the message, and `investment-signals weekly` prints it. Scheduling and sending are left to a tool that already does both, so there is no scheduler, bot token, or chat client here. The output stream has only the message. Everything else goes to the error stream.
+
+The message is read from the saved brief. The headline and the sentences are the model's. The alert counts and the dates come from the parts code wrote. Amounts, weights, and returns are left out, because a chat service can read the message. The model's text loses its markup, and a sentence with a link, a host name, a `MEDIA:` reference, or an instruction is left out. A failed run is a message too, so a quiet week and a broken job do not look the same. It gives the reason only when this app wrote it. Another error can quote the model or the portfolio, so it stays in the log.
+
 ## Company facts on the Indicators page
 
 The page behind the Indicators button starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.

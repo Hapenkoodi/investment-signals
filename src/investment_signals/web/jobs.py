@@ -24,6 +24,38 @@ STAGE_LABELS = {
 }
 
 
+def brief_config(paths: WebPaths, provider: str, model: str = "") -> BriefConfig:
+    """The brief of the private portfolio, with the saved settings."""
+
+    stored, _message = try_stored(paths.settings_path)
+    try:
+        chosen = effective_settings(stored)
+    except SettingsError:
+        chosen = None
+    news_dir, reports_dir = document_dirs(paths)
+    return BriefConfig(
+        portfolio_path=paths.portfolio_path,
+        provider=provider,
+        market=chosen.market if chosen is not None else "fixture",
+        market_dir=paths.market_dir,
+        news_dir=news_dir,
+        reports_dir=reports_dir,
+        transactions_path=paths.transactions_path if paths.transactions_path.exists() else None,
+        db_path=paths.db_path,
+        model=model or None,
+        include_watchlist=chosen.include_watchlist if chosen is not None else False,
+        company_feed=chosen.company_feed if chosen is not None else True,
+        feeds_path=feeds_path(paths),
+        holdings_from_transactions=chosen.holdings_from_transactions
+        if chosen is not None
+        else False,
+        watchlist_path=paths.watchlist_path,
+        web_search=stored.web_search,
+        reasoning_effort=stored.reasoning_effort,
+        point_limit=stored.monthly_point_limit,
+    )
+
+
 @dataclass
 class JobView:
     id: str
@@ -94,37 +126,7 @@ class JobBook:
         job = self.get(job_id)
         if job is None:
             return
-        stored, _message = try_stored(self.paths.settings_path)
-        try:
-            chosen = effective_settings(stored)
-        except SettingsError:
-            chosen = None
-        stored_market = chosen.market if chosen is not None else "fixture"
-        include = chosen.include_watchlist if chosen is not None else False
-        company_feed = chosen.company_feed if chosen is not None else True
-        from_trades = chosen.holdings_from_transactions if chosen is not None else False
-        news_dir, reports_dir = document_dirs(self.paths)
-        config = BriefConfig(
-            portfolio_path=self.paths.portfolio_path,
-            provider=job.provider,
-            market=stored_market,
-            market_dir=self.paths.market_dir,
-            news_dir=news_dir,
-            reports_dir=reports_dir,
-            transactions_path=self.paths.transactions_path
-            if self.paths.transactions_path.exists()
-            else None,
-            db_path=self.paths.db_path,
-            model=job.model or None,
-            include_watchlist=include,
-            company_feed=company_feed,
-            feeds_path=feeds_path(self.paths),
-            holdings_from_transactions=from_trades,
-            watchlist_path=self.paths.watchlist_path,
-            web_search=stored.web_search,
-            reasoning_effort=stored.reasoning_effort,
-            point_limit=stored.monthly_point_limit,
-        )
+        config = brief_config(self.paths, job.provider, job.model)
         previous = os.environ.get("POE_MODEL")
         if job.provider == "poe" and job.model:
             os.environ["POE_MODEL"] = job.model
