@@ -35,6 +35,7 @@ from investment_signals.plugins.investing.imports import BrokerImportError
 from investment_signals.plugins.investing.lookthrough import format_weight_text, parse_weight_text
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
+from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.suggestions import SuggestionError
 from investment_signals.plugins.investing.watchlist import (
     WatchlistError,
@@ -70,6 +71,13 @@ from investment_signals.web.paths import WebPaths
 from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
+from investment_signals.web.prices_page import load_prices_page
+from investment_signals.web.pricing import (
+    CombineError,
+    PriceEntry,
+    link_ticker,
+    save_manual_prices,
+)
 from investment_signals.web.render import render_brief_html
 from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
@@ -431,6 +439,79 @@ def create_app(paths: WebPaths) -> FastAPI:
                 **_holding_context(paths),
             )
         return RedirectResponse("/watchlist", status_code=303)
+
+    def prices_page(
+        request: Request, error: str = "", status: int = 200, **typed: Any
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "prices.html",
+            status=status,
+            title="Prices",
+            nav="portfolio",
+            sub="prices",
+            view=load_prices_page(paths, **typed),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/prices", response_class=HTMLResponse)
+    def prices(request: Request) -> HTMLResponse:
+        return prices_page(request)
+
+    @app.post("/prices/link")
+    async def link_price_ticker(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+
+        def text(name: str) -> str:
+            return str(form.get(name, "")).strip()
+
+        try:
+            link_ticker(
+                paths.portfolio_path,
+                paths.transactions_path,
+                text("key"),
+                text("ticker"),
+                text("currency"),
+                name=text("name"),
+                combine=text("combine") == "yes",
+            )
+        except (FormError, PortfolioError) as exc:
+            return prices_page(
+                request,
+                f"{text('key')}: {exc}",
+                400,
+                link={
+                    "key": text("key"),
+                    "ticker": text("ticker"),
+                    "currency": text("currency"),
+                    "name": text("name"),
+                },
+                ask_combine=isinstance(exc, CombineError),
+            )
+        return RedirectResponse("/prices?done=linked", status_code=303)
+
+    @app.post("/prices")
+    async def save_prices(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        columns = [[str(item) for item in form.getlist(name)] for name in ("key", "price", "day")]
+        if len({len(column) for column in columns}) != 1:
+            return prices_page(request, "The form was incomplete. Nothing was saved.", 400)
+        entries = [
+            PriceEntry(key=key, price=price, day=day)
+            for key, price, day in zip(*columns, strict=True)
+        ]
+        try:
+            changed = save_manual_prices(paths.portfolio_path, paths.transactions_path, entries)
+        except (FormError, PortfolioError) as exc:
+            return prices_page(request, str(exc), 400, entries=entries)
+        return RedirectResponse(
+            "/prices?done=saved" if changed else "/prices?done=same", status_code=303
+        )
 
     @app.post("/cash")
     async def save_cash(request: Request) -> Response:

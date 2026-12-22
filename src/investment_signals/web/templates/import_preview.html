@@ -15,6 +15,9 @@
   {% for note in preview.notes %}
   <p class="note">{{ note }}</p>
   {% endfor %}
+  {% if "No holding with this ISIN" in preview.notes | join(" ") %}
+  <p class="note">After saving, link these to a market ticker or enter their prices on the <a href="/prices">Prices page</a>.</p>
+  {% endif %}
   {% if preview.skipped %}
   <p class="note">Skipped: {{ preview.skipped | join(", ") }}</p>
   {% endif %}

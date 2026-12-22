@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% macro security(row) %}
+<strong>{{ row.key }}</strong>
+{% if row.name %}<br>{{ row.name }}{% endif %}
+{% if row.isin %}<br><small>{{ row.isin }}</small>{% endif %}
+{% endmacro %}
+{% macro price_cells(row) %}
+<td class="price-cell" data-label="Euro price and its date">
+  <input type="hidden" name="key" value="{{ row.key }}" form="manual-prices">
+  <input name="price" value="{{ row.price_text }}" inputmode="decimal" form="manual-prices" aria-label="Price of {{ row.key }} in euros">
+  <input name="day" type="date" value="{{ row.day_text }}" max="{{ view.last_day }}" form="manual-prices" aria-label="Price date of {{ row.key }}">
+</td>
+{% endmacro %}
+{% macro link_form(row) %}
+<form class="link-form" method="post" action="/prices/link">
+  {% include "csrf.html" %}
+  <input type="hidden" name="key" value="{{ row.key }}">
+  <input name="ticker" value="{{ row.ticker_text }}" maxlength="16" required list="known-tickers" autocomplete="off" placeholder="Ticker" aria-label="Yahoo ticker for {{ row.key }}">
+  <select name="currency" aria-label="Currency of the price for {{ row.key }}">
+    {% for code in view.currencies %}
+    <option value="{{ code }}" {% if code == row.currency %}selected{% endif %}>{{ code }}</option>
+    {% endfor %}
+  </select>
+  {% if not row.in_file %}
+  <input class="link-name" name="name" value="{{ row.name_text }}" maxlength="80" placeholder="Name (optional)" aria-label="Name for {{ row.key }}">
+  {% endif %}
+  {% if row.ask_combine %}
+  <label class="link-combine"><input type="checkbox" name="combine" value="yes"> Same security, combine them</label>
+  {% endif %}
+  <button type="submit">Link</button>
+</form>
+{% endmacro %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Prices</h1>
+      <p class="lede">Where the price of each holding comes from. Link a security to its Yahoo Finance ticker, or enter a fund's unit price yourself. Everything is saved in the local files on this machine.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  {% if not error %}
+  {% if done == "linked" %}<p class="hint" role="status">The ticker was linked, and the trades follow it. With live prices, its price arrives with the next background refresh.</p>{% endif %}
+  {% if done == "saved" %}<p class="hint" role="status">The prices were saved.</p>{% endif %}
+  {% if done == "same" %}<p class="hint" role="status">No price had changed.</p>{% endif %}
+  {% endif %}
+  <form id="manual-prices" method="post" action="/prices">{% include "csrf.html" %}</form>
+  <datalist id="known-tickers">
+    {% for ticker in view.tickers %}<option value="{{ ticker }}"></option>{% endfor %}
+  </datalist>
+
+  {% if not view.error %}
+  <section class="panel">
+    <h2>Needs a price</h2>
+    {% if view.needed %}
+    <p class="meta">Link a ticker, or enter a euro price and its date. The currency is the one Yahoo quotes the security in. Linking also moves the trades to the new ticker and keeps the ISIN, so the next Nordnet import finds it.</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow price-table">
+        <thead>
+          <tr><th>Security</th><th class="num">Quantity</th><th class="num">Cost</th><th>Yahoo ticker</th><th>Euro price and its date</th></tr>
+        </thead>
+        <tbody>
+          {% for row in view.needed %}
+          <tr>
+            <td data-label="">{{ security(row) }}<br><small>{{ row.note }}</small></td>
+            <td class="num" data-label="Quantity">{{ row.units }}</td>
+            <td class="num" data-label="Cost">{{ row.cost }}</td>
+            <td data-label="Yahoo ticker">{{ link_form(row) }}</td>
+            {{ price_cells(row) }}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p><button type="submit" form="manual-prices">Save prices</button></p>
+    {% else %}
+    <p class="meta">Every holding has a price.</p>
+    {% endif %}
+  </section>
+
+  {% if view.manual %}
+  <section class="panel">
+    <h2>Manual prices</h2>
+    <p class="meta">Update as many as you like and save them together. If one row has a mistake, nothing is saved.</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow price-table">
+        <thead>
+          <tr><th>Security</th><th class="num">Quantity</th><th>Euro price and its date</th></tr>
+        </thead>
+        <tbody>
+          {% for row in view.manual %}
+          <tr>
+            <td data-label="">{{ security(row) }}</td>
+            <td class="num" data-label="Quantity">{{ row.units }}</td>
+            {{ price_cells(row) }}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p><button type="submit" form="manual-prices">Save prices</button></p>
+  </section>
+  {% endif %}
+
+  {% if view.exchange %}
+  <section class="panel">
+    <h2>Exchange prices</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow price-table">
+        <thead>
+          <tr><th>Security</th><th class="num">Latest price</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+          {% for row in view.exchange %}
+          <tr>
+            <td data-label="">{{ security(row) }}{% if row.note %}<br><small class="marker">{{ row.note }}</small>{% endif %}</td>
+            <td class="num" data-label="Latest price">{{ row.price }}</td>
+            <td class="when" data-label="Date">{{ row.day }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if view.manual or view.exchange %}
+  <details class="panel" id="change-ticker" {% if (view.manual + view.exchange) | selectattr("ticker_text") | list %}open{% endif %}>
+    <summary>Change the ticker of another holding</summary>
+    <p class="meta">Use this when a holding was linked to the wrong security. Its trades move to the new ticker too.</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow price-table">
+        <thead><tr><th>Security</th><th>New Yahoo ticker</th></tr></thead>
+        <tbody>
+          {% for row in view.manual + view.exchange if row.in_file %}
+          <tr><td data-label="">{{ security(row) }}</td><td data-label="New Yahoo ticker">{{ link_form(row) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+  {% endif %}
+{% endblock %}

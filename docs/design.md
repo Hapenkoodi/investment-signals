@@ -50,6 +50,10 @@ Each fund and ETF on the portfolio page shows its ongoing charge as a percent, t
 
 The portfolio page accepts Nordnet's own export. The preview lists each parsed row as new, changed, removed, or unchanged against the transactions file. The file is written only after confirmation, with the same parser the command line uses. A monthly reminder is optional. When it is on, the portfolio page asks for this month's export until an import is saved. The reminder is not sent to a phone.
 
+## Prices and ISINs
+
+The Prices page sorts every holding by its price: needs one, manual, or exchange. A holding needs attention when nothing prices it, or when its manual price is more than 31 days old. An ISIN that is only in the trades is listed too. Linking to a ticker changes the holding and its rows in the transactions file in one step, because a holding under a ticker with trades under an ISIN would lose its cost and tax lots. Only the ticker cells of the transactions change. Both files are written beside the originals and checked with the tax library before they replace them. Two positions are combined only when the owner confirms it, unless the holding already names that ISIN. The page does not check the ticker with Yahoo, because a page request makes no network call. The background refresh fetches the price, and a ticker without one stays on the list. Manual prices are saved all together or not at all. The public demo has no Prices page.
+
 ## Market sentiment
 
 The portfolio page shows a gauge from 0 to 100 and the components behind it. The score is the average of the components the price source can supply. Volatility uses VIX: 12 or lower scores 100, 32 or higher scores 0. Momentum is the index close against its 125-session average. Breadth is a proxy, equal-weight versus cap-weight, not an advance/decline count. A missing component is left blank and left out of the average. The page says the gauge is our own calculation, not CNN's Fear & Greed Index, and that it describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out. The demo series are made up.

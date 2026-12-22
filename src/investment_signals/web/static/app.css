@@ -401,6 +401,17 @@ button, .button {
   font-weight: 600;
 }
 
+/* The Prices page: small forms inside table rows. */
+.price-table input, .price-table select { padding: 8px 10px; }
+.price-table input[name="price"] { width: 8.5rem; }
+.price-table input[name="day"] { width: 10rem; }
+.price-cell input { margin: 0 2px 6px 0; }
+.link-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; max-width: 340px; }
+.link-form input[name="ticker"] { width: 8.5rem; }
+.link-form .link-name { flex: 1 0 60%; width: 8.5rem; }
+.link-form button { padding: 8px 14px; }
+.link-combine { display: flex; flex: 1 0 100%; align-items: center; }
+
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 button.quiet, .button.quiet {
@@ -693,6 +704,10 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .suggestions td.wide { display: block; text-align: left; }
   .suggestions td.wide::before { display: block; margin-bottom: 4px; }
   .gantt-row { grid-template-columns: minmax(0, 1fr); }
+  .price-table td { align-items: center; }
+  .price-table .price-cell, .price-table td:has(.link-form) { display: block; text-align: left; }
+  .price-table .price-cell::before, .price-table td:has(.link-form)::before { display: block; margin-bottom: 6px; }
+  .link-form { max-width: none; }
 }
 
 /* Ten columns: let the headings wrap so that dates and amounts do not. */

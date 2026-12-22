@@ -7,6 +7,20 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.3] - 2026-12-22
+
+### Added
+
+- A Prices page under Portfolio shows where the price of each holding comes from. It lists first what still needs one: a holding known only by ISIN, an ISIN that is only in the trades, a ticker with no saved price, and a manual price more than 31 days old.
+- A security can be linked to its Yahoo Finance ticker on that page. The holding and its trades move to the ticker in the same step, and the ISIN is kept, so the next Nordnet import finds it. An ISIN that is only in the trades becomes a holding with the units and cost of its open lots. Combining two positions is asked first.
+- Manual euro prices of several funds can be updated and saved together. If one row has a mistake, nothing is saved.
+- The page points out a holding whose currency is not the one the price source quotes.
+
+### Changed
+
+- The missing-price note on the portfolio page and the Nordnet import preview link to the Prices page.
+- The roadmap in the README: 1.0 is the version with a login, and the forest plugin comes after it.
+
 ## [0.7.2] - 2026-12-22
 
 ### Added

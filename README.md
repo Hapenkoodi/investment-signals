@@ -108,7 +108,7 @@ flowchart LR
     FAKE[Fake provider]
   end
 
-  FOREST[Forest listings] -. v0.8 .-> ORCH
+  FOREST[Forest listings] -. after 1.0 .-> ORCH
 ```
 
 PydanticAI is the default agent runtime. The pipeline only depends on a text-completion port, so tests run the same agents against a scripted `FunctionModel`. OpenAI, Anthropic, and Ollama are constructed in `build_model` and are not required for this version.
@@ -245,6 +245,8 @@ uv run investment-signals watchlist remove SAGA.EX
 The page also suggests up to four new names a day, picked by rules in code from rising prices ([docs/design.md](docs/design.md#watchlist-suggestions)). Each one shows why it is there, its financial ratios, and its risk figures. Tick the ones you want and add them with one button. The day's list is saved in `data/private/suggestions.json` and stays the same all day, and earlier days are on the same page. A list is made only on a day when you open the page. With live prices the candidates come from Yahoo's stock screener. A suggestion is not investment advice.
 
 "Total return" on the portfolio page shows how the holdings have done with dividends included, next to one index over the same period. The return is time-weighted, so money you add or take out does not count as a return. Trading fees, taxes, and cash are left out. Choose the index in Settings: MSCI World (the default, followed through an accumulating ETF), S&P 500, OMX Helsinki, OMX Helsinki 25, or none. OMX Helsinki 25 is available only without dividends, and the page says so. A holding with no saved prices, or a received dividend that the price source does not have, marks the figure as Incomplete and is named. Nothing is filled in by guessing ([docs/design.md](docs/design.md#total-return-and-the-comparison-index)). The comparison is not investment advice.
+
+The Prices page under Portfolio shows where each price comes from, and lists first the holdings that have none. Nordnet exports have ISINs but no tickers, so an unmapped security ends up there. Link it to its Yahoo Finance ticker, or enter a euro price and its date. Linking moves the holding and its trades to the ticker together and keeps the ISIN for the next import. An ISIN is never sent to Yahoo ([docs/design.md](docs/design.md#prices-and-isins)).
 
 Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, the theme default, the display currency, and the comparison index. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server binds to `127.0.0.1` unless `--host` says otherwise.
 
@@ -411,9 +413,11 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 - **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
 - **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
-- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, and 0.7.2 adds the total return and a comparison index. The rest follows as 0.7.3, 0.7.4, and so on: a scheduled weekly brief, delivery to a phone, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
-- **v0.8.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
-- **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not part of v0.7 or v0.8.
+- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, and 0.7.3 adds the Prices page for ISINs and fund prices. The rest follows as 0.7.4, 0.7.5, and so on: target weights and a rebalancing calculator, an earnings, dividend, and news feed, a scheduled weekly brief, delivery to a phone, price and risk alerts, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
+- **v1.0.** A login for the dashboard. It is the last step before 1.0. The number 0.8 is not used.
+- **v1.1–v1.5.** In order: a security master, data quality and lineage, an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
+- **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
+- **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
 ## Broker CSV import
 
@@ -427,7 +431,7 @@ uv run investment-signals import-csv --source nordnet \
 ```
 
 - The export is the full history, so it replaces `data/private/transactions.csv`. `--replace` is required when that file already has trades.
-- Nordnet has no exchange tickers, only names and ISINs. Add `isin:` to each holding in the portfolio, and trades are written under that holding's ticker. Securities without a matching holding stay keyed by ISIN, and the command lists them. An ISIN is not sent to Yahoo, because Yahoo resolves it as a search and can return another security or none. Such a holding has no price until it gets a Yahoo ticker or a manual euro price.
+- Nordnet has no exchange tickers, only names and ISINs. Add `isin:` to each holding in the portfolio, and trades are written under that holding's ticker. Securities without a matching holding stay keyed by ISIN, and the command lists them. An ISIN is not sent to Yahoo, because Yahoo resolves it as a search and can return another security or none. Such a holding has no price until it gets a Yahoo ticker or a manual euro price. Both can be given on the Prices page.
 - Trades are written in euros from Nordnet's euro amount, fees included. `OSINKO` rows are dividends, and a `LÄHDEVERO` row on the same day is their foreign tax. A `LÄHDEVERO` row on a deposit-interest day, `ENNAKKOPIDÄTYS`, and cash rows are skipped. A reinvested distribution is a buy.
 - `JÄTTÖ SIIRTO`, shares transferred in from elsewhere, carries no cost in the export. `--transfer-cost close` uses that day's unadjusted closing price for holdings with a ticker, which suits shares received from an employer. Otherwise the cost is zero and the deemed acquisition cost applies on sale.
 - A fund conversion (`VAIHTO AP-OTTO` and `VAIHTO AP-JÄTTÖ` on one day) moves the earlier lots to the new fund, quantities scaled by the conversion ratio and euro cost kept.
