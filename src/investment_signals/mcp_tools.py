@@ -8,27 +8,22 @@ hypothetical sale in memory and asks ``fi_tax`` for the result.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from fi_tax import calculate_taxes, load_transactions
+from fi_tax import calculate_taxes, load_transactions, simulate_sale
 from fi_tax.errors import TaxInputError
 from fi_tax.models import Transaction
 from fi_tax.year_end import build_year_end
 from investment_signals.core.guardrails import injection_phrase
 from investment_signals.core.memory import HashingEmbedder, SqliteVectorStore, chunk_text
-from investment_signals.plugins.investing.manual_prices import (
-    load_manual_prices,
-    manual_prices_path,
-    mark_portfolio,
-)
 from investment_signals.plugins.investing.market import MarketDataError
-from investment_signals.plugins.investing.models import Portfolio
+from investment_signals.plugins.investing.models import Portfolio, RiskReport
 from investment_signals.plugins.investing.portfolio import PortfolioError
-from investment_signals.plugins.investing.risk import RiskError, compute_risk
+from investment_signals.plugins.investing.risk import RiskError
 from investment_signals.web.paths import WebPaths, document_dirs, ensure_demo_files
-from investment_signals.web.snapshot import open_market, view_portfolio
+from investment_signals.web.snapshot import marked_holdings, unit_prices
 
 TOOLS: tuple[dict[str, Any], ...] = (
     {
@@ -68,13 +63,16 @@ TOOLS: tuple[dict[str, Any], ...] = (
         "name": "sale_preview",
         "description": (
             "What a sale of one holding would do to this year's tax, at the "
-            "latest euro price. The sale is not recorded. Not tax advice."
+            "latest euro price: actual and deemed cost lot by lot, the 1,000 euro "
+            "limit, and how losses are used. The sale is not recorded. Not tax advice."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "ticker": {"type": "string"},
                 "quantity": {"type": "number"},
+                "fee_eur": {"type": "number"},
+                "account": {"type": "string"},
             },
             "required": ["ticker", "quantity"],
             "additionalProperties": False,
@@ -120,7 +118,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None, paths: WebPaths) -> d
         year = args.get("year")
         return _tax_year(paths, int(year) if year is not None else date.today().year)
     if name == "sale_preview":
-        return _sale_preview(paths, str(args.get("ticker") or ""), args.get("quantity"))
+        return _sale_preview(paths, args)
     return _search_documents(paths, str(args.get("query") or ""), int(args.get("limit") or 4))
 
 
@@ -179,73 +177,86 @@ def _tax_year(paths: WebPaths, year: int) -> dict[str, Any]:
     }
 
 
-def _sale_preview(paths: WebPaths, ticker: str, quantity: object) -> dict[str, Any]:
-    key = ticker.strip().upper()
-    try:
-        shares = Decimal(str(quantity))
-    except Exception as exc:
-        raise ToolError("quantity must be a number") from exc
-    if shares <= 0:
-        raise ToolError("quantity must be positive")
+def _sale_preview(paths: WebPaths, args: dict[str, Any]) -> dict[str, Any]:
+    key = str(args.get("ticker") or "").strip().upper()
+    shares = _amount(args.get("quantity"), "quantity")
+    fee = _amount(args.get("fee_eur") or 0, "fee_eur")
     portfolio, risk, unpriced = _marked(paths)
     holding = next((item for item in portfolio.holdings if item.ticker == key), None)
     if holding is None:
         raise ToolError(f"{key} is not in the portfolio")
-    if shares > Decimal(str(holding.shares)):
-        raise ToolError(f"{key} has only {holding.shares} units")
-    if risk is None or key in unpriced:
+    unit = unit_prices(risk).get(key)
+    if unit is None or key in unpriced:
         raise ToolError(f"no price for {key}")
-    snapshot = next(item for item in risk.holdings if item.ticker == key)
-    unit = Decimal(str(snapshot.market_value_eur)) / Decimal(str(snapshot.shares))
     trades = _trades(paths)
-    before = calculate_taxes(trades) if trades else None
-    sale = Transaction.model_validate(
-        {
-            "trade_date": date.today(),
-            "account": holding.account,
-            "ticker": key,
-            "action": "sell",
-            "quantity": shares,
-            "unit_price": unit.quantize(Decimal("0.0001")),
-            "currency": "EUR",
-            "fee": Decimal("0"),
-            "fx_rate_to_eur": Decimal("1"),
-            "instrument": holding.instrument,
-        }
-    )
     try:
-        after = calculate_taxes([*trades, sale])
+        account = _sale_account(trades, key, str(args.get("account") or ""), holding.account)
+        result = simulate_sale(
+            trades,
+            account=account,
+            ticker=key,
+            quantity=shares,
+            unit_price_eur=unit,
+            fee_eur=fee,
+            sold_on=date.today(),
+        )
     except TaxInputError as exc:
-        raise ToolError(f"the trades cannot cover that sale of {key}: {exc}") from exc
-    year = date.today().year
-    before_year = build_year_end(before, year)
-    after_year = build_year_end(after, year)
-    before_tax = _year_tax(before, year)
-    after_tax = _year_tax(after, year)
-    lots = [
-        {
-            "acquired_on": lot.acquired_on.isoformat(),
-            "quantity": str(lot.quantity),
-            "gain_eur": _money(lot.gain_eur),
-            "method": lot.method,
-        }
-        for lot in after_year.lots
-        if lot.ticker == key and lot.sold_on == date.today()
-    ]
+        raise ToolError(f"cannot preview that sale of {key}: {exc}") from exc
+    before, after = result.before, result.after
     return {
         "ticker": key,
+        "account": account,
         "quantity": str(shares),
         "unit_price_eur": _money(unit),
-        "proceeds_eur": _money(unit * shares),
-        "lots": lots,
-        "tax_before_eur": before_tax,
-        "tax_after_eur": after_tax,
-        "tax_change_eur": _delta(after_tax, before_tax),
-        "headroom_before_eur": _money(before_year.headroom_eur),
-        "headroom_after_eur": _money(after_year.headroom_eur),
+        "proceeds_eur": _money(result.proceeds_eur),
+        "fee_eur": _money(result.fee_eur),
+        "gain_eur": _money(result.gain_eur),
+        "lots": [
+            {
+                "acquired_on": lot.acquired_on.isoformat(),
+                "quantity": str(lot.quantity),
+                "actual_cost_eur": _money(lot.actual_deduction_eur),
+                "deemed_cost_eur": _money(lot.deemed_deduction_eur),
+                "method": lot.method,
+                "gain_eur": _money(lot.gain_eur),
+            }
+            for lot in result.lots
+        ],
+        "tax_before_eur": _money(before.tax_eur),
+        "tax_after_eur": _money(after.tax_eur),
+        "tax_change_eur": _money(result.tax_change_eur),
+        "headroom_before_eur": _money(before.headroom_eur),
+        "headroom_after_eur": _money(after.headroom_eur),
+        "losses_used_on_gains_eur": _money(after.losses_on_gains_eur),
+        "losses_used_on_other_income_eur": _money(after.losses_on_other_income_eur),
+        "losses_left_eur": _money(after.losses_left_eur),
+        "equity_savings_account": result.inside_equity_savings_account,
         "recorded": False,
         "note": ("The sale is not recorded. The price is the latest euro price. Not tax advice."),
     }
+
+
+def _sale_account(trades: list[Transaction], ticker: str, asked: str, held_in: str) -> str:
+    """The account whose lots are sold: the one asked for, or the only sensible one."""
+
+    accounts = [name for name, held in calculate_taxes(trades).open_lots if held == ticker]
+    for wanted in (asked, held_in):
+        if wanted.strip().casefold() in accounts:
+            return wanted.strip().casefold()
+        if wanted is asked and asked.strip():
+            raise TaxInputError(f"no open lots in account {asked}")
+    if len(accounts) > 1:
+        raise TaxInputError(f"name the account, one of: {', '.join(sorted(accounts))}")
+    if not accounts:
+        raise TaxInputError("the transactions have no open lots for it")
+    return accounts[0]
+
+
+def _amount(value: object, name: str) -> Decimal:
+    try:
+        return Decimal(str(value))
+    except InvalidOperation as exc:
+        raise ToolError(f"{name} must be a number") from exc
 
 
 def _search_documents(paths: WebPaths, query: str, limit: int) -> dict[str, Any]:
@@ -281,36 +292,11 @@ def _search_documents(paths: WebPaths, query: str, limit: int) -> dict[str, Any]
     }
 
 
-def _marked(paths: WebPaths) -> tuple[Portfolio, Any, list[str]]:
+def _marked(paths: WebPaths) -> tuple[Portfolio, RiskReport | None, list[str]]:
     try:
-        portfolio = view_portfolio(paths)
-    except PortfolioError as exc:
+        return marked_holdings(paths)
+    except (PortfolioError, MarketDataError, RiskError) as exc:
         raise ToolError(str(exc)) from exc
-    market = open_market(paths)
-    book = load_manual_prices(manual_prices_path(paths.portfolio_path))
-    priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
-        portfolio, market, book
-    )
-    if not priced:
-        return portfolio, None, unpriced
-    covered = Portfolio(
-        name=portfolio.name,
-        base_currency=portfolio.base_currency,
-        cash_eur=portfolio.cash_eur,
-        holdings=priced,
-    )
-    try:
-        risk = compute_risk(
-            covered,
-            prices,
-            fx,
-            sectors,
-            euro_marks=marks,
-            mark_as_of=mark_as_of,
-        )
-    except (MarketDataError, RiskError) as exc:
-        raise ToolError(str(exc)) from exc
-    return portfolio, risk, unpriced
 
 
 def _holding_figures(item: Any) -> dict[str, Any]:
@@ -341,21 +327,6 @@ def _trades(paths: WebPaths) -> list[Transaction]:
         return list(load_transactions(paths.transactions_path))
     except TaxInputError as exc:
         raise ToolError(str(exc)) from exc
-
-
-def _year_tax(report: Any, year: int) -> str | None:
-    if report is None:
-        return None
-    found = next((item for item in report.years if item.year == year), None)
-    if found is None:
-        return None
-    return _money(found.tax_after_credit_eur)
-
-
-def _delta(after: str | None, before: str | None) -> str | None:
-    if after is None or before is None:
-        return None
-    return _money(Decimal(after) - Decimal(before))
 
 
 def _money(value: object) -> str:

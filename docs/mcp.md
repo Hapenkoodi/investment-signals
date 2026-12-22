@@ -9,7 +9,7 @@ The tools are read-only:
 | `portfolio_summary` | Total value, cash, and each holding's euro value and return. |
 | `holding_return` | One holding's quantity, value, cost, and return versus cost. |
 | `tax_year` | One year's realized gains and losses, the 1,000 euro rule, and the tax estimate. |
-| `sale_preview` | The tax effect of selling a quantity at the latest euro price. The sale is not recorded. |
+| `sale_preview` | The tax effect of selling a quantity at the latest euro price, with the same calculation as the dashboard's sale simulator: actual and deemed cost lot by lot, the 1,000 euro limit, and how losses are used. `fee_eur` and `account` are optional. The sale is not recorded. |
 | `search_documents` | Local news and report excerpts. A document that tries to override the instructions is dropped and named. |
 
 There is no buy, sell, or order tool.

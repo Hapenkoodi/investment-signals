@@ -26,7 +26,8 @@ LIMITATIONS = (
     "Loss-harvest notes use the cost basis on the portfolio file. That file has "
     "no acquisition date, so the 20 percent and 40 percent deemed acquisition "
     "cost is not applied to the hint. Sale rows that come from the transaction "
-    "file do compare the two methods, lot by lot.",
+    "file, and the sale simulator on the Tax page, do compare the two methods, "
+    "lot by lot.",
     "The portfolio and the transaction file are not reconciled. Open lots in "
     "the file may not be the positions in this brief.",
     "The foreign tax credit is capped at the Finnish tax on the taxable dividend "

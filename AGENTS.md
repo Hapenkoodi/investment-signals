@@ -6,8 +6,8 @@ These rules apply to every change in this repository, by a person or an agent.
 
 The owner reads the version in the dashboard footer to know which fixes the running copy has. So every pull request that changes behavior raises the version in the same pull request:
 
-- **Patch** (0.6.0 → 0.6.1) for a bug fix, and for each feature on the way to the next planned version.
-- **Minor** (0.6.x → 0.7.0) when a planned version from the project plan is complete. The owner decides that.
+- **Patch** (0.7.0 → 0.7.1) for a bug fix, and for each further feature of the current planned version.
+- **Minor** (0.6.x → 0.7.0) when the owner says that the next planned version from the project plan starts.
 - No bump for documentation, tests, or CI only.
 
 Change all of these together:

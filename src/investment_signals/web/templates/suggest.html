@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% macro sale_table(rows) %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow sale-lots">
+        <thead>
+          <tr>
+            <th>Holding</th>
+            <th class="num">Sell</th>
+            <th class="num">Selling price</th>
+            <th class="num">Gain or loss</th>
+            <th class="num">Tax saved</th>
+            <th class="num">Fees</th>
+            <th class="num">Saved after fees</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td data-label=""><a href="{{ row.link }}">{{ row.name }}</a> <small>{{ row.account }}</small></td>
+            <td class="num" data-label="Sell">{{ row.quantity }} units</td>
+            <td class="num" data-label="Selling price">{{ row.proceeds }}</td>
+            <td class="num {{ row.gain_class }}" data-label="Gain or loss">{{ row.gain }}</td>
+            <td class="num" data-label="Tax saved">{{ row.saved }}</td>
+            <td class="num" data-label="Fees">{{ row.fees }}</td>
+            <td class="num" data-label="Saved after fees"><strong>{{ row.net }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+{% endmacro %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Sale suggestions</h1>
+      <p class="lede">Sales that would lower your tax. Only tax is considered, not whether a holding is worth keeping. This is not investment advice or tax advice, and nothing is saved. Select a holding in a table to open that sale in the simulator.</p>
+    </div>
+    <a class="button" href="/tax">Back to tax</a>
+  </div>
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  <article class="panel">
+    <form class="grid-form" method="get" action="/tax/suggestions">
+      <label>Year of the sale
+        <select name="year">
+          {% for item in view.years %}
+          <option value="{{ item }}" {% if item == view.year %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Fee per trade, EUR
+        <input type="number" name="fee" min="0" step="any" inputmode="decimal" placeholder="0" value="{{ view.fee }}">
+      </label>
+      <div class="form-end"><button type="submit">Update</button></div>
+    </form>
+    {% if not view.error and view.has_lots %}
+    <p class="meta">{{ view.basis }} Room under the 1,000 EUR limit: {{ view.headroom }}. Tax for the year so far: {{ view.tax }}.</p>
+    {% endif %}
+  </article>
+  {% if not view.error and not view.has_lots %}
+  <section class="panel empty-state">
+    <h2>No purchases to sell from</h2>
+    <p>The suggestions need your purchases with their dates and prices. Add them on the Transactions page, or import a Nordnet export on the portfolio page.</p>
+    <p><a class="button" href="/transactions">Go to transactions</a></p>
+  </section>
+  {% elif not view.error %}
+  <article class="panel">
+    <h2>Tax-free sale under 1,000 EUR</h2>
+    <p class="meta">When the year's selling prices are at most 1,000 EUR in total, gains are not taxed. You can buy the same units back: the new purchase price is higher, so a later sale is taxed less. The ten-year holding period then starts again.</p>
+    {% if view.tax_free %}
+    {{ sale_table(view.tax_free) }}
+    {% if view.tax_free_total %}<p class="meta">{{ view.tax_free_total }}</p>{% endif %}
+    <p class="note">The best result with at most two sales. The saving is 30% of the gain, compared with a taxed sale on the same day, less one fee to sell and one to buy back. Every sale of the year counts towards the limit, also other assets and sales at another broker. If you go over it later in the year, these gains are taxed too.</p>
+    {% else %}
+    <p class="empty">{{ view.tax_free_empty }}</p>
+    {% endif %}
+  </article>
+  <article class="panel">
+    <h2>Use a loss this year</h2>
+    <p class="meta">A loss is deducted from the year's capital gains first and then from other capital income, such as dividends. Each row is calculated as the only new sale, so do not add them up. They also use the 1,000 EUR limit.</p>
+    {% if view.losses %}
+    {{ sale_table(view.losses) }}
+    <p class="note">Do not sell at a loss and buy the same shares back the same day at about the same price. The Tax Administration does not accept such a loss unless the trade has another real reason (<a href="https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48262/arvopaperien-luovutusten-verotus4/">guide, section 25.2</a>).</p>
+    {% else %}
+    <p class="empty">{{ view.losses_empty }}</p>
+    {% endif %}
+  </article>
+  <article class="panel">
+    <h2>Worth waiting for</h2>
+    <p class="meta">After ten years, 40% of the selling price can be deducted instead of 20%. These lots reach ten years within a year, and waiting would lower the tax if the price stays the same.</p>
+    {% if view.waiting %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow sale-lots">
+        <thead>
+          <tr>
+            <th>Holding</th>
+            <th>Acquired</th>
+            <th>Ten years on</th>
+            <th class="num">Quantity</th>
+            <th class="num">Taxed gain now</th>
+            <th class="num">Taxed gain then</th>
+            <th class="num">Tax saved</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in view.waiting %}
+          <tr>
+            <td data-label=""><a href="{{ row.link }}">{{ row.name }}</a> <small>{{ row.account }}</small></td>
+            <td data-label="Acquired">{{ row.acquired_on }}</td>
+            <td data-label="Ten years on">{{ row.long_from }}</td>
+            <td class="num" data-label="Quantity">{{ row.quantity }}</td>
+            <td class="num" data-label="Taxed gain now">{{ row.gain_now }}</td>
+            <td class="num" data-label="Taxed gain then">{{ row.gain_then }}</td>
+            <td class="num" data-label="Tax saved"><strong>{{ row.saved }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No lot reaches ten years within a year with a benefit from waiting.</p>
+    {% endif %}
+  </article>
+  {% if view.left_out %}
+  <p class="meta">Not included: {{ view.left_out|join(", ") }}. There is no open purchase in the transactions, or no saved price. Equity savings accounts are left out too, because sales inside them are not taxed.</p>
+  {% endif %}
+  {% endif %}
+{% endblock %}

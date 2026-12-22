@@ -12,6 +12,7 @@ from fi_tax.year_end import (
     available_years,
     build_year_end,
     form_9a_csv,
+    quantity_text,
 )
 from investment_signals.web.format import money
 from investment_signals.web.paths import WebPaths
@@ -118,10 +119,9 @@ def _page(summary: YearEnd, years: tuple[int, ...], error: str) -> TaxYearPage:
 
 def _lot(lot: DisposalLot) -> LotRow:
     tone = "up" if lot.gain_eur > 0 else "down" if lot.gain_eur < 0 else ""
-    quantity = format(lot.quantity, "f").rstrip("0").rstrip(".") or "0"
     return LotRow(
         ticker=lot.ticker,
-        quantity=quantity,
+        quantity=quantity_text(lot.quantity),
         sold_on=lot.sold_on.isoformat(),
         acquired_on=lot.acquired_on.isoformat(),
         proceeds=money(float(lot.proceeds_eur)),

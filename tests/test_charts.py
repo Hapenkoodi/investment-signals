@@ -61,7 +61,8 @@ def test_dashboard_charts_name_the_largest_holding(tmp_path: Path) -> None:
     assert "23,000 EUR" in str(charts.value)
     assert 'stroke="var(--accent)"' in str(charts.value)
     assert 'vector-effect="non-scaling-stroke"' in str(charts.value)
-    assert "preserveAspectRatio" not in str(charts.value)
+    # The drawing fills its box to meet the axis labels. The stroke above does not scale with it.
+    assert 'preserveAspectRatio="none"' in str(charts.value)
 
 
 def test_the_summary_counts_agents_and_skips_table_figures() -> None:
@@ -95,9 +96,9 @@ def test_the_summary_counts_agents_and_skips_table_figures() -> None:
 
 
 def test_value_axis_is_a_rounded_range_around_the_values() -> None:
-    from investment_signals.web.charts import _range
+    from investment_signals.web.charts import value_range
 
-    assert _range(41_200, 58_700) == (40_000, 50_000, 60_000)
-    low, _mid, high = _range(100, 100)
+    assert value_range(41_200, 58_700) == (40_000, 50_000, 60_000)
+    low, _mid, high = value_range(100, 100)
     assert low < 100 < high
-    assert _range(0, 0)[0] == 0
+    assert value_range(0, 0)[0] == 0

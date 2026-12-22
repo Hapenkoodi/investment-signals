@@ -7,6 +7,50 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.2] - 2026-12-22
+
+### Added
+
+- "Total return" on the portfolio page shows the time-weighted return of the holdings with dividends, next to an index over the same period and from the same start. It also shows how much came from dividends and the difference to the index. Money added or taken out does not count as a return. Trading fees, taxes, and cash are not included, and the formula and the dates are on the page.
+- "Comparison index" in Settings (`INVESTMENT_BENCHMARK`): MSCI World, S&P 500, OMX Helsinki, OMX Helsinki 25, or none. MSCI World is the default. OMX Helsinki 25 is available only without dividends, and the page says so.
+- The panel is marked Incomplete and names the holding when prices or a received dividend are missing. Nothing is filled in by guessing.
+
+### Changed
+
+- The background price refresh also saves the closing price without dividend adjustment, the dividends, and the splits. It fetches the chosen index and the names sold lately too. An existing `prices.sqlite` is extended in place, and the panel fills in after the first refresh. The other figures are calculated as before.
+
+### Fixed
+
+- Pointing at the value chart showed the value of the wrong day.
+- The line of the value chart did not reach the edges of its box on wide and narrow screens, so it did not line up with the amounts and the dates beside it.
+
+## [0.7.1] - 2026-12-22
+
+### Added
+
+- "Sale suggestions" on the Tax page looks for sales that would lower the tax. It covers this year, or the first weekday after New Year with a fresh 1,000 euro limit, and takes the fee of a trade into account.
+  - Tax-free sale: the best one or two sales that fit under the 1,000 euro limit, and what they save after the fees of selling and buying back.
+  - Use a loss: for each holding with a loss, how many units would lower this year's tax and by how much. The page warns that a loss is not deductible when the same shares are bought back at once without another real reason.
+  - Worth waiting for: lots that reach ten years within a year, and what the 40 percent deemed cost would save.
+- Each suggestion opens in the sale simulator. The figures are calculated in code, no model is called, and nothing is saved. Only tax is considered, so a suggestion is not investment advice.
+
+## [0.7.0] - 2026-12-22
+
+The first release of the planned version 0.7. Its other features follow as 0.7.1, 0.7.2, and so on.
+
+### Added
+
+- "Simulate a sale" on the Tax page shows what a sale would do to the year's tax before it is made. Pick a holding and a quantity, and optionally a date, a price, and a fee. Each lot is shown oldest first with the actual cost, the deemed cost (20 percent, or 40 percent after ten years), and the one that gives the smaller gain. The year is shown with and without the sale: the 1,000 euro limit, losses used against capital gains and then against other capital income, losses left for later years, and the tax at 30 and 34 percent. When a sale crosses the 1,000 euro limit, the tax on the year's earlier gains is included. The figures are calculated in code, nothing is saved, and it is not a tax return.
+
+### Changed
+
+- The MCP tool `sale_preview` uses the same calculation as the page. It also returns the actual and deemed cost of each lot, the gain, and how losses are used, and it accepts a fee and an account.
+
+### Fixed
+
+- The Tax page dropped the last zeros of a whole quantity, so 100 units was shown as 1 and 50 as 5. The amounts in euros were right.
+- `sale_preview` gave no tax change when the year had no earlier sales or dividends, and it looked for the purchases only in the account named in the portfolio file.
+
 ## [0.6.19] - 2026-12-22
 
 ### Added

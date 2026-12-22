@@ -318,6 +318,7 @@ class YearResult:
         tax_after_credit_eur: Decimal,
         closure_loss_eur: Decimal,
         remaining_losses: list[LossCarry],
+        loss_used_on_gains_eur: Decimal = Decimal("0.00"),
     ) -> None:
         self.year = year
         self.disposal_proceeds_eur = disposal_proceeds_eur
@@ -335,6 +336,11 @@ class YearResult:
         self.tax_after_credit_eur = tax_after_credit_eur
         self.closure_loss_eur = closure_loss_eur
         self.remaining_losses = remaining_losses
+        self.loss_used_on_gains_eur = loss_used_on_gains_eur
+
+    @property
+    def loss_used_on_other_income_eur(self) -> Decimal:
+        return self.loss_used_eur - self.loss_used_on_gains_eur
 
 
 class TaxReport:

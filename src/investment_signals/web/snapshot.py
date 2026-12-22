@@ -2,11 +2,13 @@
 
 import contextlib
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
+from decimal import Decimal
 
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.benchmarks import Benchmark, benchmark
 from investment_signals.plugins.investing.dividends import dividend_forecast
 from investment_signals.plugins.investing.fees import fund_costs
 from investment_signals.plugins.investing.lookthrough import (
@@ -19,9 +21,11 @@ from investment_signals.plugins.investing.manual_prices import (
     mark_portfolio,
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
-from investment_signals.plugins.investing.models import Portfolio
+from investment_signals.plugins.investing.models import Portfolio, RiskReport
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
+from investment_signals.plugins.investing.positions import read_trades
 from investment_signals.plugins.investing.price_store import (
+    REFRESH_DAYS,
     DiskMarket,
     PriceStore,
     schedule_price_refresh,
@@ -296,7 +300,7 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
             "the 30 percent basic rate on that taxable share. The 34 percent bracket and "
             "foreign withholding are not applied. A missing amount is left blank."
         )
-        gauge = market_gauge(market)
+    gauge = market_gauge(market)
     gauge_rows = _gauge_rows(gauge)
     gauge_note = _gauge_note(gauge)
     if forecast.missing:
@@ -564,7 +568,7 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
     leaves the portfolio file's numbers in place.
     """
 
-    from investment_signals.plugins.investing.positions import from_transactions, read_trades
+    from investment_signals.plugins.investing.positions import from_transactions
 
     portfolio = load_portfolio(paths.portfolio_path)
     if not holdings_from_trades(paths):
@@ -573,6 +577,44 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
         return from_transactions(portfolio, read_trades(paths.transactions_path))
     except TaxInputError:
         return portfolio
+
+
+def marked_holdings(paths: WebPaths) -> tuple[Portfolio, RiskReport | None, list[str]]:
+    """The portfolio, its marked holdings, and the tickers without a price.
+
+    Raises ``PortfolioError``, ``MarketDataError``, or ``RiskError``.
+    """
+
+    portfolio = view_portfolio(paths)
+    market = open_market(paths)
+    book = load_manual_prices(manual_prices_path(paths.portfolio_path))
+    priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
+        portfolio, market, book
+    )
+    if not priced:
+        return portfolio, None, unpriced
+    covered = Portfolio(
+        name=portfolio.name,
+        base_currency=portfolio.base_currency,
+        cash_eur=portfolio.cash_eur,
+        holdings=priced,
+    )
+    risk = compute_risk(covered, prices, fx, sectors, euro_marks=marks, mark_as_of=mark_as_of)
+    return portfolio, risk, unpriced
+
+
+def unit_prices(risk: RiskReport | None) -> dict[str, Decimal]:
+    """The latest euro price of one unit, by ticker."""
+
+    if risk is None:
+        return {}
+    return {
+        item.ticker: (Decimal(str(item.market_value_eur)) / Decimal(str(item.shares))).quantize(
+            Decimal("0.0001")
+        )
+        for item in risk.holdings
+        if item.shares > 0
+    }
 
 
 def open_market(paths: WebPaths) -> MarketData:
@@ -601,7 +643,11 @@ def _refresh_names(paths: WebPaths) -> list[str]:
         names.extend(item.ticker for item in portfolio.holdings)
     with contextlib.suppress(WatchlistError):
         names.extend(item.ticker for item in load_watchlist(paths.watchlist_path))
+    names.extend(_recently_traded(paths))
     names.extend(("^VIX", "^GSPC", "RSP", "SPY"))
+    index = chosen_benchmark(paths)
+    if index is not None:
+        names.append(index.symbol)
     return names
 
 
@@ -610,7 +656,36 @@ def _refresh_currencies(paths: WebPaths) -> list[str]:
         portfolio = load_portfolio(paths.portfolio_path)
     except PortfolioError:
         return []
-    return [item.currency for item in portfolio.holdings]
+    index = chosen_benchmark(paths)
+    codes = [item.currency for item in portfolio.holdings]
+    codes.extend(_recently_traded(paths).values())
+    if index is not None:
+        codes.append(index.currency)
+    return list(dict.fromkeys(codes))
+
+
+def _recently_traded(paths: WebPaths) -> dict[str, str]:
+    """Names traded within the saved history and their currencies.
+
+    A name sold since then still belongs to the return of the days it was held.
+    """
+
+    first = date.today() - timedelta(days=REFRESH_DAYS)
+    return {
+        row.ticker.strip().upper(): row.currency
+        for row in read_trades(paths.transactions_path)
+        if row.action in {"buy", "sell"} and row.trade_date >= first
+    }
+
+
+def chosen_benchmark(paths: WebPaths) -> Benchmark | None:
+    """The index chosen in Settings, or None when it is turned off."""
+
+    try:
+        stored, _error = try_stored(paths.settings_path)
+        return benchmark(effective_settings(stored).benchmark)
+    except SettingsError:
+        return None
 
 
 def _price_note(market: MarketData, as_of: date) -> str:

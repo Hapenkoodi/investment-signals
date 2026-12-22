@@ -151,6 +151,28 @@
       <h2>Portfolio value</h2>
       {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.value }}{% endif %}
     </article>
+    <article class="panel wide" id="total-return">
+      <div class="panel-head">
+        <h2>{{ performance.title }}</h2>
+        {% if performance.incomplete %}<span class="badge">Incomplete</span>{% endif %}
+      </div>
+      {% if performance.problem %}
+      <p class="empty">{{ performance.problem }}</p>
+      {% else %}
+      <dl class="return-figures">
+        <div><dt>Portfolio</dt><dd class="{{ performance.total_class }}">{{ performance.total }}</dd></div>
+        <div><dt>From dividends</dt><dd>{{ performance.dividends }}</dd></div>
+        {% if performance.index_name %}
+        <div><dt>{{ performance.index_name }}</dt><dd class="{{ performance.index_class }}">{{ performance.index_return }}</dd></div>
+        <div><dt>Difference</dt><dd class="{{ performance.difference_class }}">{{ performance.difference }}</dd></div>
+        {% endif %}
+      </dl>
+      {{ performance.chart }}
+      {% for gap in performance.gaps %}<p class="note">{{ gap }}</p>{% endfor %}
+      <p class="note">{{ performance.span }}, in euros. {{ performance.formula }}</p>
+      <p class="note">{% if performance.index_note %}{{ performance.index_note }} {% endif %}"Change" above is a different figure: it values today's holdings and cash as if they had been held the whole time. The comparison is not investment advice.</p>
+      {% endif %}
+    </article>
     <article class="panel">
       <h2>Weights</h2>
       {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.weights }}{% endif %}

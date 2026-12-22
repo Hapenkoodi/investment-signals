@@ -1,9 +1,9 @@
-"""One tax year's disposals, for the year-end page and a later sale simulator.
+"""One tax year's disposals, for the year-end page and the sale simulator.
 
 Every figure is taken from a ``TaxReport`` that ``calculate_taxes`` already
-built. This module does not run a second set of tax rules. A simulator can
-add a hypothetical sale to the transactions, call ``calculate_taxes``, and
-pass that report here.
+built. This module does not run a second set of tax rules. ``simulate.py``
+adds a hypothetical sale to the transactions, calls ``calculate_taxes``, and
+passes that report here.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ class DisposalLot:
 
 @dataclass(frozen=True)
 class YearEnd:
-    """The year-end figures a page or a later simulator can show."""
+    """The year-end figures a page or the sale simulator can show."""
 
     year: int
     proceeds_eur: Decimal
@@ -154,7 +154,7 @@ def form_9a_csv(year_end: YearEnd) -> str:
     for lot in year_end.lots:
         gain, loss = _gain_and_loss(lot.gain_eur)
         writer.writerow(["item", "160", "Arvopaperin nimi", "Name of security", lot.ticker])
-        writer.writerow(["item", "161", "Kappalemäärä", "Quantity", _quantity(lot.quantity)])
+        writer.writerow(["item", "161", "Kappalemäärä", "Quantity", quantity_text(lot.quantity)])
         writer.writerow(["item", "162", "Luovutuspäivä", "Selling date", lot.sold_on.isoformat()])
         writer.writerow(
             ["item", "164", "Hankintapäivä", "Acquisition date", lot.acquired_on.isoformat()]
@@ -259,7 +259,9 @@ def _money(value: Decimal) -> str:
     return f"{value:.2f}"
 
 
-def _quantity(value: Decimal) -> str:
+def quantity_text(value: Decimal) -> str:
+    """``100`` stays ``100`` and ``2.500`` becomes ``2.5``."""
+
     text = format(value, "f")
     if "." in text:
         text = text.rstrip("0").rstrip(".")

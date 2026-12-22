@@ -24,6 +24,8 @@ from fi_tax.errors import TaxInputError
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
+from investment_signals.plugins.investing.benchmarks import BENCHMARKS
+from investment_signals.plugins.investing.benchmarks import DEFAULT as DEFAULT_BENCHMARK
 from investment_signals.plugins.investing.import_preview import (
     commit_upload,
     preview_upload,
@@ -65,11 +67,14 @@ from investment_signals.web.ledger import (
 )
 from investment_signals.web.mentions import cached_marks, load_mention
 from investment_signals.web.paths import WebPaths
+from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
 from investment_signals.web.render import render_brief_html
+from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
+from investment_signals.web.suggest_page import load_suggest_page
 from investment_signals.web.suggestions import (
     load_suggestions,
     owned_tickers,
@@ -188,6 +193,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             sub="overview",
             figures=figures,
             charts=load_charts(paths, period),
+            performance=load_performance(paths, period),
             periods=PERIODS,
             default_period=DEFAULT_PERIOD,
             latest=latest,
@@ -212,6 +218,33 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="portfolio",
             sub="tax",
             tax=view,
+        )
+
+    @app.get("/tax/simulate", response_class=HTMLResponse)
+    def simulate(request: Request) -> HTMLResponse:
+        # A plain GET: the page calculates and stores nothing.
+        view = load_sale_page(paths, request.query_params)
+        return page(
+            request,
+            "sale.html",
+            title="Simulate a sale",
+            nav="portfolio",
+            sub="tax",
+            status=400 if view.error and view.asked else 200,
+            sale=view,
+        )
+
+    @app.get("/tax/suggestions", response_class=HTMLResponse)
+    def suggestions(request: Request) -> HTMLResponse:
+        view = load_suggest_page(paths, request.query_params)
+        return page(
+            request,
+            "suggest.html",
+            title="Sale suggestions",
+            nav="portfolio",
+            sub="tax",
+            status=400 if view.error else 200,
+            view=view,
         )
 
     @app.get("/tax.csv")
@@ -968,6 +1001,7 @@ def _settings_context(paths: WebPaths) -> dict[str, Any]:
             "api_key_set": bool(os.getenv("POE_API_KEY", "").strip()),
             "error": message or str(exc),
             "saved": False,
+            "benchmarks": BENCHMARKS,
         }
     return {
         "stored": stored,
@@ -975,6 +1009,7 @@ def _settings_context(paths: WebPaths) -> dict[str, Any]:
         "api_key_set": resolved.api_key_set,
         "error": message,
         "saved": False,
+        "benchmarks": BENCHMARKS,
     }
 
 
@@ -995,6 +1030,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             == "true",
             "theme": form.get("theme", "dark"),
             "base_currency": form.get("base_currency", "EUR"),
+            "benchmark": form.get("benchmark", DEFAULT_BENCHMARK),
             "import_reminder": str(form.get("import_reminder", "")).lower() == "true",
             "last_nordnet_import": _last_import(paths),
             "mention_trend_source": form.get("mention_trend_source", "none"),

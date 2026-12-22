@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 import yaml
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -22,6 +22,7 @@ MarketName = Literal["fixture", "yfinance"]
 MentionName = Literal["none", "gdelt"]
 ThemeName = Literal["dark", "light"]
 CurrencyName = Literal["EUR", "USD", "SEK"]
+BenchmarkName = Literal["none", "msci_world", "sp500", "omx_helsinki", "omxh25"]
 _TRUE = {"1", "true", "yes", "on"}
 _EFFORTS = {"", "low", "medium", "high"}
 
@@ -44,6 +45,7 @@ class StoredSettings(BaseModel):
     holdings_from_transactions: bool = False
     theme: ThemeName = "dark"
     base_currency: CurrencyName = "EUR"
+    benchmark: BenchmarkName = "msci_world"
     import_reminder: bool = False
     last_nordnet_import: date | None = None
     mention_trend_source: MentionName = "none"
@@ -86,6 +88,7 @@ class EffectiveSettings(BaseModel):
     holdings_from_transactions: bool
     theme: ThemeName
     base_currency: CurrencyName
+    benchmark: BenchmarkName
     overrides: dict[str, str] = Field(default_factory=dict)
     api_key_set: bool = False
 
@@ -148,6 +151,13 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
         overrides,
         "base_currency",
     )
+    benchmark = _choice(
+        "INVESTMENT_BENCHMARK",
+        stored.benchmark,
+        set(get_args(BenchmarkName)),
+        overrides,
+        "benchmark",
+    )
     include, include_over = _bool_env("INVESTMENT_INCLUDE_WATCHLIST", stored.include_watchlist)
     if include_over:
         overrides["include_watchlist"] = "INVESTMENT_INCLUDE_WATCHLIST"
@@ -197,6 +207,7 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
         holdings_from_transactions=from_trades,
         theme=theme,  # type: ignore[arg-type]
         base_currency=currency,  # type: ignore[arg-type]
+        benchmark=benchmark,  # type: ignore[arg-type]
         overrides=overrides,
         api_key_set=bool(os.getenv("POE_API_KEY", "").strip()),
     )

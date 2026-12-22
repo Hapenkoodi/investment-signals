@@ -118,6 +118,7 @@ def test_settings_round_trip_hides_the_api_key(
             "include_watchlist": "true",
             "theme": "light",
             "base_currency": "EUR",
+            "benchmark": "sp500",
             "poe_api_key": "super-secret-value",
         },
         follow_redirects=True,
@@ -126,6 +127,7 @@ def test_settings_round_trip_hides_the_api_key(
     text = (tmp_path / "settings.yaml").read_text(encoding="utf-8")
     assert "super-secret-value" not in text
     assert "include_watchlist: true" in text
+    assert "benchmark: sp500" in text
     assert "system theme" in client.get("/settings").text
 
 

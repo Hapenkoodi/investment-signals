@@ -25,6 +25,7 @@ from investment_signals.plugins.investing.fees import Charge, expense_ratio_from
 from investment_signals.plugins.investing.indicators import StatementFacts
 from investment_signals.plugins.investing.lookthrough import Allocation, allocation_from_maps
 from investment_signals.plugins.investing.market import (
+    DownloadedHistory,
     MarketDataError,
     _download,
     _refuse_isin,
@@ -32,12 +33,15 @@ from investment_signals.plugins.investing.market import (
     allocation_from_info,
     closes_from_frame,
     fundamentals_from_info,
+    history_from_frame,
     looks_like_isin,
     statement_from_info,
 )
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
+from investment_signals.plugins.investing.total_return import PriceHistory
 
 BarsFetcher = Callable[[str, date, date], list[tuple[date, float]]]
+HistoryFetcher = Callable[[str, date, date], DownloadedHistory]
 InfoFetcher = Callable[[str], dict[str, object] | None]
 
 # Two years and a margin, so the dashboard can show every period up to 2Y.
@@ -68,8 +72,16 @@ class PriceStore:
                     ticker TEXT NOT NULL,
                     day TEXT NOT NULL,
                     close REAL NOT NULL,
+                    raw_close REAL,
                     PRIMARY KEY (ticker, day)
                 );
+                CREATE TABLE IF NOT EXISTS actions (
+                    ticker TEXT NOT NULL,
+                    day TEXT NOT NULL,
+                    kind TEXT NOT NULL,
+                    amount REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS actions_ticker ON actions (ticker);
                 CREATE TABLE IF NOT EXISTS fx (
                     currency TEXT NOT NULL,
                     day TEXT NOT NULL,
@@ -98,6 +110,8 @@ class PriceStore:
                 );
                 """
             )
+            if "raw_close" not in {row[1] for row in db.execute("PRAGMA table_info(bars)")}:
+                db.execute("ALTER TABLE bars ADD COLUMN raw_close REAL")
             columns = {row[1] for row in db.execute("PRAGMA table_info(fundamentals)")}
             if "expense_ratio" not in columns:
                 db.execute("ALTER TABLE fundamentals ADD COLUMN expense_ratio REAL")
@@ -124,6 +138,54 @@ class PriceStore:
                 (key,),
             ).fetchall()
         return [Bar(date.fromisoformat(day), float(close)) for day, close in found]
+
+    def replace_history(self, ticker: str, found: DownloadedHistory) -> None:
+        """Save both kinds of close, and the dividends and splits, in one step."""
+
+        key = ticker.upper()
+        raw = {bar.date: bar.close for bar in found.history.closes}
+        rows = [(key, day.isoformat(), close, raw.get(day)) for day, close in found.adjusted]
+        actions = [
+            (key, day.isoformat(), kind, amount)
+            for kind, items in (
+                ("dividend", found.history.dividends),
+                ("split", found.history.splits),
+            )
+            for day, amount in items
+        ]
+        with self._connect() as db:
+            db.execute("DELETE FROM bars WHERE ticker = ?", (key,))
+            db.execute("DELETE FROM actions WHERE ticker = ?", (key,))
+            db.executemany(
+                "INSERT INTO bars (ticker, day, close, raw_close) VALUES (?, ?, ?, ?)", rows
+            )
+            db.executemany(
+                "INSERT INTO actions (ticker, day, kind, amount) VALUES (?, ?, ?, ?)", actions
+            )
+
+    def total_history(self, ticker: str) -> PriceHistory | None:
+        """Closes without dividend adjustment, or None when they have not been saved."""
+
+        key = ticker.upper()
+        with self._connect() as db:
+            bars = db.execute(
+                "SELECT day, raw_close FROM bars WHERE ticker = ? AND raw_close IS NOT NULL "
+                "ORDER BY day",
+                (key,),
+            ).fetchall()
+            actions = db.execute(
+                "SELECT day, kind, amount FROM actions WHERE ticker = ? ORDER BY day", (key,)
+            ).fetchall()
+        if not bars:
+            return None
+        by_kind: dict[str, list[tuple[date, float]]] = {"dividend": [], "split": []}
+        for day, kind, amount in actions:
+            by_kind[kind].append((date.fromisoformat(day), float(amount)))
+        return PriceHistory(
+            closes=tuple(Bar(date.fromisoformat(day), float(close)) for day, close in bars),
+            dividends=tuple(by_kind["dividend"]),
+            splits=tuple(by_kind["split"]),
+        )
 
     def replace_fx(self, currency: str, rows: Sequence[tuple[date, float]]) -> None:
         code = currency.upper()
@@ -323,6 +385,12 @@ class DiskMarket:
             raise MarketDataError(f"no saved prices for {ticker}")
         return bars
 
+    def total_history(self, ticker: str) -> PriceHistory:
+        found = self.store.total_history(ticker)
+        if found is None:
+            raise MarketDataError(f"no saved dividends for {ticker}")
+        return found
+
     def allocation(self, ticker: str) -> Allocation | None:
         return self.store.allocation(ticker)
 
@@ -378,11 +446,13 @@ def refresh_store(
     end: date,
     fetch_bars: BarsFetcher,
     fetch_info: InfoFetcher,
+    fetch_history: HistoryFetcher | None = None,
 ) -> RefreshResult:
     """Fetch names in parallel, then write the store on this thread.
 
     An ISIN is skipped and never passed to ``fetch_bars``. A failed fetch
-    leaves the previous rows in place.
+    leaves the previous rows in place. With ``fetch_history`` the tickers come
+    from it, dividends included, and ``fetch_bars`` is used for currencies only.
     """
 
     saved: list[str] = []
@@ -397,7 +467,7 @@ def refresh_store(
         if looks_like_isin(ticker):
             return "skip", ticker, None
         try:
-            bars = fetch_bars(ticker, start, end)
+            bars = (fetch_history or fetch_bars)(ticker, start, end)
             info = fetch_info(ticker)
         except (MarketDataError, OSError, ValueError, TypeError, KeyError, RuntimeError) as exc:
             return "fail", ticker, str(exc)
@@ -426,10 +496,13 @@ def refresh_store(
                 failed.append(ticker.upper())
             continue
         bars, info = payload
-        if not isinstance(bars, list) or not bars:
+        if isinstance(bars, DownloadedHistory) and bars.adjusted:
+            store.replace_history(ticker, bars)
+        elif isinstance(bars, list) and bars:
+            store.replace_bars(ticker, bars)
+        else:
             failed.append(ticker.upper())
             continue
-        store.replace_bars(ticker, bars)
         if isinstance(info, dict):
             key = ticker.upper()
             store.save_facts(
@@ -453,6 +526,13 @@ def yfinance_bars(symbol: str, start: date, end: date) -> list[tuple[date, float
 
     _refuse_isin(symbol)
     return closes_from_frame(_download(symbol, start, end))
+
+
+def yfinance_history(symbol: str, start: date, end: date) -> DownloadedHistory:
+    """One download with closes, dividends, and splits. An ISIN raises first."""
+
+    _refuse_isin(symbol)
+    return history_from_frame(_download(symbol, start, end, adjusted=False, actions=True))
 
 
 def yfinance_info(ticker: str) -> dict[str, object] | None:
@@ -481,6 +561,7 @@ def schedule_price_refresh(
     end = today or date.today()
     start = end - timedelta(days=REFRESH_DAYS)
     bars_fn = fetch_bars or yfinance_bars
+    history_fn = None if fetch_bars else yfinance_history
     info_fn = fetch_info or yfinance_info
     names = list(tickers)
     codes = list(currencies)
@@ -501,6 +582,7 @@ def schedule_price_refresh(
                 end=end,
                 fetch_bars=bars_fn,
                 fetch_info=info_fn,
+                fetch_history=history_fn,
             )
         finally:
             with _lock:

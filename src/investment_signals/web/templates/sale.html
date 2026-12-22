@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Simulate a sale</h1>
+      <p class="lede">See what a sale would do to your tax before you make it. Nothing is saved, and no trade is recorded. <a href="/tax/suggestions">Sale suggestions</a> looks for sales that would lower your tax. This is a calculation, not a tax return and not tax advice.</p>
+    </div>
+    <a class="button" href="/tax">Back to tax</a>
+  </div>
+  {% if sale.error %}<p class="error" role="alert">{{ sale.error }}</p>{% endif %}
+  {% if sale.choices %}
+  <article class="panel">
+    <h2>The sale</h2>
+    <form class="grid-form" method="get" action="/tax/simulate">
+      <label>Holding
+        <select name="holding" required>
+          {% for item in sale.choices %}
+          <option value="{{ item.value }}" {% if item.value == sale.holding %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Quantity
+        <input type="number" name="quantity" min="0" step="any" inputmode="decimal" required value="{{ sale.quantity }}">
+      </label>
+      <label>Sale date
+        <input type="date" name="date" min="{{ sale.first_day }}" max="{{ sale.last_day }}" value="{{ sale.sold_on }}">
+      </label>
+      <label>Price per unit, EUR
+        <input type="number" name="price" min="0" step="any" inputmode="decimal" placeholder="Latest saved price" value="{{ sale.price }}">
+      </label>
+      <label>Selling fee, EUR
+        <input type="number" name="fee" min="0" step="any" inputmode="decimal" placeholder="0" value="{{ sale.fee }}">
+      </label>
+      <div class="form-end"><button type="submit">Calculate</button></div>
+    </form>
+    {% if sale.uncovered %}
+    <p class="meta">Not in the list: {{ sale.uncovered|join(", ") }}. The transactions have no open purchases for them, so the purchase date and price are not known.</p>
+    {% endif %}
+  </article>
+  {% elif not sale.error %}
+  <section class="panel empty-state">
+    <h2>No purchases to sell from</h2>
+    <p>The simulator needs your purchases with their dates and prices. Add them on the Transactions page, or import a Nordnet export on the portfolio page.</p>
+    <p><a class="button" href="/transactions">Go to transactions</a></p>
+  </section>
+  {% endif %}
+  {% if sale.result %}
+  {% set result = sale.result %}
+  <h2>{{ result.heading }}</h2>
+  <p class="meta">{{ result.price_line }}</p>
+  <section class="kpis" aria-label="Result of the simulated sale">
+    <article class="kpi">
+      <span class="kpi-label">Selling price</span>
+      <strong class="kpi-value">{{ result.proceeds }}</strong>
+      <span class="kpi-meta">Before the fee and tax</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">Gain or loss</span>
+      <strong class="kpi-value {{ result.gain_class }}">{{ result.gain }}</strong>
+      <span class="kpi-meta">With the better deduction for each lot</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">Change in the year's tax</span>
+      <strong class="kpi-value">{{ result.tax_change }}</strong>
+      <span class="kpi-meta">30%, and 34% above 30,000 EUR</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">Left after fee and tax</span>
+      <strong class="kpi-value">{{ result.left }}</strong>
+      <span class="kpi-meta">Selling price less both</span>
+    </article>
+  </section>
+  <p class="note">{{ result.limit_text }}</p>
+  <article class="panel">
+    <h2>Lots, oldest first</h2>
+    <p class="meta">The oldest purchase is sold first. For each lot the larger deduction is used: what you paid plus fees, or the deemed cost, which is 20% of the selling price, or 40% after ten years.</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow sale-lots">
+        <thead>
+          <tr>
+            <th>Acquired</th>
+            <th>Held</th>
+            <th class="num">Quantity</th>
+            <th class="num">Selling price</th>
+            <th class="num">Actual cost</th>
+            <th class="num">Deemed cost</th>
+            <th class="num">Result with actual</th>
+            <th class="num">Result with deemed</th>
+            <th>Used</th>
+            <th class="num">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result.lots %}
+          <tr>
+            <td data-label="">{{ row.acquired_on }}</td>
+            <td data-label="Held">{{ row.holding }}</td>
+            <td class="num" data-label="Quantity">{{ row.quantity }}</td>
+            <td class="num" data-label="Selling price">{{ row.proceeds }}</td>
+            <td class="num" data-label="Actual cost">{{ row.actual_cost }}</td>
+            <td class="num" data-label="Deemed cost">{{ row.deemed_cost }}</td>
+            <td class="num" data-label="Result with actual">{{ row.gain_actual }}</td>
+            <td class="num" data-label="Result with deemed">{{ row.gain_deemed }}</td>
+            <td data-label="Used">{{ row.used }}</td>
+            <td class="num {{ row.result_class }}" data-label="Result">{{ row.result }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  <article class="panel">
+    <h2>The year before and after</h2>
+    <p class="meta">{{ result.loss_text }}</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead>
+          <tr>
+            <th>Figure</th>
+            <th class="num">Without the sale</th>
+            <th class="num">With the sale</th>
+            <th class="num">Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in result.compare %}
+          <tr>
+            <td data-label="">{{ row.label }}</td>
+            <td class="num" data-label="Without the sale">{{ row.before }}</td>
+            <td class="num" data-label="With the sale">{{ row.after }}</td>
+            <td class="num" data-label="Change">{{ row.change }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">{{ result.note }}</p>
+  </article>
+  {% endif %}
+{% endblock %}
