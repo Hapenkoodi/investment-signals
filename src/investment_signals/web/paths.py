@@ -119,6 +119,12 @@ def suggestions_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "suggestions.json"
 
 
+def targets_path(paths: WebPaths) -> Path:
+    """Saved target weights, next to the other private files."""
+
+    return paths.settings_path.parent / "targets.yaml"
+
+
 def ensure_demo_files(paths: WebPaths) -> None:
     """Copy the fictional examples into the private folder when it is empty."""
 

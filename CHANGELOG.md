@@ -7,6 +7,18 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.7] - 2026-12-22
+
+### Added
+
+- The Targets page under Portfolio. Save a target weight for each company or sector, and enter a new sum to see how it would be divided between the ones below target, in euros and approximate units. It never suggests a sale. The page shows the price source and date, how far the targets are from 100 percent, and which names were left out because they have no price. Watchlist names can have a target too. The targets are saved in `data/private/targets.yaml`. The calculation is not investment advice.
+- The page behind the Indicators button also tells about the company: the description, industry, country, employees, market value, and links to its website and Yahoo Finance. They are the same facts as on the card of a watchlist suggestion. With live prices they appear after the next background refresh.
+
+### Changed
+
+- Linking a holding to a ticker on the Prices page also moves its target weight.
+- The background refresh also fetches the euro rates for the currencies of watchlist names.
+
 ## [0.7.6] - 2026-12-22
 
 ### Added

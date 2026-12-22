@@ -14,14 +14,21 @@ from investment_signals.plugins.investing.manual_prices import (
     manual_prices_path,
     mark_portfolio,
 )
-from investment_signals.plugins.investing.market import MarketData, MarketDataError
+from investment_signals.plugins.investing.market import (
+    MarketData,
+    MarketDataError,
+    looks_like_isin,
+)
 from investment_signals.plugins.investing.models import Holding, Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError
+from investment_signals.plugins.investing.profile import Profile, merge_profiles
 from investment_signals.plugins.investing.risk import RiskError, euro_value_series
+from investment_signals.plugins.investing.suggestions import SuggestionError, load_days
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
+from investment_signals.web.company import CompanyCard, company_card
 from investment_signals.web.format import instrument_label, percent
-from investment_signals.web.paths import WebPaths
-from investment_signals.web.snapshot import open_market
+from investment_signals.web.paths import WebPaths, suggestions_path
+from investment_signals.web.snapshot import dashboard_market, open_market
 
 _OWN_LABEL = "Other holdings"
 _OWN_DETAIL = (
@@ -52,6 +59,7 @@ class StockView:
     financial: tuple[IndicatorRow, ...]
     risk: tuple[IndicatorRow, ...]
     note: str
+    company: CompanyCard
 
 
 def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> StockView | None:
@@ -105,6 +113,56 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
             )
         ),
         note=note,
+        company=_company(paths, market, key, holding, has_history=bool(closes)),
+    )
+
+
+def _company(
+    paths: WebPaths,
+    market: MarketData,
+    ticker: str,
+    holding: Holding | None,
+    *,
+    has_history: bool,
+) -> CompanyCard:
+    """The saved profile. Its gaps are filled from the ratios and a saved suggestion."""
+
+    live = dashboard_market(paths) == "yfinance"
+    reader = getattr(market, "profile", None)
+    found = reader(ticker) if callable(reader) else None
+    profile = found if isinstance(found, Profile) else None
+    facts = market.fundamentals(ticker)
+    # Without a market value the currency there may be a default and not a fact.
+    currency = facts.currency if facts.market_cap is not None else ""
+    basics = Profile(
+        sector="" if facts.sector == "Unknown" else facts.sector,
+        country=facts.country,
+        currency=currency or (holding.currency if holding is not None else ""),
+        market_cap=facts.market_cap,
+        dividend_yield=facts.dividend_yield,
+    )
+    profile = merge_profiles(profile, _suggested(paths, ticker, live)) or Profile()
+    profile = merge_profiles(profile, basics) or profile
+    linked = live and has_history and not looks_like_isin(ticker)
+    return company_card(profile, ticker if linked else "")
+
+
+def _suggested(paths: WebPaths, ticker: str, live: bool) -> Profile | None:
+    """What a suggestion told about the name, for one that no price refresh has read yet."""
+
+    try:
+        days = load_days(suggestions_path(paths))
+    except SuggestionError:
+        return None
+    return next(
+        (
+            item.profile
+            for day in days
+            if (day.source != "fixture") == live
+            for item in day.items
+            if item.ticker == ticker and item.profile is not None
+        ),
+        None,
     )
 
 

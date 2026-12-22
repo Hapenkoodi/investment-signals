@@ -412,6 +412,10 @@ button, .button {
 .link-form button { padding: 8px 14px; }
 .link-combine { display: flex; flex: 1 0 100%; align-items: center; }
 
+.price-table input[name="target"] { width: 5.5rem; text-align: right; }
+.price-table .target-cell { white-space: nowrap; }
+.amount-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 button.quiet, .button.quiet {
@@ -484,6 +488,12 @@ button.secondary {
 .info-card .info-title { font-weight: 600; font-size: 16px; margin-bottom: 8px; }
 .info-card .info-text { margin-bottom: 12px; line-height: 1.5; }
 .info-card .info-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
+.panel.company { padding-bottom: 18px; }
+.company .info-text { max-width: 80ch; line-height: 1.5; }
+.company dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; }
+.company dt { color: var(--muted); font-size: 13px; }
+.company dd { margin: 2px 0 0; }
+.company .info-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 0; }
 .figures { margin: 0; font-size: 13px; }
 .figures div { display: flex; justify-content: space-between; gap: 12px; }
 .figures dt { color: var(--muted); white-space: nowrap; }

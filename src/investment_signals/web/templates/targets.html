@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% set sectors = view.by == "sector" %}
+{% set what = "Sector" if sectors else "Security" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Targets</h1>
+      <p class="lede">Set how large a share each {{ "sector" if sectors else "company" }} should have of your holdings, and see where new money would go. Cash is not counted. The targets are saved in a local file on this machine.</p>
+    </div>
+  </div>
+  <nav class="subnav" aria-label="Target weights by">
+    <a href="/targets" {% if not sectors %}aria-current="page"{% endif %}>By company</a>
+    <a href="/targets?by=sector" {% if sectors %}aria-current="page"{% endif %}>By sector</a>
+  </nav>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  {% if done == "saved" and not error %}<p class="hint" role="status">The targets were saved.</p>{% endif %}
+  {% for text in view.warnings %}<p class="error" role="status">{{ text }}</p>{% endfor %}
+
+  {% if not view.error %}
+  <section class="panel" id="new-money">
+    <h2>Invest a new sum</h2>
+    {% if view.has_targets %}
+    <p class="meta">The sum is divided between the {{ "sectors" if sectors else "names" }} below their saved target, most to the ones furthest below. No sale is suggested. Trading fees are not included.</p>
+    <form class="amount-form" method="get" action="/targets">
+      <input type="hidden" name="by" value="{{ view.by }}">
+      <label>Sum to invest, EUR
+        <input name="amount" value="{{ view.amount }}" inputmode="decimal" autocomplete="off" required>
+      </label>
+      <button type="submit">Calculate</button>
+    </form>
+    {% if view.amount_error %}<p class="error" role="alert">{{ view.amount_error }}</p>{% endif %}
+    {% if view.plan %}
+    <p><strong>{{ view.plan.summary }}</strong>{% if view.plan.left_over %} {{ view.plan.left_over }}{% endif %}{% if view.plan.at_target %} {{ view.plan.at_target }}{% endif %}</p>
+    {% if view.plan.rows %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow" id="division">
+        <thead>
+          <tr>
+            <th>{{ what }}</th><th class="num">New money</th>
+            {% if not sectors %}<th class="num">About units</th><th class="num">Latest price</th><th>Source</th>{% endif %}
+            <th class="num">Weight now</th><th class="num">After</th><th class="num">Target</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in view.plan.rows %}
+          <tr>
+            <td data-label=""><strong>{{ row.key }}</strong>{% if row.name %}<br><small>{{ row.name }}</small>{% endif %}</td>
+            <td class="num" data-label="New money"><strong>{{ row.money }}</strong></td>
+            {% if not sectors %}
+            <td class="num" data-label="About units">{{ row.units or "—" }}</td>
+            <td class="num" data-label="Latest price">{{ row.price or "—" }}</td>
+            <td data-label="Source">{{ row.source }}, {{ row.day }}</td>
+            {% endif %}
+            <td class="num" data-label="Weight now">{{ row.before or "—" }}</td>
+            <td class="num" data-label="After">{{ row.after }}</td>
+            <td class="num" data-label="Target">{{ row.target }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The weight after is a share of the holdings and the whole new sum. {% if not sectors %}Shares and ETFs are whole units, rounded down. {% endif %}{{ view.price_line }} This is a calculation from your own targets. It is not investment advice and not an order.</p>
+    {% endif %}
+    {% endif %}
+    {% else %}
+    <p class="meta">Save at least one target below. Then you can enter a sum here and see how it would be divided.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Target weights</h2>
+    <p class="meta">
+      Holdings {{ view.total }}, without cash. {{ view.price_line }}
+      {% if sectors %}A fund is split into its sectors when the split is known. Otherwise it is in the ETF or Fund group.{% else %}Watchlist names are here too, so new money can start a new holding.{% endif %}
+      An empty field means no target: the {{ "sector" if sectors else "holding" }} counts in the total and gets no new money.
+    </p>
+    <p id="target-sum"{% if view.sum_off %} class="marker"{% endif %}>{{ view.sum_line }}</p>
+    {% if view.rows %}
+    <form method="post" action="/targets">
+      {% include "csrf.html" %}
+      <input type="hidden" name="by" value="{{ view.by }}">
+      <input type="hidden" name="amount" value="{{ view.amount }}">
+      <div class="table-wrap">
+        <table class="cards-on-narrow price-table">
+          <thead>
+            <tr>
+              <th>{{ what }}</th><th class="num">Value</th><th class="num">Weight now</th><th class="num">Target, %</th>
+              {% if not sectors %}<th class="num">Latest price</th><th>Source</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in view.rows %}
+            <tr>
+              <td data-label=""><strong>{{ row.key }}</strong>{% if row.name %}<br>{{ row.name }}{% endif %}{% if row.note %}<br><small>{{ row.note }}</small>{% endif %}</td>
+              <td class="num" data-label="Value">{{ row.value or "—" }}</td>
+              <td class="num" data-label="Weight now">{{ row.weight or "—" }}</td>
+              <td class="num target-cell" data-label="Target, %">
+                {% if row.editable %}
+                <input type="hidden" name="key" value="{{ row.key }}">
+                <input name="target" value="{{ row.target }}" inputmode="decimal" autocomplete="off" aria-label="Target of {{ row.key }} in percent">
+                {% else %}—{% endif %}
+              </td>
+              {% if not sectors %}
+              <td class="num" data-label="Latest price">{{ row.price or "—" }}</td>
+              <td data-label="Source">{% if row.source %}{{ row.source }}, {{ row.day }}{% else %}—{% endif %}</td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p><button type="submit">Save targets</button></p>
+    </form>
+    {% else %}
+    <p class="meta">There are no holdings yet.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock %}

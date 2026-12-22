@@ -13,7 +13,7 @@ import sqlite3
 import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -38,6 +38,12 @@ from investment_signals.plugins.investing.market import (
     statement_from_info,
 )
 from investment_signals.plugins.investing.models import Bar, Fundamentals, FxBar, PolicyRate
+from investment_signals.plugins.investing.profile import (
+    Profile,
+    merge_profiles,
+    profile_from_info,
+    profile_from_row,
+)
 from investment_signals.plugins.investing.total_return import PriceHistory
 
 BarsFetcher = Callable[[str, date, date], list[tuple[date, float]]]
@@ -106,7 +112,8 @@ class PriceStore:
                     country TEXT,
                     sector_weights TEXT,
                     country_weights TEXT,
-                    dividend_rate REAL
+                    dividend_rate REAL,
+                    profile TEXT
                 );
                 """
             )
@@ -115,7 +122,7 @@ class PriceStore:
             columns = {row[1] for row in db.execute("PRAGMA table_info(fundamentals)")}
             if "expense_ratio" not in columns:
                 db.execute("ALTER TABLE fundamentals ADD COLUMN expense_ratio REAL")
-            for column in ("country", "sector_weights", "country_weights"):
+            for column in ("country", "sector_weights", "country_weights", "profile"):
                 if column not in columns:
                     db.execute(f"ALTER TABLE fundamentals ADD COLUMN {column} TEXT")
             if "dividend_rate" not in columns:
@@ -301,6 +308,30 @@ class PriceStore:
         )
         return basics, statement
 
+    def save_profile(self, ticker: str, found: Profile) -> None:
+        """Save the company facts beside the ratios. Yahoo sometimes answers with only a
+        part of them, so a fact missing from the new answer is kept from the saved one."""
+
+        merged = merge_profiles(found, self.profile(ticker))
+        with self._connect() as db:
+            db.execute(
+                "UPDATE fundamentals SET profile = ? WHERE ticker = ?",
+                (json.dumps(asdict(merged or found), ensure_ascii=False), ticker.upper()),
+            )
+
+    def profile(self, ticker: str) -> Profile | None:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT profile FROM fundamentals WHERE ticker = ?", (ticker.upper(),)
+            ).fetchone()
+        if row is None or not row["profile"]:
+            return None
+        try:
+            loaded = json.loads(row["profile"])
+        except json.JSONDecodeError:
+            return None
+        return profile_from_row(loaded) if isinstance(loaded, dict) else None
+
     def expense_ratio(self, ticker: str) -> Charge:
         key = ticker.upper()
         with self._connect() as db:
@@ -396,6 +427,9 @@ class DiskMarket:
 
     def country(self, ticker: str) -> str:
         return self.fundamentals(ticker).country
+
+    def profile(self, ticker: str) -> Profile | None:
+        return self.store.profile(ticker)
 
     def expense_ratio(self, ticker: str) -> Charge:
         return self.store.expense_ratio(ticker)
@@ -512,6 +546,7 @@ def refresh_store(
                 allocation_from_info(info),
                 dividend_rate_from_info(info),
             )
+            store.save_profile(key, profile_from_info(info))
         saved.append(ticker.upper())
     for status, code, payload in fx_rows:
         if status == "ok" and isinstance(payload, list) and payload:

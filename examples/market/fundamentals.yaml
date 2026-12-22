@@ -13,6 +13,10 @@ PTEL.EX:
   profit_margin: 0.062
   revenue_growth: 0.041
   debt_to_equity: 0.35
+  industry: Communication equipment
+  city: Espoo
+  employees: 8700
+  summary: Makes radio network equipment and network software for telecom operators. The company is made up for this example.
 AURA.EX:
   name: Aurora Energia
   sector: Utilities
@@ -23,6 +27,10 @@ AURA.EX:
   currency: EUR
   country: Finland
   as_of: 2026-12-11
+  industry: Electric utilities
+  city: Vaasa
+  employees: 1900
+  summary: Generates electricity from hydro and wind power and sells it in the Nordic market. The company is made up for this example.
 KVAR.EX:
   name: Kvarken Bank
   sector: Financials
@@ -33,6 +41,10 @@ KVAR.EX:
   currency: EUR
   country: Finland
   as_of: 2026-12-11
+  industry: Regional banks
+  city: Vaasa
+  employees: 6100
+  summary: Offers loans, accounts, and savings products to households and small businesses on both sides of the Gulf of Bothnia. The company is made up for this example.
 FJORD-B.EX:
   name: Fjord Trucks B
   sector: Industrials
@@ -43,6 +55,10 @@ FJORD-B.EX:
   currency: SEK
   country: Sweden
   as_of: 2026-12-11
+  industry: Trucks and heavy machinery
+  city: Gothenburg
+  employees: 24000
+  summary: Makes heavy trucks and sells service contracts and spare parts for them. The company is made up for this example.
 ATLS.EX:
   name: Atlas Devices
   sector: Technology
@@ -53,6 +69,10 @@ ATLS.EX:
   currency: USD
   country: United States
   as_of: 2026-12-11
+  industry: Consumer electronics
+  city: Portland
+  employees: 18500
+  summary: Designs phones, tablets, and home devices and sells them through its own shops and resellers. The company is made up for this example.
 NWBIO.EX:
   name: Northwind Bio
   sector: Healthcare
@@ -63,6 +83,10 @@ NWBIO.EX:
   currency: USD
   country: United States
   as_of: 2026-12-11
+  industry: Biotechnology
+  city: Boston
+  employees: 420
+  summary: Develops one medicine for a rare muscle disease. It has no product on sale, so its income comes from research partners. The company is made up for this example.
 NORD.ETF:
   name: Nordic Equity ETF
   sector: Unknown
@@ -78,6 +102,7 @@ NORD.ETF:
     Finland: 0.45
     Sweden: 0.30
     Denmark: 0.25
+  summary: Follows an index of large companies listed in Finland, Sweden, and Denmark. The fund is made up for this example.
 SAGA.EX:
   name: Saga Retail
   sector: Consumer staples
@@ -88,6 +113,10 @@ SAGA.EX:
   currency: EUR
   country: Finland
   as_of: 2026-12-11
+  industry: Grocery stores
+  city: Helsinki
+  employees: 11200
+  summary: Runs grocery shops and an online food store in Finland. The company is made up for this example.
 LUMI.EX:
   name: Lumi Energy
   sector: Energy
@@ -98,6 +127,10 @@ LUMI.EX:
   currency: EUR
   country: Finland
   as_of: 2026-12-11
+  industry: Oil and gas refining
+  city: Porvoo
+  employees: 3400
+  summary: Refines fuels from waste oils and sells them to transport companies. The company is made up for this example.
 KAAM.EX:
   name: Kaamos Diagnostics
   sector: Healthcare

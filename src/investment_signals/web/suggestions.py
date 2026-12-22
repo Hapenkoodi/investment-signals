@@ -12,10 +12,9 @@ import math
 import tempfile
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
-from urllib.parse import quote, urlsplit
 
 from investment_signals.plugins.investing import suggestions as rules
 from investment_signals.plugins.investing.indicators import Indicator
@@ -44,6 +43,7 @@ from investment_signals.plugins.investing.suggestions import (
     sector_key,
 )
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
+from investment_signals.web.company import CompanyCard, company_card
 from investment_signals.web.mentions import mention_source, suggestion_trending
 from investment_signals.web.paths import WebPaths, suggestions_path
 from investment_signals.web.snapshot import dashboard_market, open_market, view_portfolio
@@ -60,17 +60,6 @@ _lock = threading.Lock()
 _running: set[Path] = set()
 _failed: dict[Path, tuple[float, str]] = {}
 _profiles_asked: dict[tuple[Path, str], float] = {}
-
-
-@dataclass(frozen=True)
-class CompanyCard:
-    """What opens from a name: facts, the source's description, and links out."""
-
-    facts: tuple[tuple[str, str], ...]
-    summary: str
-    website: str
-    website_label: str
-    quote_url: str
 
 
 @dataclass(frozen=True)
@@ -363,10 +352,13 @@ def _row(item: Suggestion, watched: set[str], owned: frozenset[str], live: bool)
         return tuple(indicator_row(indicator) for indicator in indicators)
 
     known = item.profile or Profile()
+    known = replace(
+        known, sector=known.sector or item.sector, currency=known.currency or item.currency
+    )
     return SuggestionRow(
         ticker=item.ticker,
         name=item.name,
-        field=known.industry or known.sector or item.sector,
+        field=known.industry or known.sector,
         lead=lead(known.summary),
         price=f"{item.price:,.2f} {item.currency}".strip(),
         as_of=item.as_of.isoformat(),
@@ -374,39 +366,6 @@ def _row(item: Suggestion, watched: set[str], owned: frozenset[str], live: bool)
         financial=shown(item.financial),
         risk=shown(item.risk),
         followed=followed,
-        card=_card(item, live),
-    )
-
-
-def _card(item: Suggestion, live: bool) -> CompanyCard:
-    known = item.profile or Profile()
-    currency = known.currency or item.currency
-    place = ", ".join(part for part in (known.city, known.country) if part)
-    value = "" if known.market_cap is None else _large(known.market_cap, currency)
-    dividend = "" if known.dividend_yield is None else f"{known.dividend_yield * 100:.1f}%"
-    facts = (
-        ("Sector", known.sector or item.sector),
-        ("Industry", known.industry),
-        ("Country", place),
-        ("Employees", "" if known.employees is None else f"{known.employees:,}"),
-        ("Market value", value),
-        ("Dividend yield", dividend),
-        ("Exchange", known.exchange),
-        ("Currency", currency),
-    )
-    host = urlsplit(known.website).hostname or ""
-    return CompanyCard(
-        facts=tuple((label, text) for label, text in facts if text),
-        summary=known.summary,
-        website=known.website,
-        website_label=host.removeprefix("www."),
         # The fictional names of the example have no page there.
-        quote_url=f"https://finance.yahoo.com/quote/{quote(item.ticker, safe='')}" if live else "",
+        card=company_card(known, item.ticker if live else ""),
     )
-
-
-def _large(value: float, currency: str) -> str:
-    for size, word in ((1e12, "trillion"), (1e9, "billion"), (1e6, "million")):
-        if value >= size:
-            return f"{value / size:,.1f} {word} {currency}".strip()
-    return f"{value:,.0f} {currency}".strip()
