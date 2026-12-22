@@ -17,6 +17,10 @@ Tags and GitHub releases are not published by this file. The commit named under 
 - The Indicators page and the review file for another AI have the same dates and releases.
 - A setting, and `INVESTMENT_COMPANY_FEED`, to turn the section and the reading of feeds off.
 
+### Changed
+
+- The public demo shows a new recorded brief of the fictional portfolio, written by Claude-Haiku-5.5, with the calendar and the releases.
+
 ### Security
 
 - A feed address must lead to a public web site over `https`. The host and every redirect are checked before connecting, so a feed cannot reach this machine or the home network. A release that tries to instruct an AI model is dropped and named.
