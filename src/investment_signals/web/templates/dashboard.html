@@ -196,7 +196,7 @@
         {% if not static_mode %}<a class="button" href="/holdings">Edit holdings</a>{% endif %}
       </div>
       {% if figures.unpriced %}
-        <p class="note">No price was found for {{ figures.unpriced | join(", ") }}. They are left out of the totals. Give each a market ticker or a manual euro price.</p>
+        <p class="note">No price was found for {{ figures.unpriced | join(", ") }}. They are left out of the totals. Give each a market ticker or a manual euro price{% if not static_mode %} on the <a href="/prices">Prices page</a>{% endif %}.</p>
       {% endif %}
       <div class="table-wrap">
         <table class="cards-on-narrow">
