@@ -265,7 +265,7 @@ def test_holdings_show_a_share_count_without_a_currency(tmp_path: Path) -> None:
     client = TestClient(create_app(_paths(tmp_path)))
     page = client.get("/holdings").text
     row = page.split(">FJORD-B.EX</a></td>", 1)[1].split("</tr>", 1)[0]
-    assert re.search(r'<td class="num">\s*70\s*</td>', row)
+    assert re.search(r'<td class="num" data-label="Quantity">\s*70\s*</td>', row)
     assert "70 SEK" not in row
     assert "· SEK</small>" in row
 
@@ -291,7 +291,7 @@ def test_the_period_chips_change_the_return_and_the_chart(tmp_path: Path) -> Non
     assert "Change, 1 month" in month
     # 30 days before 11 Dec is 11 Nov. The opening value is the close before it.
     assert "Since 10 Nov 2026" in month
-    assert '<a href="?period=1m" title="1 month" aria-current="true">1M</a>' in month
+    assert '<a href="?period=1m#performance" title="1 month" aria-current="true">1M</a>' in month
     assert "2026-11-10" in month  # the value chart starts with the period
     assert "Change, 6 months" in client.get("/?period=bogus").text
     assert "Change, year to date" in client.get("/?period=ytd").text

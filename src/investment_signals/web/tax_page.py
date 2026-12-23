@@ -87,8 +87,7 @@ def _page(summary: YearEnd, years: tuple[int, ...], error: str) -> TaxYearPage:
         )
     elif summary.has_year:
         threshold = (
-            "Selling prices are above 1,000 EUR, so the small-sales exemption does not apply. "
-            f"Headroom under the limit is {money(float(summary.headroom_eur))}."
+            "Selling prices are above 1,000 EUR, so the small-sales exemption does not apply."
         )
     else:
         threshold = "This year has no disposals in the transaction file."

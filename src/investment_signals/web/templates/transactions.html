@@ -1,81 +1,130 @@
 {% extends "base.html" %}
+{% macro options(choices, selected) %}
+{% for value, text in choices %}<option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>
+{% endfor %}
+{% endmacro %}
+{% macro trade_table(rows) %}
+<div class="table-wrap">
+  <table class="cards-on-narrow">
+    <thead>
+      <tr><th>Date</th><th>Ticker</th><th>Type</th><th class="num">Quantity</th><th class="num">Price or gross</th></tr>
+    </thead>
+    <tbody>
+      {% for trade in rows %}
+      <tr>
+        <td class="when" data-label="Date">{{ trade.trade_date.isoformat() }}</td>
+        <td data-label="Ticker">{{ stock_link(trade.ticker) }}</td>
+        <td data-label="Type">{{ action_label(trade.action) }}</td>
+        <td class="num" data-label="Quantity">{{ "{:,f}".format(trade.quantity) if trade.quantity else "—" }}</td>
+        <td class="num" data-label="{{ 'Price' if trade.unit_price is not none else 'Gross' }}">{{ "{:,f}".format(trade.unit_price if trade.unit_price is not none else trade.gross_amount) }} {{ trade.currency }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
 {% block main %}
+  {% set import_error = import_error|default("") %}
+  {% set trade_error = trade_error|default("") %}
   <div class="page-head">
     <div>
       <h1>Transactions</h1>
-      <p class="lede">Buys, sells, and dividends are appended to a local CSV. Tax is calculated from that file, not from the model.</p>
+      <p class="lede">Buys, sells, and dividends are saved in a local CSV. Tax is calculated from that file, not from the model.</p>
     </div>
   </div>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {% if notice %}<p class="note">{{ notice }}</p>{% endif %}
-  <section class="split">
-    <div class="panel">
-      <h2>Recorded transactions</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Ticker</th><th>Type</th><th class="num">Quantity</th><th class="num">Price or gross</th></tr>
-          </thead>
-          <tbody>
-            {% for trade in trades %}
-            <tr>
-              <td>{{ trade.trade_date.isoformat() }}</td>
-              <td>{{ stock_link(trade.ticker) }}</td>
-              <td>{{ action_label(trade.action) }}</td>
-              <td class="num">{{ trade.quantity }}</td>
-              <td class="num">{{ trade.unit_price if trade.unit_price is not none else trade.gross_amount }} {{ trade.currency }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5">No transactions.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="card" style="padding:18px">
-      <h2>Add a transaction</h2>
-      <form class="stack" method="post" action="/transactions">
-        {% include "csrf.html" %}
-        <label>Date <input type="date" name="trade_date" required></label>
-        <label>Ticker <input name="ticker" required></label>
-        <label>Type
-          <select name="action">
-            <option value="buy">Buy</option>
-            <option value="sell">Sell</option>
-            <option value="dividend">Dividend</option>
-          </select>
-        </label>
-        <label>Account
-          <select name="account">
-            <option value="arvo-osuustili">Book-entry account</option>
-            <option value="osakesaastotili">Equity savings account</option>
-          </select>
-        </label>
-        <label>Quantity <input name="quantity" value="0" inputmode="decimal"></label>
-        <label>Unit price <input name="unit_price" inputmode="decimal"></label>
-        <label>Gross amount for a dividend <input name="gross_amount" inputmode="decimal"></label>
-        <label>Currency
-          <select name="currency">
-            <option>EUR</option><option>USD</option><option>SEK</option>
-          </select>
-        </label>
-        <label>Fee <input name="fee" value="0" inputmode="decimal"></label>
-        <label>Euros per currency unit <input name="fx_rate_to_eur" value="1" inputmode="decimal" required></label>
-        <button type="submit">Add transaction</button>
-      </form>
-      <h2>Import CSV</h2>
-      <p class="note">Nordnet's own export, or the comma-separated Nordnet and OP files. The next page lists new and changed rows. Nothing is saved until you confirm. Columns are documented in the README.</p>
+  {% if notice|default("") %}<p class="hint" role="status">{{ notice }}</p>{% endif %}
+
+  <div class="disclosures">
+    <details class="panel" id="import-drop"{% if import_error or not trades %} open{% endif %}>
+      <summary>Import a Nordnet export</summary>
+      {% if import_error %}<p class="error" role="alert">{{ import_error }}</p>{% endif %}
+      <p class="note">Nordnet's own export, or the comma-separated Nordnet and OP files. The next page lists new and changed rows. Nothing is saved until you confirm.</p>
       <form class="stack" method="post" action="/import/preview" enctype="multipart/form-data">
         {% include "csrf.html" %}
-        <label>Source
+        <label class="drop-target">Drop the file here, or choose it
+          <input type="file" name="file" accept=".csv,text/csv" required>
+        </label>
+        <label>Broker
           <select name="source">
-            <option value="nordnet">Nordnet</option>
+            <option value="auto">Nordnet</option>
             <option value="op">OP</option>
           </select>
         </label>
-        <label>File <input type="file" name="file" accept=".csv,text/csv" required></label>
-        <button type="submit">Preview import</button>
+        <label>Transferred-in shares
+          <select name="transfer_cost">
+            <option value="none">Leave the cost unknown</option>
+            <option value="close">Use that day's closing price</option>
+          </select>
+        </label>
+        <div class="form-actions"><button type="submit">Preview import</button></div>
       </form>
-    </div>
+    </details>
+    <details class="panel" id="add-transaction"{% if trade_error %} open{% endif %}>
+      <summary>Add a transaction</summary>
+      {% if trade_error %}<p class="error" role="alert">{{ trade_error }} Nothing was saved.</p>{% endif %}
+      <form class="stack" method="post" action="/transactions">
+        {% include "csrf.html" %}
+        <label>Type
+          <select name="action">{{ options([("buy", "Buy"), ("sell", "Sell"), ("dividend", "Dividend")], fields.action) }}</select>
+        </label>
+        <label>Date <input type="date" name="trade_date" value="{{ fields.trade_date }}" required></label>
+        <label>Ticker <input name="ticker" value="{{ fields.ticker }}" required maxlength="16" autocomplete="off"></label>
+        <label>Account
+          <select name="account">{{ options([("arvo-osuustili", "Book-entry account"), ("osakesaastotili", "Equity savings account")], fields.account) }}</select>
+        </label>
+        <label>Quantity <input name="quantity" value="{{ fields.quantity }}" inputmode="decimal"></label>
+        <label>Unit price <input name="unit_price" value="{{ fields.unit_price }}" inputmode="decimal"></label>
+        <label>Gross amount for a dividend <input name="gross_amount" value="{{ fields.gross_amount }}" inputmode="decimal"></label>
+        <label>Fee <input name="fee" value="{{ fields.fee }}" inputmode="decimal"></label>
+        <label>Currency
+          <select name="currency">{{ options([("EUR", "EUR"), ("USD", "USD"), ("SEK", "SEK")], fields.currency) }}</select>
+        </label>
+        <label>Euros per currency unit <input name="fx_rate_to_eur" value="{{ fields.fx_rate_to_eur }}" inputmode="decimal" required></label>
+        <div class="form-actions"><button type="submit">Add transaction</button></div>
+      </form>
+    </details>
+  </div>
+
+  <section class="panel">
+    <h2>Recorded transactions</h2>
+    {% if trades %}
+    {{ trade_table(trades) }}
+    {% if older %}
+    <details class="more">
+      <summary>Older transactions ({{ older | length }})</summary>
+      {{ trade_table(older) }}
+    </details>
+    {% endif %}
+    {% else %}
+    <p class="empty">No transactions yet.</p>
+    {% endif %}
   </section>
+  <script>
+    (function () {
+      function openTarget() {
+        var target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target && target.tagName === "DETAILS") {
+          target.open = true;
+          target.scrollIntoView();
+        }
+      }
+      window.addEventListener("hashchange", openTarget);
+      openTarget();
+
+      var zone = document.querySelector("#import-drop .drop-target");
+      var input = zone.querySelector("input[type=file]");
+      zone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        zone.classList.add("over");
+      });
+      zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
+      zone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        zone.classList.remove("over");
+        if (event.dataTransfer && event.dataTransfer.files.length) {
+          input.files = event.dataTransfer.files;
+        }
+      });
+    })();
+  </script>
 {% endblock %}

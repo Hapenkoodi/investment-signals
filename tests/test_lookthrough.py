@@ -179,7 +179,7 @@ def test_the_example_dashboard_looks_through_both_funds(tmp_path: Path) -> None:
     page = TestClient(create_app(paths)).get("/")
     assert "Countries" in page.text
     assert "Fund allocations" in page.text
-    sectors = page.text.split("<h2>Sectors</h2>", 1)[1].split("<h2>Countries</h2>", 1)[0]
+    sectors = page.text.split(">Sectors</h3>", 1)[1].split(">Countries</h3>", 1)[0]
     assert ">ETF<" not in sectors
     assert ">Fund<" not in sectors
 

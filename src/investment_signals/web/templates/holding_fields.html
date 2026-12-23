@@ -1,67 +1,97 @@
-<label>Ticker
-  <input name="ticker" value="{{ holding.ticker if holding else '' }}" required maxlength="16">
-</label>
-<label>Name
-  <input name="name" value="{{ holding.name if holding else '' }}" required maxlength="80">
-</label>
-<label>Quantity
-  <input name="shares" value="{{ holding.shares if holding else '' }}" inputmode="decimal" required>
-</label>
-<label>Cost basis in euros
-  <input name="cost_basis_eur" value="{{ holding.cost_basis_eur if holding else '' }}" inputmode="decimal" required>
-</label>
-<label>Currency
-  <select name="currency">
-    {% for code in ['EUR', 'USD', 'SEK'] %}
-      <option value="{{ code }}" {% if holding and holding.currency == code %}selected{% endif %}>{{ code }}</option>
-    {% endfor %}
-  </select>
-</label>
-<label>Type
-  <select name="instrument">
-    <option value="stock" {% if not holding or holding.instrument == 'stock' %}selected{% endif %}>Stock</option>
-    <option value="etf" {% if holding and holding.instrument == 'etf' %}selected{% endif %}>ETF</option>
-    <option value="fund" {% if holding and holding.instrument == 'fund' %}selected{% endif %}>Fund</option>
-  </select>
-</label>
-<label>ISIN
-  <input name="isin" value="{{ holding.isin if holding else '' }}" maxlength="12">
-</label>
-<label>Manual price in euros
-  <input name="price_eur" value="{{ holding.price_eur if holding and holding.price_eur is not none else '' }}" inputmode="decimal">
-</label>
-<p class="note">For a fund with no exchange ticker. Enter the price and the date together.</p>
-<label>Price date
-  <input name="price_date" type="date" value="{{ holding.price_date.isoformat() if holding and holding.price_date else '' }}">
-</label>
-<label>Ongoing charge, percent
-  <input name="ongoing_charge_pct" value="{{ holding.ongoing_charge_pct if holding and holding.ongoing_charge_pct is not none else '' }}" inputmode="decimal">
-</label>
-<p class="note">For an ETF or a fund, when the price source has no charge. Enter the percent and the date together. 0.20 means 0.20 percent a year. A charge from the price source is used instead, when the source has one.</p>
-<label>Charge date
-  <input name="ongoing_charge_date" type="date" value="{{ holding.ongoing_charge_date.isoformat() if holding and holding.ongoing_charge_date else '' }}">
-</label>
-<label>Sector split, percent
-  <input name="sector_weights" value="{{ holding.sector_weights | weight_text if holding and holding.sector_weights is defined else '' }}" maxlength="240">
-</label>
-<p class="note">For an ETF or a fund, when the price source has no sector split. Example: Technology: 40, Industrials: 60. The percents must add up to about 100. Enter the date with the split.</p>
-<label>Country split, percent
-  <input name="country_weights" value="{{ holding.country_weights | weight_text if holding and holding.country_weights is defined else '' }}" maxlength="240">
-</label>
-<p class="note">Example: Finland: 70, Sweden: 30. A split from the price source is used instead, when the source has one.</p>
-<label>Allocation date
-  <input name="allocation_date" type="date" value="{{ holding.allocation_date.isoformat() if holding and holding.allocation_date else '' }}">
-</label>
-<label>Annual dividend per share
-  <input name="annual_dividend" value="{{ holding.annual_dividend if holding and holding.annual_dividend is not none else '' }}" inputmode="decimal">
-</label>
-<p class="note">Used when the price source has no annual dividend. Enter the amount in the listing currency and the date together. A dividend from the price source is used instead, when the source has one.</p>
-<label>Dividend date
-  <input name="dividend_date" type="date" value="{{ holding.dividend_date.isoformat() if holding and holding.dividend_date else '' }}">
-</label>
-<label>Account
-  <select name="account">
-    <option value="arvo-osuustili" {% if holding and holding.account == 'arvo-osuustili' %}selected{% endif %}>Book-entry account</option>
-    <option value="osakesaastotili" {% if holding and holding.account == 'osakesaastotili' %}selected{% endif %}>Equity savings account</option>
-  </select>
-</label>
+{% macro options(choices, selected) %}
+{% for value, text in choices %}<option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>
+{% endfor %}
+{% endmacro %}
+<div class="grid-form">
+  <label>Ticker
+    <input name="ticker" value="{{ fields.ticker }}" required maxlength="16" autocomplete="off">
+  </label>
+  <label>Name
+    <input name="name" value="{{ fields.name }}" required maxlength="80">
+  </label>
+  <label>Type
+    <select name="instrument">{{ options([("stock", "Stock"), ("etf", "ETF"), ("fund", "Fund")], fields.instrument) }}</select>
+  </label>
+  <label>Quantity
+    <input name="shares" value="{{ fields.shares }}" inputmode="decimal" required>
+  </label>
+  <label>Cost basis in euros
+    <input name="cost_basis_eur" value="{{ fields.cost_basis_eur }}" inputmode="decimal" required>
+  </label>
+  <label>Currency
+    <select name="currency">{{ options([("EUR", "EUR"), ("USD", "USD"), ("SEK", "SEK")], fields.currency) }}</select>
+  </label>
+  <label>Account
+    <select name="account">{{ options([("arvo-osuustili", "Book-entry account"), ("osakesaastotili", "Equity savings account")], fields.account) }}</select>
+  </label>
+  <label>ISIN
+    <input name="isin" value="{{ fields.isin }}" maxlength="12" autocomplete="off">
+  </label>
+</div>
+{% set own = [fields.price_eur, fields.price_date, fields.ongoing_charge_pct, fields.ongoing_charge_date, fields.sector_weights, fields.country_weights, fields.allocation_date, fields.annual_dividend, fields.dividend_date] %}
+<details class="more"{% if own | select | list %} open{% endif %}>
+  <summary>Figures the price source does not have</summary>
+  <p class="note">All of these are optional. A figure from the price source is used instead, when the source has one. Enter a figure and its date together.</p>
+  <fieldset>
+    <legend>Price</legend>
+    <div class="grid-form">
+      <div class="field">
+        <label>Manual price in euros
+          <input name="price_eur" value="{{ fields.price_eur }}" inputmode="decimal">
+        </label>
+        <p class="note">For a fund with no exchange ticker.</p>
+      </div>
+      <label>Price date
+        <input name="price_date" type="date" value="{{ fields.price_date }}">
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Dividend</legend>
+    <div class="grid-form">
+      <div class="field">
+        <label>Annual dividend per share
+          <input name="annual_dividend" value="{{ fields.annual_dividend }}" inputmode="decimal">
+        </label>
+        <p class="note">In the currency the share is listed in.</p>
+      </div>
+      <label>Dividend date
+        <input name="dividend_date" type="date" value="{{ fields.dividend_date }}">
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Cost of an ETF or a fund</legend>
+    <div class="grid-form">
+      <div class="field">
+        <label>Ongoing charge, percent
+          <input name="ongoing_charge_pct" value="{{ fields.ongoing_charge_pct }}" inputmode="decimal">
+        </label>
+        <p class="note">0.20 means 0.20 percent a year.</p>
+      </div>
+      <label>Charge date
+        <input name="ongoing_charge_date" type="date" value="{{ fields.ongoing_charge_date }}">
+      </label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Allocation of an ETF or a fund</legend>
+    <div class="grid-form">
+      <div class="field">
+        <label>Sector split, percent
+          <input name="sector_weights" value="{{ fields.sector_weights }}" maxlength="240">
+        </label>
+        <p class="note">Example: Technology: 40, Industrials: 60. The percents must add up to about 100.</p>
+      </div>
+      <div class="field">
+        <label>Country split, percent
+          <input name="country_weights" value="{{ fields.country_weights }}" maxlength="240">
+        </label>
+        <p class="note">Example: Finland: 70, Sweden: 30.</p>
+      </div>
+      <label>Allocation date
+        <input name="allocation_date" type="date" value="{{ fields.allocation_date }}">
+      </label>
+    </div>
+  </fieldset>
+</details>

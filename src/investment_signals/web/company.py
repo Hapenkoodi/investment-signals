@@ -27,7 +27,7 @@ def company_card(profile: Profile, quote_ticker: str = "") -> CompanyCard:
         ("Industry", profile.industry),
         ("Country", place),
         ("Employees", "" if profile.employees is None else f"{profile.employees:,}"),
-        ("Market value", "" if size is None else _large(size, profile.currency)),
+        ("Market value", "" if size is None else large_amount(size, profile.currency)),
         ("Dividend yield", "" if dividend is None else f"{dividend * 100:.1f}%"),
         ("Exchange", profile.exchange),
         ("Currency", profile.currency),
@@ -43,7 +43,9 @@ def company_card(profile: Profile, quote_ticker: str = "") -> CompanyCard:
     )
 
 
-def _large(value: float, currency: str) -> str:
+def large_amount(value: float, currency: str) -> str:
+    """A market value in words, such as 2.6 billion EUR."""
+
     for size, word in ((1e12, "trillion"), (1e9, "billion"), (1e6, "million")):
         if value >= size:
             return f"{value / size:,.1f} {word} {currency}".strip()

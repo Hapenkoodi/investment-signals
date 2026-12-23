@@ -6,153 +6,227 @@
       <p class="lede">Non-secret choices saved in the local settings file. An environment variable wins over the file, and the file wins over the default. The API key is never entered here.</p>
     </div>
   </div>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {% if saved %}<p class="note">Saved.</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if saved %}<p class="hint" role="status">Saved.</p>{% endif %}
+  {% if static_mode %}
   <section class="panel">
     <h2>Poe API key</h2>
     <p>{% if api_key_set %}Set in the environment.{% else %}Not set.{% endif %} The value is not shown and cannot be typed into this page.</p>
   </section>
-  {% if static_mode %}
   <section class="panel">
     <h2>Demo defaults</h2>
     <p>This public page does not save settings. Provider {{ "automatic" if stored.brief_provider == "auto" else stored.brief_provider }}. Market {{ stored.market }}. Theme {{ stored.theme }}. Base currency {{ stored.base_currency }}. The comparison index is a made-up one. Watchlist in briefs is {{ "on" if stored.include_watchlist else "off" }}. Web search is {{ "on" if stored.web_search else "off" }}.</p>
   </section>
   {% else %}
-  <form class="stack" method="post" action="/settings">
+  <form class="settings" method="post" action="/settings">
     {% include "csrf.html" %}
     <section class="panel">
-      <h2>Runs</h2>
-      {% if overrides.provider %}<p class="note">{{ overrides.provider }} overrides the provider saved here.</p>{% endif %}
-      <label>Default provider
-        <select name="brief_provider">
-          <option value="auto" {% if stored.brief_provider == 'auto' %}selected{% endif %}>Automatic: Poe when its key is set</option>
-          <option value="poe" {% if stored.brief_provider == 'poe' %}selected{% endif %}>Poe</option>
-          <option value="fake" {% if stored.brief_provider == 'fake' %}selected{% endif %}>Fake, no key and no cost</option>
-        </select>
-      </label>
-      {% if overrides.brief_on_start %}<p class="note">{{ overrides.brief_on_start }} overrides the choice saved here.</p>{% endif %}
-      <label>Write a brief when the dashboard starts
-        <select name="brief_on_start">
-          <option value="true" {% if stored.brief_on_start %}selected{% endif %}>On, once a day with Poe</option>
-          <option value="false" {% if not stored.brief_on_start %}selected{% endif %}>Off</option>
-        </select>
-      </label>
-      <p class="note">This spends Poe points, so it needs the monthly point cap below. A second start on the same day does not write another brief. With the Fake provider nothing is started.</p>
-      {% if overrides.market %}<p class="note">{{ overrides.market }} overrides the market source saved here.</p>{% endif %}
-      <label>Market source
-        <select name="market">
-          <option value="fixture" {% if stored.market == 'fixture' %}selected{% endif %}>Fixture</option>
-          <option value="yfinance" {% if stored.market == 'yfinance' %}selected{% endif %}>Yahoo Finance</option>
-        </select>
-      </label>
-      <label>Include the watchlist in briefs
-        <select name="include_watchlist">
-          <option value="false" {% if not stored.include_watchlist %}selected{% endif %}>Off</option>
-          <option value="true" {% if stored.include_watchlist %}selected{% endif %}>On</option>
-        </select>
-      </label>
-      {% if overrides.company_feed %}<p class="note">{{ overrides.company_feed }} overrides the company dates and releases setting saved here.</p>{% endif %}
-      <label>Company dates and releases in briefs
-        <select name="company_feed">
-          <option value="true" {% if stored.company_feed %}selected{% endif %}>On</option>
-          <option value="false" {% if not stored.company_feed %}selected{% endif %}>Off: only your own news and report files</option>
-        </select>
-      </label>
-      <p class="note">On adds the coming earnings and dividend dates and the latest releases of your companies to a brief. The releases come from the feeds saved on the <a href="/calendar">Calendar</a> page. Off also stops the app from reading those feeds.</p>
-      <label>Holdings from transactions
-        <select name="holdings_from_transactions">
-          <option value="false" {% if not stored.holdings_from_transactions %}selected{% endif %}>Off: units and cost from the portfolio file</option>
-          <option value="true" {% if stored.holdings_from_transactions %}selected{% endif %}>On: units and cost from the trades</option>
-        </select>
-      </label>
-      <p class="note">On counts units and euro cost from the open lots in the transactions file. The portfolio file still names each holding and how to price it. A holding with no trades keeps its own numbers. The Holdings page lists any difference.</p>
-      <label>Monthly Nordnet import reminder
-        <select name="import_reminder">
-          <option value="false" {% if not stored.import_reminder %}selected{% endif %}>Off</option>
-          <option value="true" {% if stored.import_reminder %}selected{% endif %}>On</option>
-        </select>
-      </label>
-      <p class="note">When this is on, the portfolio page asks for this month's export until an import is saved. The reminder stays on that page. A phone message is not sent.</p>
-      <label>Mention trend source
-        <select name="mention_trend_source">
-          <option value="none" {% if stored.mention_trend_source == 'none' %}selected{% endif %}>None</option>
-          <option value="gdelt" {% if stored.mention_trend_source == 'gdelt' %}selected{% endif %}>GDELT</option>
-        </select>
-      </label>
-      <p class="note">Off is the default. GDELT needs no key. It counts news mentions of the company name. A marker appears when the latest day is clearly above that name's own usual level. This is not a buy or sell signal. If GDELT does not answer, the page shows a notice and keeps working.</p>
+      <h2>Prices and holdings</h2>
+      <div class="field">
+        <label>Market source
+          <select name="market">
+            <option value="fixture" {% if stored.market == 'fixture' %}selected{% endif %}>Fixture</option>
+            <option value="yfinance" {% if stored.market == 'yfinance' %}selected{% endif %}>Yahoo Finance</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.market %}<p class="note override">{{ overrides.market }} overrides the market source saved here.</p>{% endif %}
+          <p class="note">Yahoo Finance has the prices of real companies. Fixture is the made-up example market.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Holdings from transactions
+          <select name="holdings_from_transactions">
+            <option value="false" {% if not stored.holdings_from_transactions %}selected{% endif %}>Off: units and cost from the portfolio file</option>
+            <option value="true" {% if stored.holdings_from_transactions %}selected{% endif %}>On: units and cost from the trades</option>
+          </select>
+        </label>
+        <div class="field-help">
+          <p class="note">On counts units and euro cost from the open lots in the transactions file. The portfolio file still names each holding and how to price it. A holding with no trades keeps its own numbers. The Holdings page lists any difference.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Monthly Nordnet import reminder
+          <select name="import_reminder">
+            <option value="false" {% if not stored.import_reminder %}selected{% endif %}>Off</option>
+            <option value="true" {% if stored.import_reminder %}selected{% endif %}>On</option>
+          </select>
+        </label>
+        <div class="field-help">
+          <p class="note">When this is on, the portfolio page asks for this month's export until an import is saved. A phone message is not sent.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Mention trend source
+          <select name="mention_trend_source">
+            <option value="none" {% if stored.mention_trend_source == 'none' %}selected{% endif %}>None</option>
+            <option value="gdelt" {% if stored.mention_trend_source == 'gdelt' %}selected{% endif %}>GDELT</option>
+          </select>
+        </label>
+        <div class="field-help">
+          <p class="note">GDELT needs no key. It counts news mentions of the company name. A marker appears when the latest day is clearly above that name's own usual level. This is not a buy or sell signal. If GDELT does not answer, the page shows a notice and keeps working.</p>
+        </div>
+      </div>
     </section>
     <section class="panel">
-      <h2>Weekly message</h2>
-      <p class="note">The command <code>investment-signals weekly</code> writes a brief and prints a short message about it. A scheduler you already have, such as OpenClaw, runs it once a week and sends the message to your phone. The message has the summary, the number of alerts, and the dates of the coming week, but no amounts or weights.</p>
-      {% if overrides.dashboard_url %}<p class="note">{{ overrides.dashboard_url }} overrides the address saved here.</p>{% endif %}
-      <label>Address of this dashboard on your phone
-        <input name="dashboard_url" value="{{ stored.dashboard_url }}" maxlength="200" inputmode="url" placeholder="http://192.0.2.10:8000">
-      </label>
-      <p class="note">The message links to the brief at this address. Leave empty to send no link.</p>
+      <h2>Briefs</h2>
+      <div class="field">
+        <label>Default provider
+          <select name="brief_provider">
+            <option value="auto" {% if stored.brief_provider == 'auto' %}selected{% endif %}>Automatic: Poe when its key is set</option>
+            <option value="poe" {% if stored.brief_provider == 'poe' %}selected{% endif %}>Poe</option>
+            <option value="fake" {% if stored.brief_provider == 'fake' %}selected{% endif %}>Fake, no key and no cost</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.provider %}<p class="note override">{{ overrides.provider }} overrides the provider saved here.</p>{% endif %}
+        </div>
+      </div>
+      <div class="field">
+        <label>Write a brief when the dashboard starts
+          <select name="brief_on_start">
+            <option value="true" {% if stored.brief_on_start %}selected{% endif %}>On, once a day with Poe</option>
+            <option value="false" {% if not stored.brief_on_start %}selected{% endif %}>Off</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.brief_on_start %}<p class="note override">{{ overrides.brief_on_start }} overrides the choice saved here.</p>{% endif %}
+          <p class="note">This spends Poe points, so it needs the monthly point cap below. A second start on the same day does not write another brief. With the Fake provider nothing is started.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Include the watchlist in briefs
+          <select name="include_watchlist">
+            <option value="false" {% if not stored.include_watchlist %}selected{% endif %}>Off</option>
+            <option value="true" {% if stored.include_watchlist %}selected{% endif %}>On</option>
+          </select>
+        </label>
+      </div>
+      <div class="field">
+        <label>Company dates and releases in briefs
+          <select name="company_feed">
+            <option value="true" {% if stored.company_feed %}selected{% endif %}>On</option>
+            <option value="false" {% if not stored.company_feed %}selected{% endif %}>Off: only your own news and report files</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.company_feed %}<p class="note override">{{ overrides.company_feed }} overrides the company dates and releases setting saved here.</p>{% endif %}
+          <p class="note">On adds the coming earnings and dividend dates and the latest releases of your companies to a brief. The releases come from the feeds saved on the <a href="/calendar#feeds">Calendar</a> page. Off also stops the app from reading those feeds.</p>
+        </div>
+      </div>
     </section>
     <section class="panel">
       <h2>Poe</h2>
-      {% if overrides.poe_model %}<p class="note">{{ overrides.poe_model }} overrides the model saved here.</p>{% endif %}
-      <label>Poe model
-        <input name="poe_model" value="{{ stored.poe_model }}" maxlength="80">
-      </label>
-      {% if overrides.poe_models %}<p class="note">{{ overrides.poe_models }} overrides the model list saved here.</p>{% endif %}
-      <label>Poe model list
-        <input name="poe_models" value="{{ stored.poe_models }}" maxlength="400">
-      </label>
-      <p class="note">Comma-separated bot names. Leave empty to use the built-in list.</p>
-      {% if overrides.monthly_point_limit %}<p class="note">{{ overrides.monthly_point_limit }} overrides the cap saved here.</p>{% endif %}
-      <label>Monthly point cap
-        <input name="monthly_point_limit" value="{{ stored.monthly_point_limit if stored.monthly_point_limit is not none else '' }}" inputmode="numeric">
-      </label>
-      {% if overrides.reasoning_effort %}<p class="note">{{ overrides.reasoning_effort }} overrides the reasoning effort saved here. An empty variable omits the field.</p>{% endif %}
-      <label>Reasoning effort
-        <select name="reasoning_effort">
-          {% for name in ['low', 'medium', 'high', ''] %}
-          <option value="{{ name }}" {% if stored.reasoning_effort == name %}selected{% endif %}>{{ name if name else 'Omit' }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      {% if overrides.web_search %}<p class="note">{{ overrides.web_search }} overrides web search saved here.</p>{% endif %}
-      <label>Web search
-        <select name="web_search">
-          <option value="false" {% if not stored.web_search %}selected{% endif %}>Off</option>
-          <option value="true" {% if stored.web_search %}selected{% endif %}>On</option>
-        </select>
-      </label>
-      <p class="note">Off is the default. On asks the bot to fetch pages. That text is untrusted and can spend extra points. It was not checked against a live bot.</p>
+      <div class="field">
+        <p><strong>API key</strong><br>{% if api_key_set %}Set in the environment.{% else %}Not set.{% endif %}</p>
+        <div class="field-help"><p class="note">The value is not shown and cannot be typed into this page.</p></div>
+      </div>
+      <div class="field">
+        <label>Poe model
+          <input name="poe_model" value="{{ stored.poe_model }}" maxlength="80">
+        </label>
+        <div class="field-help">
+          {% if overrides.poe_model %}<p class="note override">{{ overrides.poe_model }} overrides the model saved here.</p>{% endif %}
+        </div>
+      </div>
+      <div class="field">
+        <label>Poe model list
+          <input name="poe_models" value="{{ stored.poe_models }}" maxlength="400">
+        </label>
+        <div class="field-help">
+          {% if overrides.poe_models %}<p class="note override">{{ overrides.poe_models }} overrides the model list saved here.</p>{% endif %}
+          <p class="note">Comma-separated bot names. Leave empty to use the built-in list.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Monthly point cap
+          <input name="monthly_point_limit" value="{{ stored.monthly_point_limit if stored.monthly_point_limit is not none else '' }}" inputmode="numeric">
+        </label>
+        <div class="field-help">
+          {% if overrides.monthly_point_limit %}<p class="note override">{{ overrides.monthly_point_limit }} overrides the cap saved here.</p>{% endif %}
+        </div>
+      </div>
+      <div class="field">
+        <label>Reasoning effort
+          <select name="reasoning_effort">
+            {% for name in ['low', 'medium', 'high', ''] %}
+            <option value="{{ name }}" {% if stored.reasoning_effort == name %}selected{% endif %}>{{ name if name else 'Omit' }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.reasoning_effort %}<p class="note override">{{ overrides.reasoning_effort }} overrides the reasoning effort saved here. An empty variable omits the field.</p>{% endif %}
+        </div>
+      </div>
+      <div class="field">
+        <label>Web search
+          <select name="web_search">
+            <option value="false" {% if not stored.web_search %}selected{% endif %}>Off</option>
+            <option value="true" {% if stored.web_search %}selected{% endif %}>On</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.web_search %}<p class="note override">{{ overrides.web_search }} overrides web search saved here.</p>{% endif %}
+          <p class="note">On asks the bot to fetch pages. That text is untrusted and can spend extra points. It was not checked against a live bot.</p>
+        </div>
+      </div>
     </section>
     <section class="panel">
-      <h2>Display</h2>
-      {% if overrides.theme %}<p class="note">{{ overrides.theme }} overrides the theme default saved here. A choice already stored in this browser still wins.</p>{% endif %}
-      <p class="note">The header follows this browser's system theme until you use the sun or moon control. That choice stays in this browser and overrides the system.</p>
-      <label>Theme default
-        <select name="theme">
-          <option value="dark" {% if stored.theme == 'dark' %}selected{% endif %}>Dark</option>
-          <option value="light" {% if stored.theme == 'light' %}selected{% endif %}>Light</option>
-        </select>
-      </label>
-      {% if overrides.base_currency %}<p class="note">{{ overrides.base_currency }} overrides the display currency saved here.</p>{% endif %}
-      <label>Base currency display
-        <select name="base_currency">
-          {% for code in ['EUR', 'USD', 'SEK'] %}
-          <option value="{{ code }}" {% if stored.base_currency == code %}selected{% endif %}>{{ code }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <p class="note">Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR.</p>
-      {% if overrides.benchmark %}<p class="note">{{ overrides.benchmark }} overrides the comparison index saved here.</p>{% endif %}
-      <label>Comparison index
-        <select name="benchmark">
-          {% for item in benchmarks %}
-          <option value="{{ item.code }}" {% if stored.benchmark == item.code %}selected{% endif %}>{{ item.name }}{% if item.code == 'omxh25' %} (without dividends){% endif %}</option>
-          {% endfor %}
-          <option value="none" {% if stored.benchmark == 'none' %}selected{% endif %}>None</option>
-        </select>
-      </label>
-      <p class="note">The portfolio page compares the total return with this index over the chosen period. With the fixture market a made-up index is used.</p>
-      <button type="submit">Save settings</button>
+      <h2>Weekly message</h2>
+      <div class="field">
+        <label>Address of this dashboard on your phone
+          <input name="dashboard_url" value="{{ stored.dashboard_url }}" maxlength="200" inputmode="url" placeholder="http://192.0.2.10:8000">
+        </label>
+        <div class="field-help">
+          {% if overrides.dashboard_url %}<p class="note override">{{ overrides.dashboard_url }} overrides the address saved here.</p>{% endif %}
+          <p class="note">The message links to the brief at this address. Leave empty to send no link.</p>
+          <p class="note">The command <code>investment-signals weekly</code> writes a brief and prints a short message about it. A scheduler you already have, such as OpenClaw, runs it once a week and sends the message to your phone. The message has the summary, the number of alerts, and the dates of the coming week, but no amounts or weights.</p>
+        </div>
+      </div>
     </section>
+    <section class="panel">
+      <h2>Display and comparison</h2>
+      <div class="field">
+        <label>Theme default
+          <select name="theme">
+            <option value="dark" {% if stored.theme == 'dark' %}selected{% endif %}>Dark</option>
+            <option value="light" {% if stored.theme == 'light' %}selected{% endif %}>Light</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.theme %}<p class="note override">{{ overrides.theme }} overrides the theme default saved here. A choice already stored in this browser still wins.</p>{% endif %}
+          <p class="note">The header follows this browser's system theme until you use the sun or moon control. That choice stays in this browser and overrides the system.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Base currency display
+          <select name="base_currency">
+            {% for code in ['EUR', 'USD', 'SEK'] %}
+            <option value="{{ code }}" {% if stored.base_currency == code %}selected{% endif %}>{{ code }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.base_currency %}<p class="note override">{{ overrides.base_currency }} overrides the display currency saved here.</p>{% endif %}
+          <p class="note">Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label>Comparison index
+          <select name="benchmark">
+            {% for item in benchmarks %}
+            <option value="{{ item.code }}" {% if stored.benchmark == item.code %}selected{% endif %}>{{ item.name }}{% if item.code == 'omxh25' %} (without dividends){% endif %}</option>
+            {% endfor %}
+            <option value="none" {% if stored.benchmark == 'none' %}selected{% endif %}>None</option>
+          </select>
+        </label>
+        <div class="field-help">
+          {% if overrides.benchmark %}<p class="note override">{{ overrides.benchmark }} overrides the comparison index saved here.</p>{% endif %}
+          <p class="note">The portfolio page compares the total return with this index over the chosen period. With the fixture market a made-up index is used.</p>
+        </div>
+      </div>
+    </section>
+    <div class="save-bar"><button type="submit">Save settings</button></div>
   </form>
   {% endif %}
 {% endblock %}

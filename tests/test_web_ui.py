@@ -73,7 +73,7 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         expect(page.get_by_text("SAGA.EX")).to_be_visible()
 
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Runs").click()
-        page.get_by_role("navigation", name="Runs").get_by_role("link", name="New run").click()
+        page.get_by_role("link", name="New run").click()
         expect(page.locator("#poe-model")).to_be_disabled()
         expect(page.locator("#poe-model")).to_have_value("Claude-Haiku-5.5")
         expect(page.get_by_role("option", name="Claude-Sonnet-5.5")).to_have_count(1)

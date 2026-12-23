@@ -18,6 +18,7 @@
   {% for text in view.warnings %}<p class="error" role="status">{{ text }}</p>{% endfor %}
 
   {% if not view.error %}
+{% macro new_money() %}
   <section class="panel" id="new-money">
     <h2>Invest a new sum</h2>
     {% if view.has_targets %}
@@ -50,7 +51,7 @@
             {% if not sectors %}
             <td class="num" data-label="About units">{{ row.units or "—" }}</td>
             <td class="num" data-label="Latest price">{{ row.price or "—" }}</td>
-            <td data-label="Source">{{ row.source }}, {{ row.day }}</td>
+            <td class="wide" data-label="Source">{{ row.source }}, {{ row.day }}</td>
             {% endif %}
             <td class="num" data-label="Weight now">{{ row.before or "—" }}</td>
             <td class="num" data-label="After">{{ row.after }}</td>
@@ -64,23 +65,13 @@
     {% endif %}
     {% endif %}
     {% else %}
-    <p class="meta">Save at least one target below. Then you can enter a sum here and see how it would be divided.</p>
+    <p class="meta">Save at least one target above. Then you can enter a sum here and see how it would be divided.</p>
     {% endif %}
   </section>
+{% endmacro %}
+  {% if view.has_targets %}{{ new_money() }}{% endif %}
 
-  <section class="panel" id="review-file">
-    <h2>Take the figures to another AI</h2>
-    <p class="meta">Download one text file and attach it to the AI chat you use. It has your weights and targets, {% if view.plan %}the division above, {% endif %}the sectors and countries, the figures, descriptions, coming dates, and releases of each company, the watchlist, and the latest suggestions, with a ready task for the AI.</p>
-    <form class="amount-form" method="get" action="/review.md">
-      <input type="hidden" name="by" value="{{ view.by }}">
-      {% if view.plan %}<input type="hidden" name="amount" value="{{ view.amount }}">{% endif %}
-      <button type="submit">Download the review file</button>
-      <label class="check"><input type="checkbox" name="euros" value="yes"> Include euro amounts and unit counts</label>
-    </form>
-    <p class="note">The file is made on this machine and is not sent anywhere. It still tells which companies you own and in what proportion, so choose where you attach it. Accounts, ISINs, trades, taxes, and your own notes are not in it.</p>
-  </section>
-
-  <section class="panel">
+  <section class="panel" id="weights">
     <h2>Target weights</h2>
     <p class="meta">
       Holdings {{ view.total }}, without cash. {{ view.price_line }}
@@ -115,7 +106,7 @@
               </td>
               {% if not sectors %}
               <td class="num" data-label="Latest price">{{ row.price or "—" }}</td>
-              <td data-label="Source">{% if row.source %}{{ row.source }}, {{ row.day }}{% else %}—{% endif %}</td>
+              <td class="wide" data-label="Source">{% if row.source %}{{ row.source }}, {{ row.day }}{% else %}—{% endif %}</td>
               {% endif %}
             </tr>
             {% endfor %}
@@ -127,6 +118,20 @@
     {% else %}
     <p class="meta">There are no holdings yet.</p>
     {% endif %}
+  </section>
+
+  {% if not view.has_targets %}{{ new_money() }}{% endif %}
+
+  <section class="panel" id="review-file">
+    <h2>Take the figures to another AI</h2>
+    <p class="meta">Download one text file and attach it to the AI chat you use. It has your weights and targets, {% if view.plan %}the division above, {% endif %}the sectors and countries, the figures, descriptions, coming dates, and releases of each company, the watchlist, and the latest suggestions, with a ready task for the AI.</p>
+    <form class="amount-form" method="get" action="/review.md">
+      <input type="hidden" name="by" value="{{ view.by }}">
+      {% if view.plan %}<input type="hidden" name="amount" value="{{ view.amount }}">{% endif %}
+      <button class="secondary" type="submit">Download the review file</button>
+      <label class="check"><input type="checkbox" name="euros" value="yes"> Include euro amounts and unit counts</label>
+    </form>
+    <p class="note">The file is made on this machine and is not sent anywhere. It still tells which companies you own and in what proportion, so choose where you attach it. Accounts, ISINs, trades, taxes, and your own notes are not in it.</p>
   </section>
   {% endif %}
 {% endblock %}

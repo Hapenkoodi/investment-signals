@@ -62,10 +62,12 @@ def _free_port() -> int:
 def _open(page: Page, url: str) -> None:
     page.goto(url)
     page.wait_for_load_state("networkidle")
+    # A bar that stays on the screen would cover the middle of a tall picture.
+    page.add_style_tag(content=".top, .save-bar { position: static !important; }")
 
 
 def _section(page: Page, heading: str, path: Path) -> None:
-    page.locator(f"section:has(h2:text-is('{heading}'))").first.screenshot(path=str(path))
+    page.locator(f"section:has(:is(h2, h3):text-is('{heading}'))").last.screenshot(path=str(path))
 
 
 def main() -> None:
@@ -119,8 +121,8 @@ def main() -> None:
             frames.append(frame)
             _open(page, static + "/stock-PTEL.EX.html")
             page.screenshot(path=str(OUT / "indicators-1440-dark.png"), full_page=True)
-            _open(page, base + "/")
-            _section(page, "Import a Nordnet export", OUT / "import-1440-dark.png")
+            _open(page, base + "/transactions#import-drop")
+            page.screenshot(path=str(OUT / "import-1440-dark.png"))
             page.locator("input[type=file]").first.set_input_files(
                 str(EXAMPLES / "imports" / "nordnet_fi_export.csv")
             )
@@ -135,6 +137,16 @@ def main() -> None:
             ):
                 _open(page, base + url)
                 page.screenshot(path=str(OUT / name), full_page=True)
+            # Mention trends are off by default. With the example market they use made-up counts.
+            paths.settings_path.write_text(
+                "mention_trend_source: gdelt\nmarket: fixture\n", encoding="utf-8"
+            )
+            _open(page, base + "/")
+            page.locator("#holdings").screenshot(path=str(OUT / "mentions-1440-dark.png"))
+            _open(page, base + "/stocks/PTEL.EX")
+            page.locator("#mention-trend").screenshot(
+                path=str(OUT / "mention-detail-1440-dark.png")
+            )
             page.close()
 
             narrow = browser.new_page(viewport=NARROW)
@@ -145,8 +157,12 @@ def main() -> None:
             _section(narrow, "Dividend forecast", OUT / "dividends-390.png")
             _open(narrow, static + "/stock-PTEL.EX.html")
             narrow.screenshot(path=str(OUT / "indicators-390.png"), full_page=True)
+            _open(narrow, base + "/transactions#import-drop")
+            narrow.locator("#import-drop").screenshot(path=str(OUT / "import-390.png"))
             _open(narrow, base + "/")
-            _section(narrow, "Import a Nordnet export", OUT / "import-390.png")
+            narrow.locator("#holdings").screenshot(path=str(OUT / "mentions-390.png"))
+            _open(narrow, base + "/stocks/PTEL.EX")
+            narrow.locator("#mention-trend").screenshot(path=str(OUT / "mention-detail-390.png"))
             browser.close()
         server.should_exit = True
         _gif(frames, OUT / "demo.gif")

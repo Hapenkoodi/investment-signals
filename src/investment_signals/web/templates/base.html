@@ -56,7 +56,7 @@
       </button>
     </div>
   </header>
-  <div class="shell" id="content">
+  <div class="shell">
     {% if static_mode %}
     <p class="banner">This page shows the fictional example portfolio only. A private portfolio stays in the local app.</p>
     {% endif %}
@@ -64,20 +64,16 @@
     <nav class="subnav" aria-label="Portfolio">
       <a href="/" {% if sub == "overview" %}aria-current="page"{% endif %}>Overview</a>
       <a href="/holdings" {% if sub == "holdings" %}aria-current="page"{% endif %}>Holdings</a>
+      <a href="/transactions" {% if sub == "transactions" %}aria-current="page"{% endif %}>Transactions</a>
       <a href="/prices" {% if sub == "prices" %}aria-current="page"{% endif %}>Prices</a>
       <a href="/targets" {% if sub == "targets" %}aria-current="page"{% endif %}>Targets</a>
       <a href="/calendar" {% if sub == "calendar" %}aria-current="page"{% endif %}>Calendar</a>
-      <a href="/transactions" {% if sub == "transactions" %}aria-current="page"{% endif %}>Transactions</a>
       <a href="/tax" {% if sub == "tax" %}aria-current="page"{% endif %}>Tax</a>
     </nav>
     {% endif %}
-    {% if nav == "runs" and not static_mode %}
-    <nav class="subnav" aria-label="Runs">
-      <a href="/runs" {% if sub == "list" %}aria-current="page"{% endif %}>All runs</a>
-      <a href="/runs/new" {% if sub == "new" %}aria-current="page"{% endif %}>New run</a>
-    </nav>
-    {% endif %}
+    <main id="content" tabindex="-1">
     {% block main %}{% endblock %}
+    </main>
     <footer class="site">
       Not financial advice. Not tax advice. Figures come from code. The model writes only the text.
       Version {{ version }}.

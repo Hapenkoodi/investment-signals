@@ -198,9 +198,9 @@ investment-signals
 
 ![Settings, with the API key hidden](docs/screenshots/settings.png)
 
-The portfolio page accepts a Nordnet export. The file is previewed first: new, changed, and removed rows are listed, and the transactions file is written only after confirmation. Settings can turn on a monthly reminder. The reminder appears on the portfolio page until an import is saved that month. It is not sent to a phone.
+The Transactions page under Portfolio accepts a Nordnet export. The file is previewed first: new, changed, and removed rows are listed, and the transactions file is written only after confirmation. Settings can turn on a monthly reminder. The reminder appears on the portfolio page until an import is saved that month. It is not sent to a phone.
 
-![Nordnet import on the portfolio page, dark, 1440 pixels wide](docs/screenshots/import-1440-dark.png)
+![Nordnet import on the Transactions page, dark, 1440 pixels wide](docs/screenshots/import-1440-dark.png)
 
 ![Import preview with new and changed rows](docs/screenshots/import-preview-1440-dark.png)
 
@@ -214,7 +214,7 @@ Settings can turn on mention trends. The default is off. GDELT is free and needs
 
 ![The same mention marker at 390 pixels wide](docs/screenshots/mentions-390.png)
 
-The portfolio page shows a market-sentiment gauge from 0 to 100, labelled fearful, neutral, or greedy, and the components behind the score. The gauge is our own calculation from volatility, momentum, and a breadth proxy. It is not CNN's Fear & Greed Index. It describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out, because the price source does not publish a reliable series for them. The demo uses made-up series.
+The portfolio page shows a market-sentiment gauge from 0 to 100, labelled fearful, neutral, or greedy, and the components behind the score open under it. The gauge is our own calculation from volatility, momentum, and a breadth proxy. It is not CNN's Fear & Greed Index. It describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out, because the price source does not publish a reliable series for them. The demo uses made-up series.
 
 ![Market sentiment, dark, 1440 pixels wide](docs/screenshots/sentiment-1440-dark.png)
 
@@ -254,7 +254,7 @@ The Targets page under Portfolio keeps the share you want each company, or each 
 
 The Calendar page under Portfolio lists the coming earnings reports, ex-dividend dates, and dividend payments of your companies and watchlist names, and their latest releases. The dates come from the market source together with the prices, and a date it calls an estimate is marked as one. A missing date is left out. Releases come from the RSS or Atom feed of each company. Paste the feed addresses on the page, and they are saved in `data/private/feeds.yaml`. The same dates and releases are in a brief, where code copies the dates, titles, and sources, and the model only writes about them. One setting turns this off, and a brief then uses only your own files ([docs/design.md](docs/design.md#calendar-and-releases)).
 
-The Indicators button of a holding or a watchlist name opens its page: what the company does, its industry, country, size, and links to its website and Yahoo Finance, then the financial ratios, the risk figures, and the coming dates and releases. The ticker and the name of a security are links to the same page wherever they appear.
+Each holding and watchlist name has its own page: what the company does, its industry, country, size, and links to its website and Yahoo Finance, then the financial ratios, the risk figures, and the coming dates and releases. The ticker and the name of a security are links to the same page wherever they appear.
 
 "Download the review file" on the Targets page makes one Markdown file of these figures, with a ready task, to attach to the AI chat you use. It has weights and percentages. Euro amounts and unit counts come along only when you tick the box. ISINs, accounts, trades, taxes, and your own notes are never in it. The app does not send the file, but it does tell which companies you own, so choose where you attach it.
 
@@ -311,6 +311,14 @@ Reading order:
 - Read the holdings table and the tax section before considering any change.
 - If an alert or a loss-harvest note is present, compare its wording with the tables.
 
+## Alerts
+
+- **warning** `drawdown`: The window drawdown is -30.8%, at or below the -20.0% warning line.
+- **warning** `position_weight`: PTEL.EX is 40.8% of the portfolio, at or above the 30.0% warning line.
+- **warning** `sector_weight`: Technology is 58.4% of invested capital, at or above the 50.0% warning line.
+- **watch** `name_loss`: AURA.EX is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
+- **watch** `volatility`: Annualized volatility is 21.5%, at or above the 20.0% watch line.
+
 ## Holdings
 
 | Ticker | Name | Shares | Price | Value | Weight | Unrealized |
@@ -340,14 +348,6 @@ Reading order:
 - Maximum drawdown: -30.8%
 - Herfindahl-Hirschman index, including cash: 0.215
 - Largest position: PTEL.EX at 40.8%
-
-## Alerts
-
-- **warning** `drawdown`: The window drawdown is -30.8%, at or below the -20.0% warning line.
-- **warning** `position_weight`: PTEL.EX is 40.8% of the portfolio, at or above the 30.0% warning line.
-- **warning** `sector_weight`: Technology is 58.4% of invested capital, at or above the 50.0% warning line.
-- **watch** `name_loss`: AURA.EX is -27.5% versus its cost, at or below the -15.0% watch line. Unrealized result: -1,100.00 EUR.
-- **watch** `volatility`: Annualized volatility is 21.5%, at or above the 20.0% watch line.
 
 </details>
 
@@ -430,7 +430,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 - **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
 - **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
-- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, 0.7.8 adds links to the page of each company and a review file for another AI, 0.7.9 adds the calendar and the company releases, and 0.7.10 adds the weekly message to a phone. The rest follows as 0.7.11, 0.7.12, and so on: price and risk alerts, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
+- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, 0.7.8 adds links to the page of each company and a review file for another AI, 0.7.9 adds the calendar and the company releases, 0.7.10 adds the weekly message to a phone, and 0.7.11 puts the pages in a clearer order. The rest follows as 0.7.12, 0.7.13, and so on: price and risk alerts, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
 - **v1.0.** A login for the dashboard. It is the last step before 1.0. The number 0.8 is not used.
 - **v1.1–v1.5.** In order: a security master, data quality and lineage, an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
 - **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
@@ -440,7 +440,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 **Nordnet Finland's own export** is read as it comes, and was checked against a real file. In Nordnet, open *Sivuni → Tapahtumat ja laskelmat*, choose the whole history, and press *Vie CSV-tiedostoon*. The file is UTF-16, tab-separated, with Finnish headers and decimal commas.
 
-The same file can be dropped on the portfolio page. The page shows the difference against the transactions already saved, and writes the file only after you confirm. When the transactions file already has trades, confirmation asks before replacing them.
+The same file can be dropped on the Transactions page. The page shows the difference against the transactions already saved, and writes the file only after you confirm. When the transactions file already has trades, confirmation asks before replacing them.
 
 ```bash
 uv run investment-signals import-csv --source nordnet \

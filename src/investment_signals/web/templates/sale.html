@@ -5,7 +5,7 @@
       <h1>Simulate a sale</h1>
       <p class="lede">See what a sale would do to your tax before you make it. Nothing is saved, and no trade is recorded. <a href="/tax/suggestions">Sale suggestions</a> looks for sales that would lower your tax. This is a calculation, not a tax return and not tax advice.</p>
     </div>
-    <a class="button" href="/tax">Back to tax</a>
+    <a class="button secondary" href="/tax">Back to tax</a>
   </div>
   {% if sale.error %}<p class="error" role="alert">{{ sale.error }}</p>{% endif %}
   {% if sale.choices %}
@@ -40,7 +40,7 @@
   {% elif not sale.error %}
   <section class="panel empty-state">
     <h2>No purchases to sell from</h2>
-    <p>The simulator needs your purchases with their dates and prices. Add them on the Transactions page, or import a Nordnet export on the portfolio page.</p>
+    <p>The simulator needs your purchases with their dates and prices. Add them, or import a Nordnet export, on the <a href="/transactions">Transactions page</a>.</p>
     <p><a class="button" href="/transactions">Go to transactions</a></p>
   </section>
   {% endif %}

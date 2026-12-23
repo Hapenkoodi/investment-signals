@@ -3,8 +3,14 @@
   <div class="page-head">
     <div>
       <h1>{{ figures.name }}</h1>
-      <p class="lede">As of {{ figures.as_of }}. {{ figures.price_note }} Tax comes from the transaction file.{% if not static_mode %} <a href="/targets#review-file">Download the figures for another AI</a>.{% endif %}</p>
+      <p class="lede">As of {{ figures.as_of }}. {{ figures.price_note }} Tax comes from the transaction file.</p>
     </div>
+    {% if not static_mode %}
+    <div class="head-actions">
+      <a class="button secondary" href="/transactions#import-drop">Import transactions</a>
+      <a class="button secondary" href="/targets#review-file">File for another AI</a>
+    </div>
+    {% endif %}
   </div>
   {% if figures.error %}
     <p class="error">{{ figures.error }}</p>
@@ -12,95 +18,8 @@
   {% for warning in figures.warnings %}
     <p class="error">{{ warning }}</p>
   {% endfor %}
-  {% if figures.display_note %}<p class="note">{{ figures.display_note }}</p>{% endif %}
   {% if import_reminder|default(false) %}
-  <p class="note">This month's Nordnet export has not been imported. Drop the file below. The reminder is shown on this page. A phone message is not sent.</p>
-  {% endif %}
-  {% if import_error|default("") %}<p class="error">{{ import_error }}</p>{% endif %}
-  {% if not static_mode %}
-  <section class="panel drop" id="import-drop">
-    <h2>Import a Nordnet export</h2>
-    <p class="note">Drop the export here, or choose the file. The next page lists new and changed rows. Nothing is saved until you confirm.</p>
-    <form class="stack" method="post" action="/import/preview" enctype="multipart/form-data">
-      {% include "csrf.html" %}
-      <input type="hidden" name="source" value="auto">
-      <label class="drop-target">Export file
-        <input type="file" name="file" accept=".csv,text/csv" required>
-      </label>
-      <label>Transferred-in shares
-        <select name="transfer_cost">
-          <option value="none">Leave the cost unknown</option>
-          <option value="close">Use that day's closing price</option>
-        </select>
-      </label>
-      <button type="submit">Preview import</button>
-    </form>
-  </section>
-  <script>
-    (function () {
-      var zone = document.querySelector("#import-drop .drop-target");
-      var input = zone && zone.querySelector("input[type=file]");
-      if (!zone || !input) return;
-      zone.addEventListener("dragover", function (event) {
-        event.preventDefault();
-        zone.classList.add("over");
-      });
-      zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
-      zone.addEventListener("drop", function (event) {
-        event.preventDefault();
-        zone.classList.remove("over");
-        if (event.dataTransfer && event.dataTransfer.files.length) {
-          input.files = event.dataTransfer.files;
-        }
-      });
-    })();
-  </script>
-  {% endif %}
-  {% if periods %}
-  <nav class="periods" aria-label="Period">
-    {% for item in periods %}
-      <a href="{% if static_mode %}{{ 'index.html' if item.code == default_period else 'index-' ~ item.code ~ '.html' }}{% else %}?period={{ item.code }}{% endif %}" title="{{ item.long }}"{% if item.code == figures.period %} aria-current="true"{% endif %}>{{ item.short }}</a>
-    {% endfor %}
-  </nav>
-  {% endif %}
-  {% if figures.gauge_rows %}
-  <section class="panel gauge" id="market-gauge">
-    <h2>Market sentiment</h2>
-    {% if figures.gauge_score %}
-    <p class="gauge-read"><strong>{{ figures.gauge_score }}</strong> <span>{{ figures.gauge_label }}</span></p>
-    <div class="gauge-track" role="img" aria-label="Sentiment {{ figures.gauge_score }} out of 100, {{ figures.gauge_label }}">
-      <span class="gauge-fill" style="width: {{ figures.gauge_width }}%"></span>
-    </div>
-    <p class="gauge-scale"><span>0 Fearful</span><span>100 Greedy</span></p>
-    {% else %}
-    <p class="note">No market series is available, so the gauge is blank.</p>
-    {% endif %}
-    <p class="note">{{ figures.gauge_note }}</p>
-    <div class="table-wrap">
-      <table class="cards-on-narrow">
-        <thead>
-          <tr>
-            <th>Component</th>
-            <th>Reading</th>
-            <th class="num">Score</th>
-            <th>Source</th>
-            <th class="when">Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in figures.gauge_rows %}
-          <tr>
-            <td data-label="">{{ row.name }}<br><small>{{ row.method }}</small></td>
-            <td data-label="Reading">{{ row.reading }}</td>
-            <td class="num" data-label="Score">{{ row.score }}</td>
-            <td data-label="Source">{{ row.source }}</td>
-            <td class="when" data-label="Date">{{ row.as_of }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+  <p class="hint" role="status">This month's Nordnet export has not been imported. <a href="/transactions#import-drop">Import it now</a></p>
   {% endif %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
@@ -124,6 +43,7 @@
       <span class="kpi-meta">After foreign credit</span>
     </article>
   </section>
+  {% if figures.display_note %}<p class="hint">{{ figures.display_note }}</p>{% endif %}
 
   {% if summary %}
   <section class="panel ai-summary">
@@ -151,14 +71,24 @@
   </section>
   {% endif %}
 
-  <section class="charts">
-    <article class="panel wide">
-      <h2>Portfolio value</h2>
+  <section class="group" id="performance" aria-labelledby="performance-title">
+    <div class="group-head">
+      <h2 id="performance-title">Performance</h2>
+      {% if periods %}
+      <nav class="periods" aria-label="Period">
+        {% for item in periods %}
+          <a href="{% if static_mode %}{{ 'index.html' if item.code == default_period else 'index-' ~ item.code ~ '.html' }}{% else %}?period={{ item.code }}{% endif %}#performance" title="{{ item.long }}"{% if item.code == figures.period %} aria-current="true"{% endif %}>{{ item.short }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+    </div>
+    <article class="panel">
+      <h3>Portfolio value</h3>
       {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.value }}{% endif %}
     </article>
-    <article class="panel wide" id="total-return">
+    <article class="panel" id="total-return">
       <div class="panel-head">
-        <h2>{{ performance.title }}</h2>
+        <h3>{{ performance.title }}</h3>
         {% if performance.incomplete %}<span class="badge">Incomplete</span>{% endif %}
       </div>
       {% if performance.problem %}
@@ -178,27 +108,12 @@
       <p class="note">{% if performance.index_note %}{{ performance.index_note }} {% endif %}"Change" above is a different figure: it values today's holdings and cash as if they had been held the whole time. The comparison is not investment advice.</p>
       {% endif %}
     </article>
-    <article class="panel">
-      <h2>Weights</h2>
-      {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.weights }}{% endif %}
-    </article>
-    <article class="panel">
-      <h2>Sectors</h2>
-      <p class="note">Share of invested capital, excluding cash. A fund is split into its sectors when an allocation is known.</p>
-      {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.sectors }}{% endif %}
-    </article>
-    <article class="panel">
-      <h2>Countries</h2>
-      <p class="note">Share of invested capital, excluding cash. A missing country is Unknown.</p>
-      {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.countries }}{% endif %}
-    </article>
   </section>
 
-  <section class="split">
-    <div class="panel">
+  <section class="panel" id="holdings">
       <div class="panel-head">
         <h2>Holdings</h2>
-        {% if not static_mode %}<a class="button" href="/holdings">Edit holdings</a>{% endif %}
+        {% if not static_mode %}<a class="button secondary" href="/holdings">Edit holdings</a>{% endif %}
       </div>
       {% if figures.unpriced %}
         <p class="note">No price was found for {% for ticker in figures.unpriced %}{{ stock_link(ticker) }}{% if not loop.last %}, {% endif %}{% endfor %}. They are left out of the totals. Give each a market ticker or a manual euro price{% if not static_mode %} on the <a href="/prices">Prices page</a>{% endif %}.</p>
@@ -214,7 +129,7 @@
             {% for row in figures.rows %}
             <tr>
               <td data-label="">{{ stock_link(row.ticker) }}{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
-              <td data-label="Name">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.instrument }}</small></td>
+              <td class="wide" data-label="Name">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.instrument }}</small></td>
               <td class="num" data-label="Quantity">{{ row.shares }}</td>
               <td class="num" data-label="Value">{{ row.value }}</td>
               <td class="num {{ row.pnl_class }}" data-label="Result">{{ row.pnl }}</td>
@@ -226,134 +141,203 @@
           </tbody>
         </table>
       </div>
+  </section>
+
+  <section class="group" id="allocation" aria-labelledby="allocation-title">
+    <div class="group-head"><h2 id="allocation-title">Allocation</h2></div>
+    <div class="charts">
+      <article class="panel tall">
+        <h3>Weights</h3>
+        {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.weights }}{% endif %}
+      </article>
+      <article class="panel">
+        <h3>Sectors</h3>
+        {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.sectors }}{% endif %}
+        <p class="note">Share of invested capital, excluding cash. A fund is split into its sectors when an allocation is known.</p>
+      </article>
+      <article class="panel">
+        <h3>Countries</h3>
+        {% if charts.error %}<p class="empty">{{ charts.error }}</p>{% else %}{{ charts.countries }}{% endif %}
+        <p class="note">Share of invested capital, excluding cash. A missing country is Unknown.</p>
+      </article>
     </div>
-    <div class="panel">
-      <h2>Tax</h2>
-      <p>{{ figures.exemption }}</p>
-      <dl class="facts">
-        <div><dt>Realised gains</dt><dd>{{ figures.realized_gains }}</dd></div>
-        <div><dt>Realised losses</dt><dd>{{ figures.realized_losses }}</dd></div>
-        <div><dt>Taxable capital income</dt><dd>{{ figures.taxable }}</dd></div>
-        <div><dt>Small-sales headroom</dt><dd>{{ figures.headroom }}</dd></div>
-      </dl>
-      {% if figures.harvest %}
-        <h3>Loss harvest</h3>
-        <div class="table-wrap">
-          <table class="harvest">
-            <thead><tr><th>Ticker</th><th class="num">Versus cost</th><th>On a sale</th></tr></thead>
-            <tbody>
-            {% for row in figures.harvest %}
-              <tr>
-                <td>{{ stock_link(row.ticker) }}</td>
-                <td class="num down">{{ row.amount }}</td>
-                <td>{% if row.deductible %}Deductible{% else %}Not deductible{% endif %}</td>
-              </tr>
+    {% if figures.exposure_rows %}
+    <section class="panel">
+      <h3>Fund allocations</h3>
+      <p class="note">{{ figures.exposure_note }}</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow fees">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Sectors</th>
+              <th>Countries</th>
+              <th>Source</th>
+              <th class="when">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in figures.exposure_rows %}
+            <tr>
+              <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
+              <td data-label="Sectors">{{ row.sectors }}</td>
+              <td data-label="Countries">{{ row.countries }}</td>
+              <td data-label="Source">{{ row.source }}</td>
+              <td class="when" data-label="Date">{{ row.as_of }}</td>
+            </tr>
             {% endfor %}
-            </tbody>
-          </table>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </section>
+
+  <section class="group" id="income" aria-labelledby="income-title">
+    <div class="group-head"><h2 id="income-title">Tax, dividends, and costs</h2></div>
+    <div class="charts">
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Tax this year</h3>
+          {% if not static_mode %}<a class="button secondary" href="/tax">Open tax</a>{% endif %}
         </div>
-        <p class="note">At the latest price and actual cost. "Not deductible" means sale prices and acquisition costs would both stay within 1,000 EUR this year. This is not a sell recommendation.</p>
-      {% else %}
-        <p class="note">No holding is below its cost.</p>
-      {% endif %}
+        <p>{{ figures.exemption }}</p>
+        <dl class="facts">
+          <div><dt>Realised gains</dt><dd>{{ figures.realized_gains }}</dd></div>
+          <div><dt>Realised losses</dt><dd>{{ figures.realized_losses }}</dd></div>
+          <div><dt>Taxable capital income</dt><dd>{{ figures.taxable }}</dd></div>
+          <div><dt>Small-sales headroom</dt><dd>{{ figures.headroom }}</dd></div>
+        </dl>
+      </article>
+      <article class="panel">
+        <h3>Loss harvest</h3>
+        {% if figures.harvest %}
+          <div class="table-wrap">
+            <table class="harvest">
+              <thead><tr><th>Ticker</th><th class="num">Versus cost</th><th>On a sale</th></tr></thead>
+              <tbody>
+              {% for row in figures.harvest %}
+                <tr>
+                  <td>{{ stock_link(row.ticker) }}</td>
+                  <td class="num down">{{ row.amount }}</td>
+                  <td>{% if row.deductible %}Deductible{% else %}Not deductible{% endif %}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="note">At the latest price and actual cost. "Not deductible" means sale prices and acquisition costs would both stay within 1,000 EUR this year. This is not a sell recommendation.</p>
+        {% else %}
+          <p class="note">No holding is below its cost.</p>
+        {% endif %}
+      </article>
     </div>
+    {% if figures.dividend_rows %}
+    <section class="panel">
+      <h3>Dividend forecast</h3>
+      <p>{{ figures.dividend_total }}</p>
+      <p class="note">{{ figures.dividend_note }}</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow fees">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th class="num">Before tax</th>
+              <th>Taxable</th>
+              <th class="num">After tax</th>
+              <th>Source</th>
+              <th class="when">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in figures.dividend_rows %}
+            <tr>
+              <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
+              <td class="num" data-label="Before tax">{{ row.gross }}</td>
+              <td data-label="Taxable">{{ row.rule }}</td>
+              <td class="num" data-label="After tax">{{ row.after_tax }}</td>
+              <td data-label="Source">{{ row.source }}</td>
+              <td class="when" data-label="Date">{{ row.as_of }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+    {% if figures.fund_rows %}
+    <section class="panel">
+      <h3>Fund costs</h3>
+      <p>{{ figures.fund_total }}</p>
+      <p class="note">{{ figures.fund_note }}</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow fees">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th class="num">Ongoing charge</th>
+              <th class="num">About a year</th>
+              <th>Source</th>
+              <th class="when">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in figures.fund_rows %}
+            <tr>
+              <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
+              <td class="num" data-label="Charge">{{ row.charge }}</td>
+              <td class="num" data-label="A year">{{ row.annual }}</td>
+              <td data-label="Source">{{ row.source }}</td>
+              <td class="when" data-label="Date">{{ row.as_of }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
   </section>
 
-  {% if figures.exposure_rows %}
-  <section class="panel">
-    <h2>Fund allocations</h2>
-    <p class="note">{{ figures.exposure_note }}</p>
-    <div class="table-wrap">
-      <table class="cards-on-narrow fees">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Sectors</th>
-            <th>Countries</th>
-            <th>Source</th>
-            <th class="when">Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in figures.exposure_rows %}
-          <tr>
-            <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
-            <td data-label="Sectors">{{ row.sectors }}</td>
-            <td data-label="Countries">{{ row.countries }}</td>
-            <td data-label="Source">{{ row.source }}</td>
-            <td class="when" data-label="Date">{{ row.as_of }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  {% if figures.gauge_rows %}
+  <section class="panel gauge" id="market-gauge">
+    <h2>Market sentiment</h2>
+    {% if figures.gauge_score %}
+    <p class="gauge-read"><strong>{{ figures.gauge_score }}</strong> <span>{{ figures.gauge_label }}</span></p>
+    <div class="gauge-track" role="img" aria-label="Sentiment {{ figures.gauge_score }} out of 100, {{ figures.gauge_label }}">
+      <span class="gauge-fill" style="width: {{ figures.gauge_width }}%"></span>
     </div>
+    <p class="gauge-scale"><span>0 Fearful</span><span>100 Greedy</span></p>
+    {% else %}
+    <p class="note">No market series is available, so the gauge is blank.</p>
+    {% endif %}
+    <p class="note">{{ figures.gauge_note }}</p>
+    <details class="more">
+      <summary>Show the components</summary>
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Reading</th>
+              <th class="num">Score</th>
+              <th>Source</th>
+              <th class="when">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in figures.gauge_rows %}
+            <tr>
+              <td data-label="">{{ row.name }}<br><small>{{ row.method }}</small></td>
+              <td data-label="Reading">{{ row.reading }}</td>
+              <td class="num" data-label="Score">{{ row.score }}</td>
+              <td data-label="Source">{{ row.source }}</td>
+              <td class="when" data-label="Date">{{ row.as_of }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
   </section>
   {% endif %}
-
-  {% if figures.dividend_rows %}
-  <section class="panel">
-    <h2>Dividend forecast</h2>
-    <p>{{ figures.dividend_total }}</p>
-    <p class="note">{{ figures.dividend_note }}</p>
-    <div class="table-wrap">
-      <table class="cards-on-narrow fees">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th class="num">Before tax</th>
-            <th>Taxable</th>
-            <th class="num">After tax</th>
-            <th>Source</th>
-            <th class="when">Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in figures.dividend_rows %}
-          <tr>
-            <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
-            <td class="num" data-label="Before tax">{{ row.gross }}</td>
-            <td data-label="Taxable">{{ row.rule }}</td>
-            <td class="num" data-label="After tax">{{ row.after_tax }}</td>
-            <td data-label="Source">{{ row.source }}</td>
-            <td class="when" data-label="Date">{{ row.as_of }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-  {% endif %}
-
-  {% if figures.fund_rows %}
-  <section class="panel">
-    <h2>Fund costs</h2>
-    <p>{{ figures.fund_total }}</p>
-    <p class="note">{{ figures.fund_note }}</p>
-    <div class="table-wrap">
-      <table class="cards-on-narrow fees">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th class="num">Ongoing charge</th>
-            <th class="num">About a year</th>
-            <th>Source</th>
-            <th class="when">Date</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in figures.fund_rows %}
-          <tr>
-            <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
-            <td class="num" data-label="Charge">{{ row.charge }}</td>
-            <td class="num" data-label="A year">{{ row.annual }}</td>
-            <td data-label="Source">{{ row.source }}</td>
-            <td class="when" data-label="Date">{{ row.as_of }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-  {% endif %}
-
 {% endblock %}

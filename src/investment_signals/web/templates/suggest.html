@@ -35,7 +35,7 @@
       <h1>Sale suggestions</h1>
       <p class="lede">Sales that would lower your tax. Only tax is considered, not whether a holding is worth keeping. This is not investment advice or tax advice, and nothing is saved. Simulate opens that sale in the simulator, and the name opens its indicators.</p>
     </div>
-    <a class="button" href="/tax">Back to tax</a>
+    <a class="button secondary" href="/tax">Back to tax</a>
   </div>
   {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
   <article class="panel">
@@ -59,7 +59,7 @@
   {% if not view.error and not view.has_lots %}
   <section class="panel empty-state">
     <h2>No purchases to sell from</h2>
-    <p>The suggestions need your purchases with their dates and prices. Add them on the Transactions page, or import a Nordnet export on the portfolio page.</p>
+    <p>The suggestions need your purchases with their dates and prices. Add them, or import a Nordnet export, on the <a href="/transactions">Transactions page</a>.</p>
     <p><a class="button" href="/transactions">Go to transactions</a></p>
   </section>
   {% elif not view.error %}
