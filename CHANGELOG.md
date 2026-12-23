@@ -7,6 +7,13 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.14] - 2026-12-23
+
+### Added
+
+- Currency risk. Under Allocation, the portfolio page shows the share of the portfolio in each currency other than the euro, how its rate has moved in twelve months, and what a fall of 10% against the euro would do to the value. The review file has the same table, without amounts unless they are asked for.
+- The page tells how much of the portfolio is in funds priced in euros, because they can own companies in other currencies. Those currencies are not estimated.
+
 ## [0.7.13] - 2026-12-23
 
 ### Added

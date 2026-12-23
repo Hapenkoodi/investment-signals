@@ -125,6 +125,16 @@ def test_the_portfolio_page_shows_the_same_trends_for_every_period(client: TestC
     assert panel == _panel(client.get("/?period=1m").text)
 
 
+def test_the_currencies_do_not_follow_the_period_either(client: TestClient) -> None:
+    def table(address: str) -> str:
+        return client.get(address).text.split('id="currencies"', 1)[1].split("</section>", 1)[0]
+
+    panel = table("/")
+    assert "USD" in panel and "SEK" in panel and "Together" in panel
+    assert "Funds priced in euros are" in panel
+    assert panel == table("/?period=1m")
+
+
 def test_the_stock_page_and_the_watchlist_show_the_trend(client: TestClient) -> None:
     text = client.get("/stocks/PTEL.EX").text
     assert text.count('id="trend"') == 1

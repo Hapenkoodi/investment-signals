@@ -11,6 +11,7 @@ from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
 from investment_signals.plugins.investing.alerts import FRESH_DAYS
 from investment_signals.plugins.investing.benchmarks import Benchmark, benchmark
+from investment_signals.plugins.investing.currency_risk import CurrencyRisk, currency_risk
 from investment_signals.plugins.investing.dividends import dividend_forecast
 from investment_signals.plugins.investing.fees import fund_costs
 from investment_signals.plugins.investing.lookthrough import (
@@ -120,6 +121,19 @@ class HoldingRow:
 
 
 @dataclass(frozen=True)
+class CurrencyRow:
+    """One currency, or the sum of them. An unknown rate change is empty."""
+
+    currency: str
+    value: str
+    share: str
+    rate_change: str
+    rate_class: str
+    effect: str
+    effect_share: str
+
+
+@dataclass(frozen=True)
 class TrendRow:
     """The price trend of one holding. A figure the history is too short for is empty."""
 
@@ -179,6 +193,9 @@ class Dashboard:
     gauge_rows: tuple[GaugeRow, ...] = ()
     trend_rows: tuple[TrendRow, ...] = ()
     trend_summary: str = ""
+    currency_rows: tuple[CurrencyRow, ...] = ()
+    currency_summary: str = ""
+    currency_funds: str = ""
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -199,6 +216,7 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
     )
     # Before the prices are trimmed, because an average needs more than a short period.
     trend_rows = _trend_rows(priced, prices)
+    saved_fx = fx
     chosen = periods.parse(period)
     requested = periods.start_of(chosen, periods.latest_day(prices, date.today()))
     prices, fx = periods.trim_all(prices, fx, requested)
@@ -275,6 +293,11 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
                     instrument=instrument_label(source.instrument),
                 )
             )
+    currencies = (
+        currency_risk(risk.holdings, priced, portfolio.cash_eur, saved_fx)
+        if risk is not None
+        else CurrencyRisk()
+    )
     window = "—"
     return_class = "flat"
     window_label = "Change"
@@ -403,6 +426,46 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         gauge_rows=gauge_rows,
         trend_rows=trend_rows,
         trend_summary=_trend_summary(trend_rows, len(portfolio.holdings)),
+        currency_rows=_currency_rows(currencies, rate, code),
+        currency_summary="" if risk is None else _currency_summary(currencies),
+        currency_funds=percent(currencies.euro_funds) if currencies.euro_funds else "",
+    )
+
+
+def _currency_rows(found: CurrencyRisk, rate: float, code: str) -> tuple[CurrencyRow, ...]:
+    rows = [
+        CurrencyRow(
+            currency=row.currency,
+            value=money(row.value_eur / rate, code=code),
+            share=percent(row.share),
+            rate_change=_change(row.rate_change),
+            rate_class=_tone(row.rate_change or 0),
+            effect=money(row.effect_eur / rate, signed=True, code=code),
+            effect_share=percent(row.effect, signed=True),
+        )
+        for row in found.rows
+    ]
+    if len(rows) > 1:
+        rows.append(
+            CurrencyRow(
+                currency="Together",
+                value=money(sum(row.value_eur for row in found.rows) / rate, code=code),
+                share=percent(found.share),
+                rate_change="",
+                rate_class="flat",
+                effect=money(found.effect_eur / rate, signed=True, code=code),
+                effect_share=percent(found.effect, signed=True),
+            )
+        )
+    return tuple(rows)
+
+
+def _currency_summary(found: CurrencyRisk) -> str:
+    if not found.rows:
+        return "Every holding is priced in euros."
+    return (
+        f"{percent(found.share)} of the portfolio, cash included, "
+        "is priced in other currencies than the euro."
     )
 
 

@@ -40,6 +40,10 @@ The price trend compares the last close with its 50-day and 200-day averages, wi
 
 A fund or ETF is split by country and by sector when an allocation is known. The price source is used when it has a split. A split entered on the holding is used only for a dimension the source does not provide. The sector chart, the country chart, and the sector alert use that opened exposure. A fund with no sector split stays in the ETF or Fund group. A missing country is Unknown. Nothing is filled in by guessing.
 
+## Currency risk
+
+The portfolio page groups the holdings by the currency they are priced in. The shares are of the whole portfolio, cash included, and cash is in euros. The effect of a 10% fall is the value in that currency times 10%, with share prices unchanged. The change of a rate in twelve months comes from the saved rates and is blank when they are shorter. The chosen period does not change these figures. A fund priced in euros can own companies in other currencies, or be hedged. Neither is known from its countries, so the page tells the share of such funds and does not estimate their currencies.
+
 ## Page order
 
 A page starts with what is looked at most often. The portfolio page goes from the key figures and the summary to performance, holdings, price trends, and allocation, then to tax, dividends, and costs. Market sentiment is last, because it is not about the portfolio. Forms and long explanations come after the figures, and what is seldom needed is folded. A brief has its alerts right after the summary. A brief saved by an older version keeps the order it was written in.

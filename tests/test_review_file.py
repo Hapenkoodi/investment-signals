@@ -65,6 +65,7 @@ def test_file_has_the_figures_behind_the_next_steps(paths: WebPaths) -> None:
         "Portfolio",
         "Weights by sector",
         "Weights by country",
+        "Weights by currency",
         "New money",
         "Watchlist",
         "Financial figures",

@@ -210,6 +210,40 @@
         <p class="note">Share of invested capital, excluding cash. A missing country is Unknown.</p>
       </article>
     </div>
+    {% if figures.currency_summary %}
+    <section class="panel" id="currencies">
+      <h3>Currencies</h3>
+      <p>{{ figures.currency_summary }}</p>
+      {% if figures.currency_rows %}
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead>
+            <tr>
+              <th>Currency</th>
+              <th class="num">Value</th>
+              <th class="num">Share</th>
+              <th class="num">Rate, 12 months</th>
+              <th class="num">If it falls 10%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in figures.currency_rows %}
+            <tr>
+              <td data-label="">{{ row.currency }}</td>
+              <td class="num" data-label="Value">{{ row.value }}</td>
+              <td class="num" data-label="Share">{{ row.share }}</td>
+              <td class="num {{ row.rate_class }}" data-label="Rate, 12 months">{{ row.rate_change or "—" }}</td>
+              <td class="num" data-label="If it falls 10%">{{ row.effect }}<br><small>{{ row.effect_share }} of the portfolio</small></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The last column is what the portfolio loses when the currency falls 10% against the euro and share prices stay the same. A rise of 10% adds as much. It is a calculation, not a forecast.</p>
+      {% endif %}
+      {% if figures.currency_funds %}<p class="note">Funds priced in euros are {{ figures.currency_funds }} of the portfolio. They can own companies in other currencies, and that part is not in these figures.</p>{% endif %}
+    </section>
+    {% endif %}
     {% if figures.exposure_rows %}
     <section class="panel">
       <h3>Fund allocations</h3>
