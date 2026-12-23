@@ -24,24 +24,28 @@
   {% if crossed_limits|default(0) %}
   <p class="hint" role="status">{{ crossed_limits }} of your alert limits {{ "is" if crossed_limits == 1 else "are" }} crossed. <a href="/alerts">See the alerts</a></p>
   {% endif %}
+  {% if data_findings|default(0) %}
+  <p class="hint" role="status">The data checks found {{ data_findings }} {{ "thing" if data_findings == 1 else "things" }} to look at. <a href="/data">See the data</a></p>
+  {% endif %}
+  {% macro kpi_label(name, text) %}<span class="kpi-label">{% if static_mode %}{{ text }}{% else %}<a href="/figures/{{ name }}{% if name == "change" %}?period={{ figures.period }}{% endif %}" title="How this is calculated">{{ text }}</a>{% endif %}</span>{% endmacro %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
-      <span class="kpi-label">Total value</span>
+      {{ kpi_label("total", "Total value") }}
       <strong class="kpi-value">{{ figures.total }}</strong>
       <span class="kpi-meta">Cash {{ figures.cash }}</span>
     </article>
     <article class="kpi">
-      <span class="kpi-label">{{ figures.window_label }}</span>
+      {{ kpi_label("change", figures.window_label) }}
       <strong class="kpi-value {{ figures.return_class }}">{{ figures.window_return }}</strong>
       <span class="kpi-meta">{% if figures.window_since %}{{ figures.window_since }} · {% endif %}Last session <span class="{{ figures.day_class }}">{{ figures.day_change }}</span></span>
     </article>
     <article class="kpi">
-      <span class="kpi-label">Unrealised gain</span>
+      {{ kpi_label("gain", "Unrealised gain") }}
       <strong class="kpi-value {{ figures.unrealized_class }}">{{ figures.unrealized }}</strong>
       <span class="kpi-meta">Versus cost basis</span>
     </article>
     <article class="kpi">
-      <span class="kpi-label">Tax estimate</span>
+      {{ kpi_label("tax", "Tax estimate") }}
       <strong class="kpi-value">{{ figures.tax_estimate }}</strong>
       <span class="kpi-meta">After foreign credit</span>
     </article>

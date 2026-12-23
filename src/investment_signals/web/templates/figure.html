@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block main %}
+  <p><a href="/">Back to the overview</a></p>
+  {% if error %}
+  <h1>{{ title }}</h1>
+  <p class="error" role="alert">{{ error }}</p>
+  <p><a href="/data">See the data checks</a></p>
+  {% else %}
+  <div class="page-head">
+    <div>
+      <h1>{{ view.title }}: {{ view.value }}</h1>
+      <p class="lede">As of {{ view.as_of }}, in euros.</p>
+    </div>
+  </div>
+  <section class="panel" id="rule">
+    <h2>How it is calculated</h2>
+    <p>{{ view.rule }}</p>
+    {% for note in view.notes %}<p class="meta">{{ note }}</p>{% endfor %}
+  </section>
+  <section class="panel" id="inputs">
+    <h2>What it is made of</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr>{% for name in view.columns %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in view.rows %}
+          <tr>{% for cell in row %}<td data-label="{{ '' if loop.first else view.columns[loop.index0] }}">{% if loop.first %}<strong>{{ cell if view.name == "tax" or cell == "Cash" else stock_link(cell) }}</strong>{% else %}{{ cell or "—" }}{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+          <tr>{% for cell in view.total %}<td data-label="{{ '' if loop.first else view.columns[loop.index0] }}"><strong>{{ cell }}</strong></td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="{{ 'meta' if view.matches else 'error' }}">{{ view.check }}</p>
+  </section>
+  <section class="panel" id="sources">
+    <h2>Sources</h2>
+    <ul>{% for item in view.sources %}<li>{{ item }}</li>{% endfor %}</ul>
+    <p class="meta"><a href="/data">See the checks of this data</a>{% if view.name == "tax" %} · <a href="/tax">See each sale</a>{% endif %}</p>
+  </section>
+  {% endif %}
+{% endblock %}

@@ -147,6 +147,15 @@ def main() -> None:
             )
             _open(page, base + "/securities")
             page.screenshot(path=str(OUT / "securities.png"), full_page=True)
+            # The last trade once more, as if it had been imported twice.
+            saved_trades = paths.transactions_path.read_text(encoding="utf-8")
+            paths.transactions_path.write_text(
+                saved_trades.rstrip("\n") + "\n" + saved_trades.splitlines()[-1] + "\n",
+                encoding="utf-8",
+            )
+            _open(page, base + "/data")
+            page.screenshot(path=str(OUT / "data.png"), full_page=True)
+            paths.transactions_path.write_text(saved_trades, encoding="utf-8")
             # Mention trends are off by default. With the example market they use made-up counts.
             paths.settings_path.write_text(
                 "mention_trend_source: gdelt\nmarket: fixture\n", encoding="utf-8"

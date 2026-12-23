@@ -70,6 +70,10 @@ The Prices page sorts every holding by its price: needs one, manual, or exchange
 
 The Securities page starts with what needs a decision, because nothing else on it needs action. A question shows the two records side by side with every code and name, and says why it is asked. The answers have the same size, and either can be undone from the same page. A security has its own page: the chosen values first, then what each source says, and the history last. Sources that disagree are named, not hidden. The rules are in [securities.md](securities.md). The public demo has no Securities page.
 
+## Data checks and the figure pages
+
+The Data page starts with what needs a look: errors first, because they can make a figure wrong, then warnings, which can be right. Only a warning has a button to mark it as correct. The sources come next, and the list of all rules is folded, because it matters only when someone asks what was checked. A key figure on the Portfolio page is a link with a dotted line under its label. Its page has the rule in one sentence, the inputs in a table whose last row is the figure, and the sources. The rules are in [data-quality.md](data-quality.md). The public demo has neither page.
+
 ## Target weights
 
 Targets are percents of the holdings without cash. Company targets and sector targets are two separate sets in `targets.yaml`. For a new sum, the total is the priced holdings plus the sum, and each target is worth its percent of that total. A name's gap is what it is short of that value. The sum is divided in proportion to the gaps, no name gets more than its gap, and the cents add up. A name at or above its target gets nothing, and nothing is sold. When every gap is filled, the rest is shown as left over.

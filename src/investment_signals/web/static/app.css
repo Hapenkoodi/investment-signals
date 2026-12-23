@@ -288,6 +288,8 @@ h3 { font-size: 17px; }
   font-weight: 600;
 }
 
+.kpi-label a { color: inherit; text-decoration-line: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+
 .kpi-value {
   display: block;
   margin-top: 8px;
