@@ -414,7 +414,15 @@ button, .button {
 
 .price-table input[name="target"] { width: 5.5rem; text-align: right; }
 .price-table .target-cell { white-space: nowrap; }
+.price-table .feed-cell { width: 55%; }
+.price-table input[name="feed"] { width: 100%; min-width: 16rem; }
+.price-table .feed-cell .error { margin: 6px 0 0; padding: 8px 10px; font-size: .85rem; }
+.releases td.wide { min-width: 18rem; max-width: 70ch; }
+.releases td.wide small { color: var(--muted); }
 .amount-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.amount-form + .note { margin-top: 12px; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -510,11 +518,7 @@ button.secondary {
 .brief { padding: 8px 8px 20px; }
 .brief h1 { font-size: 28px; }
 .brief table { font-size: 14px; width: 100%; }
-.brief tr > :nth-child(n+3), .brief tr > :last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.brief tr > :first-child { text-align: left; }
+.brief .num { white-space: normal; }
 .brief blockquote h1, .brief blockquote h2, .brief blockquote h3,
 .brief blockquote h4, .brief blockquote h5, .brief blockquote h6 {
   font-size: inherit;
@@ -747,8 +751,8 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .cards-on-narrow td[data-label=""]::before { content: none; }
   .suggestions td.why, .suggestions td.who { max-width: none; }
   .suggestions td.why { font-weight: 400; }
-  .suggestions td.wide { display: block; text-align: left; }
-  .suggestions td.wide::before { display: block; margin-bottom: 4px; }
+  .suggestions td.wide, .releases td.wide, .price-table .feed-cell { display: block; width: auto; min-width: 0; text-align: left; }
+  .suggestions td.wide::before, .releases td.wide::before, .price-table .feed-cell::before { display: block; margin-bottom: 4px; }
   .gantt-row { grid-template-columns: minmax(0, 1fr); }
   .price-table td { align-items: center; }
   .price-table .price-cell, .price-table td:has(.link-form) { display: block; text-align: left; }

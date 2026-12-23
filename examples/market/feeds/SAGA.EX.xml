@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A fictional company feed for the offline example. -->
+<rss version="2.0">
+  <channel>
+    <title>Saga releases</title>
+    <link>https://saga.example/releases</link>
+    <item>
+      <title>Saga opens a new distribution centre</title>
+      <link>https://saga.example/releases/distribution-centre</link>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 +0200</pubDate>
+      <description>The centre serves the stores of the whole region.</description>
+    </item>
+  </channel>
+</rss>

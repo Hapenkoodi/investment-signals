@@ -27,6 +27,7 @@ from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
 from investment_signals.plugins.investing.benchmarks import BENCHMARKS
 from investment_signals.plugins.investing.benchmarks import DEFAULT as DEFAULT_BENCHMARK
+from investment_signals.plugins.investing.feeds import FeedError
 from investment_signals.plugins.investing.import_preview import (
     commit_upload,
     preview_upload,
@@ -53,6 +54,11 @@ from investment_signals.settings import (
     save_stored,
     try_stored,
 )
+from investment_signals.web.calendar_page import (
+    load_calendar_page,
+    refresh_company_feeds,
+    save_feed_form,
+)
 from investment_signals.web.charts import load_charts
 from investment_signals.web.csrf import COOKIE, issue_token, matches
 from investment_signals.web.format import account_label, action_label, instrument_label, money
@@ -68,6 +74,7 @@ from investment_signals.web.ledger import (
     update_cash,
     update_holding,
 )
+from investment_signals.web.links import StockPages, stock_href, stock_link
 from investment_signals.web.mentions import cached_marks, load_mention
 from investment_signals.web.paths import WebPaths, targets_path
 from investment_signals.web.performance import load_performance
@@ -81,6 +88,7 @@ from investment_signals.web.pricing import (
     save_manual_prices,
 )
 from investment_signals.web.render import render_brief_html
+from investment_signals.web.review_file import ReviewError, build_review
 from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
@@ -158,6 +166,8 @@ def _indicator_table(rows: object) -> str:
 templates.env.filters["whole"] = _whole
 templates.env.filters["when"] = _when
 templates.env.filters["indicator_table"] = _indicator_table
+templates.env.globals["stock_link"] = stock_link
+templates.env.globals["stock_href"] = stock_href
 
 
 def create_app(paths: WebPaths) -> FastAPI:
@@ -176,6 +186,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         context.setdefault("nav", "")
         context.setdefault("sub", "")
         context.setdefault("from_watchlist", "")
+        context.setdefault("stock_pages", StockPages(paths))
         token, fresh = issue_token(request)
         context["csrf"] = token
         context.setdefault("theme_default", _theme(paths))
@@ -192,6 +203,7 @@ def create_app(paths: WebPaths) -> FastAPI:
         period = request.query_params.get("period", "")
         figures = load_dashboard(paths, period)
         runs = _history(paths)
+        refresh_company_feeds(paths)
         # Only a brief about this portfolio. An older brief of the fictional
         # example would otherwise sit above the owner's own figures.
         latest = next((run for run in runs if run.portfolio_name == figures.name), None)
@@ -204,7 +216,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="portfolio",
             sub="overview",
             figures=figures,
-            charts=load_charts(paths, period),
+            charts=load_charts(paths, period, stock_pages=StockPages(paths)),
             performance=load_performance(paths, period),
             periods=PERIODS,
             default_period=DEFAULT_PERIOD,
@@ -272,6 +284,7 @@ def create_app(paths: WebPaths) -> FastAPI:
 
     @app.get("/stocks/{ticker}", response_class=HTMLResponse)
     def stock_page(request: Request, ticker: str) -> HTMLResponse:
+        refresh_company_feeds(paths)
         view = load_stock(paths, ticker)
         if view is None:
             return page(
@@ -546,6 +559,25 @@ def create_app(paths: WebPaths) -> FastAPI:
         # The sum is only in the address: the calculator stores nothing.
         return targets_page(request, by, amount)
 
+    @app.get("/review.md")
+    def review_file(request: Request, by: str = "", amount: str = "", euros: str = "") -> Response:
+        try:
+            text = build_review(paths, by=group_of(by), amount=amount, euros=euros == "yes")
+        except ReviewError as exc:
+            # The Targets page tells about a bad sum itself.
+            shown = load_targets_page(paths, by, amount)
+            told = shown.amount_error or shown.error
+            return targets_page(request, by, amount, "" if told else str(exc))
+        filename = f"portfolio-review-{date.today().isoformat()}.md"
+        return Response(
+            content=text,
+            media_type="text/markdown; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store",
+            },
+        )
+
     @app.post("/targets")
     async def save_target_weights(request: Request) -> Response:
         form = await request.form()
@@ -563,6 +595,40 @@ def create_app(paths: WebPaths) -> FastAPI:
             return targets_page(request, by, amount, str(exc), dict(zip(keys, values, strict=True)))
         query = urlencode({"by": by, "done": "saved"} | ({"amount": amount} if amount else {}))
         return RedirectResponse(f"/targets?{query}", status_code=303)
+
+    def calendar_page(
+        request: Request, error: str = "", typed: dict[str, str] | None = None
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "calendar.html",
+            status=400 if error else 200,
+            title="Calendar",
+            nav="portfolio",
+            sub="calendar",
+            view=load_calendar_page(paths, typed=typed),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/calendar", response_class=HTMLResponse)
+    def calendar(request: Request) -> HTMLResponse:
+        refresh_company_feeds(paths)
+        return calendar_page(request)
+
+    @app.post("/calendar/feeds")
+    async def save_feed_addresses(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        keys = [str(item) for item in form.getlist("key")]
+        values = [str(item) for item in form.getlist("feed")]
+        try:
+            save_feed_form(paths, keys, values)
+        except FeedError as exc:
+            return calendar_page(request, str(exc), dict(zip(keys, values, strict=False)))
+        # The page that opens next starts the refresh.
+        return RedirectResponse("/calendar?done=saved", status_code=303)
 
     @app.post("/cash")
     async def save_cash(request: Request) -> Response:
@@ -927,7 +993,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             title="Brief",
             nav="runs",
             record=record,
-            brief_html=render_brief_html(record.brief_markdown),
+            brief_html=render_brief_html(record.brief_markdown, stock_pages=StockPages(paths)),
             chart=build_timeline_chart(spans),
             cost=record.cost_usd,
         )
@@ -1161,6 +1227,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             "web_search": str(form.get("web_search", "")).lower() == "true",
             "market": form.get("market", "fixture"),
             "include_watchlist": str(form.get("include_watchlist", "")).lower() == "true",
+            "company_feed": str(form.get("company_feed", "true")).lower() == "true",
             "holdings_from_transactions": str(form.get("holdings_from_transactions", "")).lower()
             == "true",
             "theme": form.get("theme", "dark"),
@@ -1169,6 +1236,7 @@ def _settings_from_form(form: Any, paths: WebPaths) -> StoredSettings:
             "import_reminder": str(form.get("import_reminder", "")).lower() == "true",
             "last_nordnet_import": _last_import(paths),
             "mention_trend_source": form.get("mention_trend_source", "none"),
+            "dashboard_url": form.get("dashboard_url", ""),
         }
     )
 

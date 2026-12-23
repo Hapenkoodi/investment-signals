@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "releases.html" import release_text %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Calendar</h1>
+      <p class="lede">Coming earnings and dividend dates, and the latest releases, of the companies in your portfolio and on your watchlist. A date the source does not have is left out and never estimated here.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  {% if done == "saved" and not error %}<p class="hint" role="status">The addresses were saved.{% if view.live and view.enabled %} The feeds are read in the background. Reload the page in a moment.{% endif %}</p>{% endif %}
+  {% if not view.live %}<p class="note">The market source is the example, so these dates and releases are made up, and the day is {{ view.day }}. Choose Yahoo Finance in <a href="/settings">Settings</a> to see your own companies.</p>{% endif %}
+
+  <section class="panel" id="dates">
+    <h2>Coming dates</h2>
+    {% if view.events %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Date</th><th>Company</th><th>Event</th><th>Source</th></tr></thead>
+        <tbody>
+          {% for row in view.events %}
+          <tr>
+            <td data-label="Date">{{ row.day }}</td>
+            <td data-label="Company"><span><strong>{{ stock_link(row.ticker) }}</strong><br>{{ stock_link(row.ticker, row.name) }}</span></td>
+            <td data-label="Event">{{ row.label }}</td>
+            <td data-label="Source">{{ row.source }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">An estimate is the source's own and not a day the company has confirmed. Check an important date on the company's web site. To get a dividend, you must own the share before the ex-dividend date.</p>
+    {% else %}
+    <p class="meta">The source has no coming date for these companies.{% if view.live %} The dates are read together with the prices.{% endif %}</p>
+    {% endif %}
+    {% if view.undated %}<p class="note">No coming date is known for: {% for ticker in view.undated %}{{ stock_link(ticker) }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  </section>
+
+  <section class="panel" id="releases">
+    <h2>Latest releases</h2>
+    {% if not view.enabled %}
+    <p class="meta">Company releases are turned off in <a href="/settings">Settings</a>, so the feeds are not read.</p>
+    {% elif view.releases %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow releases">
+        <thead><tr><th>Date</th><th>Company</th><th>Release</th><th>Source</th></tr></thead>
+        <tbody>
+          {% for row in view.releases %}
+          <tr>
+            <td data-label="Date">{{ row.day or "—" }}</td>
+            <td data-label="Company"><span><strong>{{ stock_link(row.ticker) }}</strong><br>{{ stock_link(row.ticker, row.name) }}</span></td>
+            <td class="wide" data-label="Release">{{ release_text(row) }}</td>
+            <td data-label="Source">{{ row.source }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif view.feed_error %}
+    <p class="meta">The feeds cannot be shown until their file is fixed.</p>
+    {% else %}
+    <p class="meta">There are no releases yet. Add the address of a company's news feed below.</p>
+    {% endif %}
+    {% if view.dropped %}<p class="note">A release was left out because it tried to instruct an AI model: {{ view.dropped | join(", ") }}.</p>{% endif %}
+  </section>
+
+  <section class="panel" id="feeds">
+    <h2>News feeds</h2>
+    <p class="meta">Paste the address of each company's RSS or Atom feed. Look for a link called RSS on the investor or press release pages of the company, or on the page of its release service. Leave the field empty if there is no feed.</p>
+    {% if view.feed_error %}
+    <p class="error" role="alert">{{ view.feed_error }}</p>
+    {% elif view.feeds %}
+    <form method="post" action="/calendar/feeds">
+      {% include "csrf.html" %}
+      <div class="table-wrap">
+        <table class="cards-on-narrow price-table">
+          <thead><tr><th>Company</th><th>Address of the feed</th><th>Last read</th></tr></thead>
+          <tbody>
+            {% for row in view.feeds %}
+            <tr>
+              <td data-label=""><strong>{{ stock_link(row.key) }}</strong>{% if row.name %}<br>{{ stock_link(row.key, row.name) }}{% endif %}</td>
+              <td class="feed-cell" data-label="Address of the feed">
+                <input type="hidden" name="key" value="{{ row.key }}">
+                <input name="feed" value="{{ row.address }}" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://" aria-label="Feed address of {{ row.key }}">
+                {% if row.error %}<p class="error">{{ row.error }}{% if row.kept %} Earlier releases are kept.{% endif %}</p>{% endif %}
+              </td>
+              <td data-label="Last read">{% if not row.followed %}Not read: no longer in the portfolio or on the watchlist{% elif row.fetched_at %}{{ row.fetched_at | when }}{% elif row.address and view.live and view.enabled %}Not yet{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p><button type="submit">Save addresses</button></p>
+    </form>
+    <p class="note">The addresses are saved in a local file on this machine. {% if view.live %}Each feed is read at most every three hours, straight from the web site you gave, which then sees a visit from your network.{% else %}With the example market they are not read.{% endif %}</p>
+    {% else %}
+    <p class="meta">There are no companies yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

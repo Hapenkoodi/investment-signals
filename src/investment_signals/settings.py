@@ -13,6 +13,7 @@ import os
 from datetime import date
 from pathlib import Path
 from typing import Literal, get_args
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -45,6 +46,7 @@ class StoredSettings(BaseModel):
     web_search: bool = False
     market: MarketName = "fixture"
     include_watchlist: bool = False
+    company_feed: bool = True
     holdings_from_transactions: bool = False
     theme: ThemeName = "dark"
     base_currency: CurrencyName = "EUR"
@@ -52,6 +54,12 @@ class StoredSettings(BaseModel):
     import_reminder: bool = False
     last_nordnet_import: date | None = None
     mention_trend_source: MentionName = "none"
+    dashboard_url: str = ""
+
+    @field_validator("dashboard_url")
+    @classmethod
+    def _address(cls, value: str) -> str:
+        return dashboard_address(value)
 
     @field_validator("poe_model", "poe_models")
     @classmethod
@@ -89,12 +97,34 @@ class EffectiveSettings(BaseModel):
     web_search: bool
     market: MarketName
     include_watchlist: bool
+    company_feed: bool
     holdings_from_transactions: bool
     theme: ThemeName
     base_currency: CurrencyName
     benchmark: BenchmarkName
+    dashboard_url: str
     overrides: dict[str, str] = Field(default_factory=dict)
     api_key_set: bool = False
+
+
+def dashboard_address(text: str) -> str:
+    """The address a link to this dashboard starts with, or nothing. Raises ``ValueError``."""
+
+    address = text.strip().rstrip("/")
+    if not address:
+        return ""
+    problem = "The dashboard address must look like http://192.0.2.10:8000."
+    try:
+        parts = urlsplit(address)
+        _ = parts.port
+    except ValueError as exc:
+        raise ValueError(problem) from exc
+    plain = not (parts.username or parts.password or parts.query or parts.fragment)
+    if parts.scheme not in {"http", "https"} or not parts.hostname or not plain:
+        raise ValueError(problem)
+    if len(address) > 200 or any(char.isspace() or char in "<>\"'()[]`*" for char in address):
+        raise ValueError(problem)
+    return address
 
 
 def load_stored(path: Path) -> StoredSettings:
@@ -178,6 +208,9 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
     include, include_over = _bool_env("INVESTMENT_INCLUDE_WATCHLIST", stored.include_watchlist)
     if include_over:
         overrides["include_watchlist"] = "INVESTMENT_INCLUDE_WATCHLIST"
+    feed, feed_over = _bool_env("INVESTMENT_COMPANY_FEED", stored.company_feed)
+    if feed_over:
+        overrides["company_feed"] = "INVESTMENT_COMPANY_FEED"
     from_trades, from_trades_over = _bool_env(
         "INVESTMENT_HOLDINGS_FROM_TRANSACTIONS", stored.holdings_from_transactions
     )
@@ -194,6 +227,13 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
     if _nonempty("POE_MODELS"):
         models = os.environ["POE_MODELS"].strip()
         overrides["poe_models"] = "POE_MODELS"
+    address = stored.dashboard_url
+    if _nonempty("INVESTMENT_DASHBOARD_URL"):
+        try:
+            address = dashboard_address(os.environ["INVESTMENT_DASHBOARD_URL"])
+        except ValueError as exc:
+            raise SettingsError(f"INVESTMENT_DASHBOARD_URL: {exc}") from exc
+        overrides["dashboard_url"] = "INVESTMENT_DASHBOARD_URL"
     limit: int | None = stored.monthly_point_limit
     if _nonempty("POE_MONTHLY_POINT_LIMIT"):
         raw_limit = os.environ["POE_MONTHLY_POINT_LIMIT"].strip()
@@ -222,10 +262,12 @@ def effective_settings(stored: StoredSettings) -> EffectiveSettings:
         web_search=search,
         market=market,  # type: ignore[arg-type]
         include_watchlist=include,
+        company_feed=feed,
         holdings_from_transactions=from_trades,
         theme=theme,  # type: ignore[arg-type]
         base_currency=currency,  # type: ignore[arg-type]
         benchmark=benchmark,  # type: ignore[arg-type]
+        dashboard_url=address,
         overrides=overrides,
         api_key_set=api_key_set,
     )

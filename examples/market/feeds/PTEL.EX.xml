@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A fictional company feed for the offline example. -->
+<rss version="2.0">
+  <channel>
+    <title>Pohjola Telecom releases</title>
+    <link>https://ptel.example/releases</link>
+    <item>
+      <title>Pohjola Telecom to deliver radio network equipment to a Nordic operator</title>
+      <link>https://ptel.example/releases/radio-network-order</link>
+      <pubDate>Wed, 09 Dec 2026 09:00:00 +0200</pubDate>
+      <description>&lt;p&gt;The delivery starts next spring and covers radio units and network software.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Pohjola Telecom publishes its financial calendar for next year</title>
+      <link>https://ptel.example/releases/financial-calendar</link>
+      <pubDate>Tue, 01 Dec 2026 10:00:00 +0200</pubDate>
+      <description>The company lists the days of its reports and of the annual meeting.</description>
+    </item>
+    <item>
+      <title>Interim report: orders grew in the third quarter</title>
+      <link>https://ptel.example/releases/interim-report</link>
+      <pubDate>Thu, 22 Oct 2026 08:00:00 +0300</pubDate>
+      <description>The report and the slides are on the web site.</description>
+    </item>
+  </channel>
+</rss>

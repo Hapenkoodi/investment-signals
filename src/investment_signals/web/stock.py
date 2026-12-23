@@ -21,10 +21,12 @@ from investment_signals.plugins.investing.market import (
 )
 from investment_signals.plugins.investing.models import Holding, Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError
+from investment_signals.plugins.investing.positions import read_trades, traded_tickers
 from investment_signals.plugins.investing.profile import Profile, merge_profiles
 from investment_signals.plugins.investing.risk import RiskError, euro_value_series
 from investment_signals.plugins.investing.suggestions import SuggestionError, load_days
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
+from investment_signals.web.calendar_page import CompanyNews, company_news
 from investment_signals.web.company import CompanyCard, company_card
 from investment_signals.web.format import instrument_label, percent
 from investment_signals.web.paths import WebPaths, suggestions_path
@@ -60,10 +62,11 @@ class StockView:
     risk: tuple[IndicatorRow, ...]
     note: str
     company: CompanyCard
+    news: CompanyNews
 
 
 def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> StockView | None:
-    """Build the indicator page for a holding or a watchlist name. Unknown tickers return None."""
+    """The page of a holding, a watchlist name, or a name in the trades. Others return None."""
 
     key = ticker.strip().upper()
     if not key:
@@ -72,7 +75,8 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
     holding = None
     if portfolio is not None:
         holding = next((item for item in portfolio.holdings if item.ticker.upper() == key), None)
-    if holding is None and not _on_watchlist(paths, key):
+    followed = key in _watched(paths)
+    if holding is None and not followed and key not in _traded(paths):
         return None
     market = open_market(paths)
     facts = _statement(market, key, today or date.today())
@@ -81,7 +85,7 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
         instrument = instrument_label(holding.instrument)
     else:
         name = market.fundamentals(key).name or key
-        instrument = "Watchlist"
+        instrument = "Watchlist" if followed else "In your trades"
     closes: list[tuple[date, float]] = []
     note = ""
     try:
@@ -114,6 +118,14 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
         ),
         note=note,
         company=_company(paths, market, key, holding, has_history=bool(closes)),
+        news=company_news(
+            paths,
+            market,
+            key,
+            name,
+            is_fund=holding is not None and holding.instrument in {"etf", "fund"},
+            today=today,
+        ),
     )
 
 
@@ -227,16 +239,30 @@ def _portfolio(paths: WebPaths) -> Portfolio | None:
 
     try:
         return view_portfolio(paths)
-    except PortfolioError:
+    except (PortfolioError, FileNotFoundError):
         return None
 
 
-def _on_watchlist(paths: WebPaths, ticker: str) -> bool:
+def known_tickers(paths: WebPaths) -> frozenset[str]:
+    """Every ticker ``load_stock`` has a page for."""
+
+    portfolio = _portfolio(paths)
+    held = {item.ticker.upper() for item in portfolio.holdings} if portfolio is not None else set()
+    return frozenset(held | _watched(paths) | _traded(paths))
+
+
+def _watched(paths: WebPaths) -> set[str]:
     try:
-        items = load_watchlist(paths.watchlist_path)
+        return {item.ticker.upper() for item in load_watchlist(paths.watchlist_path)}
     except WatchlistError:
-        return False
-    return any(item.ticker.upper() == ticker for item in items)
+        return set()
+
+
+def _traded(paths: WebPaths) -> set[str]:
+    """Names bought or sold. A bare ISIN has no prices or facts, so it gets no page."""
+
+    names = traded_tickers(read_trades(paths.transactions_path))
+    return {ticker for ticker in names if ticker and not looks_like_isin(ticker)}
 
 
 def indicator_row(item: Indicator) -> IndicatorRow:

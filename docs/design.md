@@ -40,7 +40,7 @@ A fund or ETF is split by country and by sector when an allocation is known. The
 
 ## Dividend forecast
 
-The portfolio page estimates dividends for the next 12 months, holding by holding. The annual amount per share comes from the price source when that source has one. An amount entered on the holding is used only when the source has none. The euro figure is the share count times that amount, converted at the latest euro rate. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. After tax subtracts the 30 percent basic rate from that taxable share. Each row shows the source and the date. The total is marked as an estimate. A missing amount is an empty cell, and that holding is left out of the total. The page does not invent a payment calendar.
+The portfolio page estimates dividends for the next 12 months, holding by holding. The annual amount per share comes from the price source when that source has one. An amount entered on the holding is used only when the source has none. The euro figure is the share count times that amount, converted at the latest euro rate. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. After tax subtracts the 30 percent basic rate from that taxable share. Each row shows the source and the date. The total is marked as an estimate. A missing amount is an empty cell, and that holding is left out of the total. The forecast does not invent payment days. The ones the source knows are on the Calendar page.
 
 ## Fund costs
 
@@ -60,9 +60,33 @@ Targets are percents of the holdings without cash. Company targets and sector ta
 
 A name without a price is left out with a warning, and the other targets then share the whole in their own proportions. A holding without a target counts in the total and gets no money. The sectors follow the same rule as the exposure on the dashboard: a fund is split when its split is known, and otherwise stays in the ETF or Fund group. Units are left blank when the currency of a watchlist price is unknown, has no saved euro rate, or may be in pence or cents. A company target follows the holding when it is linked to a ticker on the Prices page. A `targets.yaml` that cannot be read is reported and never overwritten. The calculation is in code and no model is called. The public demo has no Targets page.
 
+## Calendar and releases
+
+Dates and releases have different sources. The earnings date, the ex-dividend date, and the payment day come with the ratios from the market source, so they need no request of their own. A date is copied as it is. The source's estimate says so, a span of days stays a span, a past date is dropped, and a missing one is a gap. A name without any coming date is listed under the table, but a fund is not, because it has no earnings report.
+
+Releases come only from feeds whose address the user has saved. The app does not search for a feed and does not read news pages. A feed is read in the background at most every three hours, and an hour after a failure. A page never waits for one. When a feed fails, the page and the brief say why, and the releases read earlier stay. With the example market nothing is fetched, the releases are fictional, and the day is the last day of the example prices.
+
+A feed is text from outside. The address must be `https` on a public web site. The host is looked up once, every address of it must be public, and the connection goes to the address that was checked. A redirect goes through the same checks. Titles and summaries are cut to plain text. A release that tries to instruct a model is dropped, counted, and named by company. In a brief the text is escaped, so it cannot make a link, a table cell, or a facts block.
+
+A brief shows the dates of the next 90 days and the releases of the last 14 days. Code writes the table. The model gets the titles and summaries without their figures, and its text goes through the same figure guardrail as the rest. The user's own `news/` and `reports/` files are read as before. With the setting off, the section and the fetching are both gone.
+
+## The weekly message
+
+`web/weekly.py` writes the brief and the text of the message, and `investment-signals weekly` prints it. Scheduling and sending are left to a tool that already does both, so there is no scheduler, bot token, or chat client here. The output stream has only the message. Everything else goes to the error stream.
+
+The message is read from the saved brief. The headline and the sentences are the model's. The alert counts and the dates come from the parts code wrote. Amounts, weights, and returns are left out, because a chat service can read the message. The model's text loses its markup, and a sentence with a link, a host name, a `MEDIA:` reference, or an instruction is left out. A failed run is a message too, so a quiet week and a broken job do not look the same. It gives the reason only when this app wrote it. Another error can quote the model or the portfolio, so it stays in the log.
+
 ## Company facts on the Indicators page
 
 The page behind the Indicators button starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.
+
+## The review file
+
+`web/review_file.py` writes one Markdown file from the same functions the pages use, so a figure in the file is the figure on the page. It is made on request, sent only as the answer to that request, and not saved or cached by the app. The owner chooses where it goes, so the default has no euro amounts and no unit counts. An ISIN used as a key is replaced with the name of the holding, and a last pass over the text removes anything else that looks like an ISIN. The names and descriptions from the price source go through the same check as a news document: text that tries to instruct a model is dropped and counted in the file.
+
+## Links to a company
+
+`web/links.py` decides whether a name is a link. It asks `known_tickers`, which lists the names `load_stock` has a page for: holdings, the watchlist, and securities in the trades. A name without a page, such as a bare ISIN, stays plain text, so no link leads to a missing page. In a brief only the "Ticker" column becomes links. A link written in the text of a brief is still dropped.
 
 ## Market sentiment
 

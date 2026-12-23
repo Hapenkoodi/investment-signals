@@ -18,6 +18,11 @@ from typing import Any, Protocol, runtime_checkable
 import httpx
 import yaml
 
+from investment_signals.plugins.investing.company_dates import (
+    CompanyDates,
+    dates_from_info,
+    load_fixture_dates,
+)
 from investment_signals.plugins.investing.dividends import (
     DividendQuote,
     dividend_rate_from_info,
@@ -165,6 +170,9 @@ class FixtureMarket:
     def profile(self, ticker: str) -> Profile | None:
         return load_fixture_profiles(self.directory / "fundamentals.yaml").get(ticker.upper())
 
+    def company_dates(self, ticker: str) -> CompanyDates | None:
+        return load_fixture_dates(self.directory / "fundamentals.yaml").get(ticker.upper())
+
     def fx(self, currency: str) -> list[FxBar]:
         code = currency.upper()
         if code == "EUR":
@@ -301,6 +309,12 @@ class YFinanceMarket:
                 as_of=retrieved,
             )
         return statement_from_info(info, source=self.source, as_of=retrieved)
+
+    def company_dates(self, ticker: str) -> CompanyDates | None:
+        if looks_like_isin(ticker):
+            return None
+        info = self._load_info(ticker)
+        return None if info is None else dates_from_info(info, as_of=self.end)
 
     def _load_info(self, ticker: str) -> dict[str, Any] | None:
         key = ticker.upper()

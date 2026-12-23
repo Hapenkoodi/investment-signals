@@ -1,0 +1,3 @@
+{% macro release_text(item) %}
+<strong>{% if item.link %}<a href="{{ item.link }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</strong>{% if item.summary %}<br><small>{{ item.summary }}</small>{% endif %}
+{% endmacro %}

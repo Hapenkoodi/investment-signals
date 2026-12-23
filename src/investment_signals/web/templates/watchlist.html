@@ -26,14 +26,14 @@
         <tbody>
           {% for row in rows %}
           <tr>
-            <td data-label="">{{ row.ticker }}<br><small>{{ row.name }}{% if row.note %} · {{ row.note }}{% endif %}</small>{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
+            <td data-label="">{{ stock_link(row.ticker) }}<br><small>{{ stock_link(row.ticker, row.name) }}{% if row.note %} · {{ row.note }}{% endif %}</small>{% if mention_marks|default({}) and row.ticker in mention_marks %}<br><small>{{ mention_marks[row.ticker] }}</small>{% endif %}</td>
             <td data-label="Price">{{ row.spark }}<span class="num">{{ row.price }}</span>{% if row.error %}<br><small>{{ row.error }}</small>{% endif %}</td>
             <td class="num {{ row.day_class }}" data-label="Day">{{ row.day_change }}</td>
             <td class="num {{ row.period_class }}" data-label="Period">{{ row.period_change }}</td>
             <td class="num" data-label="Target">{{ row.target }}<br><small class="{{ row.versus_class }}">{{ row.versus_target }}</small></td>
             <td data-label="Fundamentals"><small>{{ row.sector }}{% if row.pe %} · P/E {{ row.pe }}{% endif %}{% if row.dividend %} · yield {{ row.dividend }}{% endif %}{% if row.market_cap %} · cap {{ row.market_cap }}{% endif %}</small></td>
             <td class="row-actions" data-label="">
-              <a class="button" href="{% if static_mode %}stock-{{ row.ticker }}.html{% else %}/stocks/{{ row.ticker }}{% endif %}">Indicators</a>
+              <a class="button" href="{{ stock_href(row.ticker, static=static_mode) }}">Indicators</a>
               {% if not static_mode %}
               <a class="button" href="/holdings?prefill={{ row.ticker }}">Add to holdings</a>
               <form method="post" action="/watchlist/{{ row.ticker }}/delete" onsubmit="return confirm('Remove this name from the watchlist?')">

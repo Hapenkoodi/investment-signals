@@ -81,7 +81,7 @@ def test_add_a_holding_and_open_a_finished_brief(app_url: str) -> None:
         page.get_by_role("link", name="Open brief").click(timeout=60_000)
         expect(page.get_by_role("heading", name="Weekly portfolio brief")).to_be_visible()
         expect(page.get_by_role("heading", name="Timeline")).to_be_visible()
-        expect(page.get_by_text("Rejected input")).to_be_visible()
+        expect(page.get_by_text("Rejected input")).to_have_count(2)
         expect(page.get_by_text("parallel").first).to_be_visible()
         page.get_by_role("navigation", name="Primary").get_by_role("link", name="Watchlist").click()
         expect(page.get_by_role("heading", name="Watchlist")).to_be_visible()

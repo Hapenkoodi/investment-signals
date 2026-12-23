@@ -17,6 +17,10 @@ PTEL.EX:
   city: Espoo
   employees: 8700
   summary: Makes radio network equipment and network software for telecom operators. The company is made up for this example.
+  calendar:
+    earnings: 2027-01-28
+    ex_dividend: 2027-02-02
+    dividend_paid: 2027-02-11
 AURA.EX:
   name: Aurora Energia
   sector: Utilities
@@ -31,6 +35,11 @@ AURA.EX:
   city: Vaasa
   employees: 1900
   summary: Generates electricity from hydro and wind power and sells it in the Nordic market. The company is made up for this example.
+  calendar:
+    earnings: 2027-02-04
+    earnings_end: 2027-02-08
+    earnings_estimate: true
+    ex_dividend: 2026-09-28
 KVAR.EX:
   name: Kvarken Bank
   sector: Financials
@@ -45,6 +54,8 @@ KVAR.EX:
   city: Vaasa
   employees: 6100
   summary: Offers loans, accounts, and savings products to households and small businesses on both sides of the Gulf of Bothnia. The company is made up for this example.
+  calendar:
+    earnings: 2027-02-02
 FJORD-B.EX:
   name: Fjord Trucks B
   sector: Industrials
@@ -73,6 +84,10 @@ ATLS.EX:
   city: Portland
   employees: 18500
   summary: Designs phones, tablets, and home devices and sells them through its own shops and resellers. The company is made up for this example.
+  calendar:
+    earnings: 2027-01-26
+    earnings_estimate: true
+    ex_dividend: 2026-12-18
 NWBIO.EX:
   name: Northwind Bio
   sector: Healthcare
@@ -117,6 +132,8 @@ SAGA.EX:
   city: Helsinki
   employees: 11200
   summary: Runs grocery shops and an online food store in Finland. The company is made up for this example.
+  calendar:
+    earnings: 2027-01-19
 LUMI.EX:
   name: Lumi Energy
   sector: Energy

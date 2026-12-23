@@ -82,7 +82,7 @@
         <tbody>
           {% for row in tax.lots %}
           <tr>
-            <td data-label="">{{ row.ticker }}</td>
+            <td data-label="">{{ stock_link(row.ticker) }}</td>
             <td class="num" data-label="Quantity">{{ row.quantity }}</td>
             <td data-label="Sold">{{ row.sold_on }}</td>
             <td data-label="Acquired">{{ row.acquired_on }}</td>

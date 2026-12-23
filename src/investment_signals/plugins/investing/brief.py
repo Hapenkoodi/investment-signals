@@ -9,6 +9,12 @@ import re
 from decimal import Decimal
 
 from investment_signals import __version__
+from investment_signals.plugins.investing.company_dates import event_day, event_label
+from investment_signals.plugins.investing.company_feed import (
+    AHEAD_DAYS,
+    RECENT_DAYS,
+    CompanyFeed,
+)
 from investment_signals.plugins.investing.format import eur, money_number, pct, ratio_number
 from investment_signals.plugins.investing.models import (
     CoordinatorDraft,
@@ -48,6 +54,7 @@ def render_brief(
     skipped_tickers: list[str] | None = None,
     watchlist: list[WatchSnapshot] | None = None,
     watch_notes: SectionCommentary | None = None,
+    company_feed: CompanyFeed | None = None,
 ) -> str:
     """Build the markdown brief, including a machine-readable facts block."""
 
@@ -86,6 +93,9 @@ def render_brief(
     lines.extend(_paragraphs(risk_notes.paragraphs))
     lines.extend(["", "## Tax", ""])
     lines.extend(_tax_section(tax, tax_notes))
+    if company_feed is not None:
+        lines.extend(["", "## Calendar and releases", ""])
+        lines.extend(_company_feed(company_feed))
     lines.extend(["", "## News", ""])
     lines.extend(_news(excerpts, rejected_documents, news_notes))
     if watch_notes is not None:
@@ -104,6 +114,11 @@ def render_brief(
             "Watchlist prices, day and period changes, and fundamentals were computed in code."
         )
         lines.append("The watchlist note does not restate those figures.")
+    if company_feed is not None:
+        lines.append(
+            "Company dates come from the market source, and releases from the saved feeds."
+        )
+        lines.append("Code copied the dates, titles, and sources. An estimate is the source's own.")
     lines.extend(["", embed_facts(facts_payload(risk, tax)), ""])
     return "\n".join(lines)
 
@@ -417,6 +432,55 @@ def _watchlist_section(rows: list[WatchSnapshot], notes: SectionCommentary) -> l
     lines.extend([f"**{notes.headline}**", ""])
     lines.extend(_paragraphs(notes.paragraphs))
     return lines
+
+
+def _company_feed(feed: CompanyFeed) -> list[str]:
+    lines = [f"### Coming dates, next {AHEAD_DAYS} days", ""]
+    if feed.events:
+        lines.extend(
+            ["| Date | Ticker | Company | Event | Source |", "| --- | --- | --- | --- | --- |"]
+        )
+        for event in feed.events:
+            checked = f"{event.source}, {event.as_of}" if event.as_of else event.source
+            lines.append(
+                _row(event_day(event), event.ticker, event.name, event_label(event), checked)
+            )
+    else:
+        lines.append("The market source has no coming date for these companies.")
+    if feed.undated:
+        lines.extend(["", f"No coming date is known for: {_cell(', '.join(feed.undated))}."])
+    lines.extend(["", f"### Releases, last {RECENT_DAYS} days", ""])
+    if feed.releases:
+        lines.extend(
+            ["| Date | Ticker | Company | Release | Source |", "| --- | --- | --- | --- | --- |"]
+        )
+        for item in feed.releases:
+            day = "" if item.release.day is None else item.release.day.isoformat()
+            lines.append(_row(day, item.ticker, item.name, item.release.title, item.source))
+    elif feed.feeds:
+        lines.append("The saved feeds have no release from these days.")
+    elif not feed.problem:
+        lines.append("No company feed is saved. The Calendar page takes their addresses.")
+    if feed.problem:
+        lines.append(f"The company feeds were not read. {_cell(feed.problem)}")
+    if feed.failed:
+        lines.append("")
+        lines.extend(
+            f"- The feed of {_cell(ticker)} was not read. {_cell(reason)}"
+            for ticker, reason in feed.failed
+        )
+    return lines
+
+
+def _row(*cells: str) -> str:
+    return "| " + " | ".join(_cell(cell) for cell in cells) + " |"
+
+
+def _cell(text: str) -> str:
+    """Text from outside as plain words, so it cannot add a cell, a link, or a comment."""
+
+    plain = " ".join(text.split()).replace("<", "&lt;").replace(">", "&gt;")
+    return re.sub(r"([\\`*_\[\]|])", r"\\\1", plain)
 
 
 def _news(

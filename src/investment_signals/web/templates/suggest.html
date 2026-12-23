@@ -16,7 +16,7 @@
         <tbody>
           {% for row in rows %}
           <tr>
-            <td data-label=""><a href="{{ row.link }}">{{ row.name }}</a> <small>{{ row.account }}</small></td>
+            <td data-label="">{{ stock_link(row.name) }} <small>{{ row.account }}</small><br><small><a href="{{ row.link }}" aria-label="Simulate the sale of {{ row.name }}">Simulate</a></small></td>
             <td class="num" data-label="Sell">{{ row.quantity }} units</td>
             <td class="num" data-label="Selling price">{{ row.proceeds }}</td>
             <td class="num {{ row.gain_class }}" data-label="Gain or loss">{{ row.gain }}</td>
@@ -33,7 +33,7 @@
   <div class="page-head">
     <div>
       <h1>Sale suggestions</h1>
-      <p class="lede">Sales that would lower your tax. Only tax is considered, not whether a holding is worth keeping. This is not investment advice or tax advice, and nothing is saved. Select a holding in a table to open that sale in the simulator.</p>
+      <p class="lede">Sales that would lower your tax. Only tax is considered, not whether a holding is worth keeping. This is not investment advice or tax advice, and nothing is saved. Simulate opens that sale in the simulator, and the name opens its indicators.</p>
     </div>
     <a class="button" href="/tax">Back to tax</a>
   </div>
@@ -104,7 +104,7 @@
         <tbody>
           {% for row in view.waiting %}
           <tr>
-            <td data-label=""><a href="{{ row.link }}">{{ row.name }}</a> <small>{{ row.account }}</small></td>
+            <td data-label="">{{ stock_link(row.name) }} <small>{{ row.account }}</small><br><small><a href="{{ row.link }}" aria-label="Simulate the sale of {{ row.name }}">Simulate</a></small></td>
             <td data-label="Acquired">{{ row.acquired_on }}</td>
             <td data-label="Ten years on">{{ row.long_from }}</td>
             <td class="num" data-label="Quantity">{{ row.quantity }}</td>
@@ -121,7 +121,7 @@
     {% endif %}
   </article>
   {% if view.left_out %}
-  <p class="meta">Not included: {{ view.left_out|join(", ") }}. There is no open purchase in the transactions, or no saved price. Equity savings accounts are left out too, because sales inside them are not taxed.</p>
+  <p class="meta">Not included: {% for ticker in view.left_out %}{{ stock_link(ticker) }}{% if not loop.last %}, {% endif %}{% endfor %}. There is no open purchase in the transactions, or no saved price. Equity savings accounts are left out too, because sales inside them are not taxed.</p>
   {% endif %}
   {% endif %}
 {% endblock %}

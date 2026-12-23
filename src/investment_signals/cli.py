@@ -5,6 +5,7 @@ import contextlib
 import ipaddress
 import os
 import socket
+import sys
 import tempfile
 import threading
 import webbrowser
@@ -113,6 +114,8 @@ def brief(
         transactions_path=transactions,
         db_path=db,
         include_watchlist=include,
+        company_feed=resolved.company_feed,
+        feeds_path=portfolio.parent / "feeds.yaml",
         holdings_from_transactions=resolved.holdings_from_transactions,
         watchlist_path=portfolio.parent / "watchlist.yaml",
         web_search=stored.web_search,
@@ -516,6 +519,28 @@ def mcp() -> None:
         raise typer.Exit(code=1) from exc
     ensure_demo_files(paths)
     serve(paths)
+
+
+@app.command("weekly")
+def weekly() -> None:
+    """Write the week's brief and print a short message about it, for a scheduler to send."""
+
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+    from investment_signals.web.weekly import weekly_message
+
+    _load_env_file()
+    try:
+        paths = default_paths()
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    ensure_demo_files(paths)
+    # The output is the message, so whatever a library prints goes to the error stream.
+    with contextlib.redirect_stdout(sys.stderr):
+        message, written = weekly_message(paths)
+    typer.echo(message)
+    if not written:
+        raise typer.Exit(code=1)
 
 
 @app.command("version")

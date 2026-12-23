@@ -24,6 +24,7 @@ from investment_signals.settings import StoredSettings
 from investment_signals.web import periods
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
+from investment_signals.web.links import stock_href
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.performance import load_performance
 from investment_signals.web.render import render_brief_html
@@ -91,8 +92,17 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
         summary = ai_summary(record.brief_markdown, spans)
         shared: dict[str, object] = {"version": __version__, "static_mode": True, "sub": ""}
         figures = load_dashboard(paths)
-        charts = load_charts(paths)
         rows, watch_error = load_watch_rows(paths)
+        views = {
+            ticker: view
+            for ticker in dict.fromkeys(
+                [row.ticker for row in figures.rows] + [row.ticker for row in rows]
+            )
+            if (view := load_stock(paths, ticker)) is not None
+        }
+        # Only these pages are written, so only these names are links.
+        shared["stock_pages"] = views
+        charts = load_charts(paths, stock_pages=views, static=True)
         # The lists of the example's last two sessions, so an earlier day is there to open.
         demo_day = date.fromisoformat(str(record.as_of)[:10])
         build_fixture_day(paths, demo_day - timedelta(days=1))
@@ -112,7 +122,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 title="Portfolio",
                 nav="portfolio",
                 figures=load_dashboard(paths, item.code),
-                charts=load_charts(paths, item.code),
+                charts=load_charts(paths, item.code, stock_pages=views, static=True),
                 performance=load_performance(paths, item.code),
                 latest=record,
                 summary=summary,
@@ -121,22 +131,16 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 default_period=periods.DEFAULT,
             )
 
-        stock_pages: dict[str, str] = {}
-        seen: set[str] = set()
-        for ticker in [row.ticker for row in figures.rows] + [row.ticker for row in rows]:
-            if ticker in seen:
-                continue
-            seen.add(ticker)
-            view = load_stock(paths, ticker)
-            if view is None:
-                continue
-            stock_pages[f"stock-{ticker}.html"] = render(
+        stock_pages = {
+            stock_href(ticker, static=True): render(
                 "stock.html",
                 title=f"{view.ticker} indicators",
                 nav="portfolio",
                 stock=view,
                 missing="",
             )
+            for ticker, view in views.items()
+        }
 
         written = {
             "index.html": render(
@@ -157,7 +161,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 title="Brief",
                 nav="runs",
                 record=record,
-                brief_html=render_brief_html(record.brief_markdown),
+                brief_html=render_brief_html(record.brief_markdown, stock_pages=views, static=True),
                 chart=timeline,
                 cost=record.cost_usd,
             ),

@@ -7,6 +7,52 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.10] - 2026-12-23
+
+### Added
+
+- A weekly message for a phone. `investment-signals weekly` writes a brief with your saved settings and prints a short message: the summary, the number of alerts, the company dates of the next seven days, and a link to the brief. A scheduler you already have sends it. [docs/weekly.md](docs/weekly.md) shows how to get it to Telegram with OpenClaw.
+- A setting, and `INVESTMENT_DASHBOARD_URL`, for the address the link in the message starts with. Without it the message has no link.
+
+### Security
+
+- The message has no amounts, weights, or returns. A sentence with a link, a file reference, or an instruction to an AI model is left out of it. The app sends nothing itself and does not handle a bot token.
+
+## [0.7.9] - 2026-12-22
+
+### Added
+
+- The Calendar page under Portfolio. It lists the coming earnings reports, ex-dividend dates, and dividend payments of your companies and watchlist names, with the source and its date. An estimate of the source is marked, and a missing date is left out and not guessed.
+- Company releases. Save the address of a company's RSS or Atom feed on the Calendar page, and its latest releases are read in the background. The addresses are saved in `data/private/feeds.yaml`.
+- A brief has a section for the dates of the next 90 days and the releases of the last 14 days. Code writes the dates, titles, and sources. Your own news and report files are used as before.
+- The Indicators page and the review file for another AI have the same dates and releases.
+- A setting, and `INVESTMENT_COMPANY_FEED`, to turn the section and the reading of feeds off.
+
+### Changed
+
+- The public demo shows a new recorded brief of the fictional portfolio, written by Claude-Haiku-5.5, with the calendar and the releases.
+- In the tables of a brief, text columns are aligned left and only the figures right.
+
+### Security
+
+- A feed address must lead to a public web site over `https`. The host and every redirect are checked before connecting, so a feed cannot reach this machine or the home network. A release that tries to instruct an AI model is dropped and named.
+
+## [0.7.8] - 2026-12-22
+
+### Added
+
+- A review file for another AI. The Targets page has a button that downloads one Markdown file with the weights and targets, the division of a new sum, sectors and countries, the financial and risk figures and descriptions of the companies, the watchlist, the latest suggestions, the gaps in the data, and a ready task for the AI. Euro amounts and unit counts are left out unless you tick a box. ISINs, accounts, trades, taxes, and your own notes are never in it. The app does not send the file anywhere.
+- The ticker and the name of a security are links to its Indicators page wherever they appear: on the portfolio pages, on the watchlist, in the weights chart, and in the tables of a brief.
+- A security that is only in your trades, such as one you have sold, has an Indicators page too.
+
+### Changed
+
+- On the page of sale suggestions the name opens the Indicators page, and a separate link opens the simulator.
+
+### Fixed
+
+- The Transactions page opens also when there is no portfolio file yet.
+
 ## [0.7.7] - 2026-12-22
 
 ### Added
