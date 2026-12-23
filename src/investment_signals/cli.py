@@ -495,6 +495,35 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         raise typer.Exit(code=3)
 
 
+@app.command("check-data")
+def check_data() -> None:
+    """Check the saved prices, rates, dividends, and trades. No network call.
+
+    The exit code is 0 when there is no error, 1 when there is one, and 2 when
+    the files cannot be read. A warning does not change it.
+    """
+
+    from investment_signals.web.data_quality import load_quality_page
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+
+    try:
+        paths = default_paths()
+        ensure_demo_files(paths)
+    except (FileNotFoundError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from exc
+    view = load_quality_page(paths)
+    if view.error:
+        typer.echo(view.error, err=True)
+        raise typer.Exit(code=2)
+    for item in (*view.errors, *view.warnings):
+        day = f" {item.day}" if item.day else ""
+        typer.echo(f"{item.rule.severity.upper()} {item.subject}{day}: {item.detail}")
+    typer.echo(f"{len(view.errors)} errors, {len(view.warnings)} warnings.")
+    if view.errors:
+        raise typer.Exit(code=1)
+
+
 @security_app.command("lei")
 def securities_lei(
     file: Annotated[Path, typer.Argument(help="GLEIF's ISIN-to-LEI file, zipped or not.")],

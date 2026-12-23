@@ -7,6 +7,19 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- A Data page under Portfolio. It checks the saved prices, euro rates, dividends, holdings, and trades with 22 rules, such as a missing day, an old price, an unusual change, a repeated row, and a wrong currency. It also shows where each set of data comes from and its newest day. The Portfolio page says when there is something to look at.
+- A warning that is right can be marked as correct, and the mark can be undone. If the value changes, the warning comes back. An error cannot be marked.
+- Total value, Change, Unrealised gain, and Tax estimate on the Portfolio page link to a page with their rule, their inputs, and the source and day of each input. The inputs are added up again there and compared with the figure.
+- `investment-signals check-data` runs the same checks. Its exit code is 1 when there is an error ([docs/data-quality.md](docs/data-quality.md)).
+
+### Changed
+
+- Pandera (MIT) is a new dependency, with pandas (BSD). It runs the rules.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

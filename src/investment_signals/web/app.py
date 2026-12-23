@@ -39,9 +39,11 @@ from investment_signals.plugins.investing.import_preview import (
 )
 from investment_signals.plugins.investing.imports import BrokerImportError
 from investment_signals.plugins.investing.lookthrough import format_weight_text, parse_weight_text
+from investment_signals.plugins.investing.market import MarketDataError
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
 from investment_signals.plugins.investing.portfolio import PortfolioError
+from investment_signals.plugins.investing.risk import RiskError
 from investment_signals.plugins.investing.security_store import RegisterError
 from investment_signals.plugins.investing.suggestions import SuggestionError
 from investment_signals.plugins.investing.targets import TargetError, move_target
@@ -67,6 +69,9 @@ from investment_signals.web.calendar_page import (
 )
 from investment_signals.web.charts import load_charts
 from investment_signals.web.csrf import COOKIE, issue_token, matches
+from investment_signals.web.data_quality import load_quality_page, mark, open_count, take_back
+from investment_signals.web.figures import NAMES as FIGURE_NAMES
+from investment_signals.web.figures import load_figure
 from investment_signals.web.format import (
     account_label,
     action_label,
@@ -353,6 +358,7 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
             ),
             mention_marks=cached_marks(paths),
             crossed_limits=crossed_count(paths),
+            data_findings=open_count(paths),
         )
 
     @app.get("/tax", response_class=HTMLResponse)
@@ -700,6 +706,56 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
         except RegisterError as exc:
             return securities_page(request, str(exc), 400)
         return RedirectResponse("/securities?done=undone", status_code=303)
+
+    def data_page(request: Request, error: str = "", status: int = 200) -> HTMLResponse:
+        return page(
+            request,
+            "data.html",
+            status=status,
+            title="Data",
+            nav="portfolio",
+            sub="data",
+            view=load_quality_page(paths),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/data", response_class=HTMLResponse)
+    def data_quality(request: Request) -> HTMLResponse:
+        return data_page(request)
+
+    @app.post("/data/{action}")
+    async def decide_finding(request: Request, action: str) -> Response:
+        if action not in {"mark", "undo"}:
+            raise StarletteHTTPException(status_code=404)
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        change = mark if action == "mark" else take_back
+        try:
+            await run_in_threadpool(change, paths, str(form.get("finding", "")))
+        except (PortfolioError, ValueError) as exc:
+            return data_page(request, str(exc), 400)
+        return RedirectResponse(f"/data?done={action}", status_code=303)
+
+    @app.get("/figures/{name}", response_class=HTMLResponse)
+    def figure(request: Request, name: str) -> HTMLResponse:
+        if name not in FIGURE_NAMES:
+            raise StarletteHTTPException(status_code=404)
+        view, error = None, ""
+        try:
+            view = load_figure(paths, name, request.query_params.get("period", ""))
+        except (PortfolioError, MarketDataError, RiskError, TaxInputError, ValueError) as exc:
+            error = str(exc)
+        return page(
+            request,
+            "figure.html",
+            title=FIGURE_NAMES[name],
+            nav="portfolio",
+            sub="overview",
+            view=view,
+            error=error,
+        )
 
     def targets_page(
         request: Request,

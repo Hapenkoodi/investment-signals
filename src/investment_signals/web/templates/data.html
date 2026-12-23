@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% macro finding(item) %}
+<li>
+  <span><strong>{{ item.subject }}</strong> {{ item.detail }}<br><small>{% if item.day %}{{ item.day }} · {% endif %}{{ item.rule.why }}</small></span>
+  {% if item.rule.severity == "warning" %}
+  <form method="post" action="/data/mark">
+    {% include "csrf.html" %}
+    <input type="hidden" name="finding" value="{{ item.key }}">
+    <button type="submit" class="secondary" aria-label="{{ item.subject }}, {{ item.day }}: this is correct">This is correct</button>
+  </form>
+  {% endif %}
+</li>
+{% endmacro %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Data</h1>
+      <p class="lede">Checks of the prices, rates, dividends, holdings, and trades behind your figures. They only read, and nothing is repaired by itself.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  {% if not error %}
+  {% if done == "mark" %}<p class="hint" role="status">Marked as correct. You can undo it below. If the value changes, it is shown again.</p>{% endif %}
+  {% if done == "undo" %}<p class="hint" role="status">The mark was removed.</p>{% endif %}
+  {% endif %}
+
+  {% if not view.error %}
+  <section class="panel" id="findings">
+    <h2>To look at</h2>
+    {% if view.errors %}
+    <h3>Errors ({{ view.errors | length }})</h3>
+    <p class="meta">These can make a figure wrong or leave it out. Correct them on the <a href="/prices">Prices</a>, <a href="/holdings">Holdings</a>, or <a href="/transactions">Transactions</a> page.</p>
+    <ul class="decisions">{% for item in view.errors %}{{ finding(item) }}{% endfor %}</ul>
+    {% endif %}
+    {% if view.warnings %}
+    <h3>Warnings ({{ view.warnings | length }})</h3>
+    <p class="meta">These are unusual, but they can be right.</p>
+    <ul class="decisions">{% for item in view.warnings %}{{ finding(item) }}{% endfor %}</ul>
+    {% endif %}
+    {% if not view.open %}<p class="meta">Nothing to look at. Checked against {{ view.today }}.</p>{% endif %}
+  </section>
+
+  {% if view.checked %}
+  <section class="panel" id="checked">
+    <h2>Marked as correct</h2>
+    <ul class="decisions">
+      {% for item in view.checked %}
+      <li>
+        <span>{{ item.text }} <small>Marked {{ item.day }}</small></span>
+        <form method="post" action="/data/undo">
+          {% include "csrf.html" %}
+          <input type="hidden" name="finding" value="{{ item.key }}">
+          <button type="submit" class="secondary" aria-label="Undo: {{ item.text }}">Undo</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="panel" id="sources">
+    <h2>Where the data comes from</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Data</th><th>Source</th><th>Rows</th><th>Newest day</th><th>Saved</th></tr></thead>
+        <tbody>
+          {% for row in view.sources %}
+          <tr><td data-label=""><strong>{{ row.name }}</strong></td><td data-label="Source">{{ row.source }}</td><td data-label="Rows">{{ row.rows }}</td><td data-label="Newest day">{{ row.newest or "—" }}</td><td data-label="Saved">{{ row.saved or "—" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">The figures on the <a href="/">Overview</a> page link to their own inputs and rule.</p>
+  </section>
+
+  <details class="panel" id="rules">
+    <summary>All rules ({{ view.rules | length }})</summary>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Rule</th><th>Data</th><th>Result</th></tr></thead>
+        <tbody>
+          {% for row in view.rules %}
+          <tr><td data-label=""><strong>{{ row.title }}</strong><br><small>{{ row.why }}</small></td><td data-label="Data">{{ row.area }}</td><td data-label="Result">{% if row.failed %}<span class="marker">{{ row.result }}</span>{% else %}{{ row.result }}{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+{% endblock %}

@@ -143,6 +143,12 @@ def alerts_memory_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "alerts-told.json"
 
 
+def checked_path(paths: WebPaths) -> Path:
+    """Data findings the owner marked as correct, next to the other private files."""
+
+    return paths.settings_path.parent / "data-checked.json"
+
+
 def password_path(paths: WebPaths) -> Path:
     """The scrypt hash of the dashboard password, next to the other private files."""
 

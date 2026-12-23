@@ -66,6 +66,7 @@ The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/
 - [0006. Deterministic fi_tax, and no tax advice](docs/adr/0006-deterministic-fi-tax.md)
 - [0007. Stocks, ETFs, and funds are different instruments](docs/adr/0007-instrument-types.md)
 - [0008. The security register is calculated from records and decisions](docs/adr/0008-security-register.md)
+- [0009. Data checks report and never repair](docs/adr/0009-data-checks.md)
 
 ## Architecture
 
@@ -254,6 +255,10 @@ The Prices page under Portfolio shows where each price comes from, and lists fir
 The Securities page under Portfolio has one record for each security. It joins what your files, broker exports, and the price source say, and shows the source, the day, and the rule behind each value. When two records only look alike, it asks you, and every answer can be undone. It does not change your holdings or trades ([docs/securities.md](docs/securities.md)).
 
 ![The Securities page with a question about two records](docs/screenshots/securities.png)
+
+The Data page under Portfolio checks what your figures are made from: missing days, old prices, unusual changes, repeated rows, and wrong currencies. It only reports, and repairs nothing. A warning that is right can be marked as correct. The four key figures on the portfolio page are links to their rule, their inputs, and the source of each input. `investment-signals check-data` runs the same checks in a terminal ([docs/data-quality.md](docs/data-quality.md)).
+
+![The Data page with a warning about a repeated row](docs/screenshots/data.png)
 
 The Targets page under Portfolio keeps the share you want each company, or each sector, to have of your holdings. Enter a new sum, and the page divides it between the ones below their target, in euros and in approximate units at the latest price, with the price's source and date. It never suggests a sale. Names on the watchlist can have a target too, so new money can start a holding. If the targets do not add up to 100 percent, the page shows the difference. The targets are saved in `data/private/targets.yaml`, and the sum is not saved ([docs/design.md](docs/design.md#target-weights)). The division is a calculation from your own targets, not investment advice and not an order.
 
@@ -482,7 +487,8 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v0.7. Done.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, 0.7.8 adds links to the page of each company and a review file for another AI, 0.7.9 adds the calendar and the company releases, 0.7.10 adds the weekly message to a phone, 0.7.11 puts the pages in a clearer order, 0.7.12 adds price and risk alerts, 0.7.13 adds price trends, and 0.7.14 adds currency risk. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
 - **v1.0. Done.** A login for the dashboard, which is what makes it usable from other devices. The number 0.8 is not used.
 - **v1.1. Done.** A security register: one record per security, with the source of each value.
-- **v1.2–v1.5.** In order: data quality and lineage, an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
+- **v1.2. Done.** Data quality and lineage: checks of the data, and the inputs behind each key figure.
+- **v1.3–v1.5.** In order: an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
 - **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 

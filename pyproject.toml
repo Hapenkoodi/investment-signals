@@ -1,6 +1,6 @@
 [project]
 name = "investment-signals"
-version = "1.1.0"
+version = "1.2.0"
 description = "A small multi-agent research platform with a local dashboard for a personal portfolio brief."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -20,6 +20,8 @@ dependencies = [
     "lancedb>=0.20",
     "markdown>=3.7",
     "nh3>=0.3.8",
+    "pandas>=2.2",
+    "pandera[pandas]>=0.29",
     "pydantic>=2.10",
     "pydantic-ai>=1.0",
     "pypdf>=5",
@@ -79,6 +81,8 @@ module = [
     "pypdf",
     "pypdf.*",
     "yaml",
+    "pandas",
+    "pandas.*",
     "langfuse",
     "lancedb",
     "lancedb.*",

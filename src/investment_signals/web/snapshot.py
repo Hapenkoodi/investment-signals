@@ -781,6 +781,15 @@ def open_market(paths: WebPaths) -> MarketData:
     return DiskMarket(store)
 
 
+def saved_market(paths: WebPaths) -> MarketData:
+    """The same market without a refresh, for a check that must not call the network."""
+
+    kind = dashboard_market(paths)
+    if kind != "yfinance":
+        return build_market(kind, paths.market_dir)
+    return DiskMarket(PriceStore(price_store_path(paths)))
+
+
 def refreshed_market(paths: WebPaths) -> MarketData:
     """The same market after its prices are fetched, for a command that can wait.
 
