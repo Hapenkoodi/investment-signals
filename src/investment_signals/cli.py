@@ -5,10 +5,12 @@ import contextlib
 import ipaddress
 import os
 import socket
+import sqlite3
 import sys
 import tempfile
 import threading
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
@@ -26,9 +28,17 @@ from investment_signals.plugins.registry import list_plugins
 if TYPE_CHECKING:
     import uvicorn
 
+    from investment_signals.plugins.investing.security_store import (
+        Found,
+        Register,
+        SecurityRegister,
+    )
+
 app = typer.Typer(add_completion=False, no_args_is_help=False)
 watch_app = typer.Typer(help="Add, remove, and list names that are not positions.")
 app.add_typer(watch_app, name="watchlist")
+security_app = typer.Typer(help="Add LEI and FIGI codes to the security register.")
+app.add_typer(security_app, name="securities")
 
 
 LOCALHOST = "127.0.0.1"
@@ -483,6 +493,70 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         server.run(sockets=sockets)
     if not server.started:
         raise typer.Exit(code=3)
+
+
+@security_app.command("lei")
+def securities_lei(
+    file: Annotated[Path, typer.Argument(help="GLEIF's ISIN-to-LEI file, zipped or not.")],
+) -> None:
+    """Add the LEI of each issuer from a file you have downloaded. No network call."""
+
+    from investment_signals.plugins.investing.security_sources import isins, read_lei_file
+
+    store, wanted = _security_isins(isins)
+    _save_codes(store, "LEI", len(wanted), lambda: read_lei_file(file, wanted))
+
+
+@security_app.command("figi")
+def securities_figi(
+    yes: Annotated[bool, typer.Option("--yes", help="Send the ISINs without asking.")] = False,
+) -> None:
+    """Ask OpenFIGI for the FIGI of each ISIN. Sends the ISINs, never amounts or names."""
+
+    import httpx
+
+    from investment_signals.plugins.investing.security_sources import ask_openfigi, isins
+
+    store, wanted = _security_isins(isins)
+    if wanted and not yes:
+        typer.confirm(
+            f"This sends {len(wanted)} ISINs to api.openfigi.com, so the service learns which "
+            "securities you follow. Amounts and names are not sent. Continue?",
+            abort=True,
+        )
+    with httpx.Client(timeout=30) as client:
+        _save_codes(store, "FIGI", len(wanted), lambda: ask_openfigi(wanted, client))
+
+
+def _security_isins(
+    isins: Callable[["Register"], list[str]],
+) -> "tuple[SecurityRegister, list[str]]":
+    from investment_signals.plugins.investing.portfolio import PortfolioError
+    from investment_signals.plugins.investing.security_store import RegisterError
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+    from investment_signals.web.securities import register_of, synced
+
+    try:
+        paths = default_paths()
+        ensure_demo_files(paths)
+        return register_of(paths), isins(synced(paths))
+    except (FileNotFoundError, PortfolioError, RegisterError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+
+
+def _save_codes(
+    store: "SecurityRegister", label: str, asked: int, find: Callable[[], list["Found"]]
+) -> None:
+    from investment_signals.plugins.investing.security_store import RegisterError
+
+    try:
+        found = find()
+        store.sync(found)
+    except (RegisterError, sqlite3.Error, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"{label} found for {len(found)} of {asked} ISINs.")
 
 
 @watch_app.command("list")

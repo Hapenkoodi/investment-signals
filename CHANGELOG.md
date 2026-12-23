@@ -7,6 +7,20 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.1.0] - 2026-12-23
+
+### Added
+
+- A Securities page under Portfolio. It keeps one record for each security, put together from the holdings file, the transactions, the watchlist, broker exports, and the price source. Each value shows its source, the day it was first seen, and why it was chosen.
+- Records join by ISIN, and by ticker when only one ISIN uses that ticker. A similar name never joins anything: the page asks, and the answer can be undone. The history of each security is kept.
+- `investment-signals securities lei FILE` adds the LEI of each issuer from GLEIF's file, which you download yourself. `investment-signals securities figi` adds FIGI codes from OpenFIGI. It asks before it sends your ISINs, and neither runs by itself.
+- An evaluation with fictional, labelled records measures how often a join is right ([docs/securities.md](docs/securities.md)).
+
+### Changed
+
+- An import from Nordnet or OP also saves the names the broker uses, in `data/private/securities.sqlite`. Holdings and trades are written as before.
+- RapidFuzz (MIT) is a new dependency. It compares the names.
+
 ## [1.0.0] - 2026-12-23
 
 The first complete version. The dashboard can be used from other devices in a home network, behind a password.

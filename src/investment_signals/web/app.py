@@ -42,6 +42,7 @@ from investment_signals.plugins.investing.lookthrough import format_weight_text,
 from investment_signals.plugins.investing.models import Holding
 from investment_signals.plugins.investing.models import Portfolio as PortfolioModel
 from investment_signals.plugins.investing.portfolio import PortfolioError
+from investment_signals.plugins.investing.security_store import RegisterError
 from investment_signals.plugins.investing.suggestions import SuggestionError
 from investment_signals.plugins.investing.targets import TargetError, move_target
 from investment_signals.plugins.investing.watchlist import (
@@ -103,6 +104,11 @@ from investment_signals.web.pricing import (
 from investment_signals.web.render import brief_sections, render_brief_html
 from investment_signals.web.review_file import ReviewError, build_review
 from investment_signals.web.sale_page import load_sale_page
+from investment_signals.web.securities import (
+    load_securities_page,
+    load_security,
+    register_of,
+)
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
 from investment_signals.web.stock import IndicatorRow, load_stock
 from investment_signals.web.suggest_page import load_suggest_page
@@ -634,6 +640,66 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
         return RedirectResponse(
             "/prices?done=saved" if changed else "/prices?done=same", status_code=303
         )
+
+    def securities_page(request: Request, error: str = "", status: int = 200) -> HTMLResponse:
+        return page(
+            request,
+            "securities.html",
+            status=status,
+            title="Securities",
+            nav="portfolio",
+            sub="securities",
+            view=load_securities_page(paths),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/securities", response_class=HTMLResponse)
+    def securities(request: Request) -> HTMLResponse:
+        return securities_page(request)
+
+    @app.get("/securities/{number}", response_class=HTMLResponse)
+    def security(request: Request, number: int) -> HTMLResponse:
+        try:
+            view = load_security(paths, number)
+        except (PortfolioError, RegisterError) as exc:
+            return securities_page(request, str(exc), 500)
+        if view is None:
+            raise StarletteHTTPException(status_code=404)
+        return page(
+            request,
+            "security.html",
+            title=view.title,
+            nav="portfolio",
+            sub="securities",
+            view=view,
+        )
+
+    @app.post("/securities/decide")
+    async def decide_security(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        left, right, verdict = (str(form.get(name, "")) for name in ("left", "right", "verdict"))
+        try:
+            await run_in_threadpool(register_of(paths).decide, left, right, verdict)
+        except RegisterError as exc:
+            return securities_page(request, str(exc), 400)
+        return RedirectResponse("/securities?done=decided", status_code=303)
+
+    @app.post("/securities/undo")
+    async def undo_security_decision(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        number = str(form.get("decision", ""))
+        try:
+            await run_in_threadpool(
+                register_of(paths).undo, int(number) if number.isdecimal() else 0
+            )
+        except RegisterError as exc:
+            return securities_page(request, str(exc), 400)
+        return RedirectResponse("/securities?done=undone", status_code=303)
 
     def targets_page(
         request: Request,

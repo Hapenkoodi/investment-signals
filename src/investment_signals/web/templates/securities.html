@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% macro side(item) %}
+<div class="side">
+  <h3><a href="/securities/{{ item.id }}">{{ item.name }}</a></h3>
+  <dl>
+    <dt>ISIN</dt><dd>{{ item.isin or "—" }}</dd>
+    <dt>Ticker</dt><dd>{{ item.tickers or "—" }}</dd>
+    <dt>Names</dt><dd>{{ item.names or "—" }}</dd>
+    <dt>Sources</dt><dd>{{ item.sources }}</dd>
+  </dl>
+</div>
+{% endmacro %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Securities</h1>
+      <p class="lede">One record for each security, put together from your files, broker exports, and the price source. Nothing here changes your holdings or trades.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  {% if not error %}
+  {% if done == "decided" %}<p class="hint" role="status">Your decision was saved. You can undo it below.</p>{% endif %}
+  {% if done == "undone" %}<p class="hint" role="status">The decision was undone.</p>{% endif %}
+  {% endif %}
+
+  {% if not view.error %}
+  <section class="panel" id="questions">
+    <h2>Needs your decision</h2>
+    {% if view.questions %}
+    <p class="meta">These may be the same security. They stay apart until you decide.</p>
+    {% for item in view.questions %}
+    <article class="question">
+      <p>{{ item.why }}</p>
+      <div class="sides">{{ side(item.left) }}{{ side(item.right) }}</div>
+      <form method="post" action="/securities/decide" class="actions">
+        {% include "csrf.html" %}
+        <input type="hidden" name="left" value="{{ item.left.node }}">
+        <input type="hidden" name="right" value="{{ item.right.node }}">
+        <button type="submit" name="verdict" value="same" aria-label="{{ item.left.name }} and {{ item.right.name }} are the same security">Same security</button>
+        <button type="submit" name="verdict" value="different" class="secondary" aria-label="{{ item.left.name }} and {{ item.right.name }} are different securities">Different</button>
+      </form>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p class="meta">Nothing to decide. No two records look like the same security.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" id="all">
+    <h2>All securities ({{ view.rows | length }})</h2>
+    {% if view.rows %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Security</th><th>ISIN</th><th>Ticker</th><th>Type</th><th>Sources</th></tr></thead>
+        <tbody>
+          {% for row in view.rows %}
+          <tr>
+            <td data-label=""><strong><a href="/securities/{{ row.id }}">{{ row.name }}</a></strong>{% if row.differs %}<br><small class="marker">Sources disagree: {{ row.differs }}</small>{% endif %}</td>
+            <td data-label="ISIN">{{ row.isin or "—" }}</td>
+            <td data-label="Ticker">{{ stock_link(row.ticker) if row.ticker else "—" }}</td>
+            <td data-label="Type">{{ row.kind or "—" }}</td>
+            <td data-label="Sources">{{ row.sources }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No securities yet. Add a holding or import your trades.</p>
+    {% endif %}
+  </section>
+
+  {% if view.decisions %}
+  <section class="panel" id="decisions">
+    <h2>Your decisions</h2>
+    <ul class="decisions">
+      {% for item in view.decisions %}
+      <li>
+        <span>{{ item.text }} <small>{{ item.day }}</small></span>
+        <form method="post" action="/securities/undo">
+          {% include "csrf.html" %}
+          <input type="hidden" name="decision" value="{{ item.id }}">
+          <button type="submit" class="secondary" aria-label="Undo: {{ item.text }}">Undo</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <details class="panel" id="rules">
+    <summary>How records are joined</summary>
+    <ul>
+      <li>The same ISIN is always the same security.</li>
+      <li>A ticker without an ISIN joins the one ISIN that uses that ticker. If two ISINs use it, you decide.</li>
+      <li>A similar name never joins anything. It only asks you.</li>
+      <li>An LEI names the company, not the security, so it joins nothing.</li>
+    </ul>
+    <p class="meta">Names of a broker arrive with the next import. LEI and FIGI codes come only with the commands <code>investment-signals securities lei</code> and <code>investment-signals securities figi</code>. The second one sends your ISINs to OpenFIGI. It never runs by itself.</p>
+  </details>
+  {% endif %}
+{% endblock %}

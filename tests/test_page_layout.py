@@ -18,6 +18,7 @@ PAGES = (
     "/holdings",
     "/transactions",
     "/prices",
+    "/securities",
     "/targets",
     "/alerts",
     "/calendar",

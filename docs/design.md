@@ -66,6 +66,10 @@ The Transactions page accepts Nordnet's own export. The preview lists each parse
 
 The Prices page sorts every holding by its price: needs one, manual, or exchange. A holding needs attention when nothing prices it, or when its manual price is more than 31 days old. An ISIN that is only in the trades is listed too. Linking to a ticker changes the holding and its rows in the transactions file in one step, because a holding under a ticker with trades under an ISIN would lose its cost and tax lots. Only the ticker cells of the transactions change. Both files are written beside the originals and checked with the tax library before they replace them. Two positions are combined only when the owner confirms it, unless the holding already names that ISIN. The page does not check the ticker with Yahoo, because a page request makes no network call. The background refresh fetches the price, and a ticker without one stays on the list. Manual prices are saved all together or not at all. The public demo has no Prices page.
 
+## Security register
+
+The Securities page starts with what needs a decision, because nothing else on it needs action. A question shows the two records side by side with every code and name, and says why it is asked. The answers have the same size, and either can be undone from the same page. A security has its own page: the chosen values first, then what each source says, and the history last. Sources that disagree are named, not hidden. The rules are in [securities.md](securities.md). The public demo has no Securities page.
+
 ## Target weights
 
 Targets are percents of the holdings without cash. Company targets and sector targets are two separate sets in `targets.yaml`. For a new sum, the total is the priced holdings plus the sum, and each target is worth its percent of that total. A name's gap is what it is short of that value. The sum is divided in proportion to the gaps, no name gets more than its gap, and the cents add up. A name at or above its target gets nothing, and nothing is sold. When every gap is filled, the rest is shown as left over.

@@ -25,6 +25,8 @@ import uvicorn
 from playwright.sync_api import Page, sync_playwright
 
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
+from investment_signals.plugins.investing.security_sources import broker_name, register_path
+from investment_signals.plugins.investing.security_store import SecurityRegister
 from investment_signals.web.app import create_app
 from investment_signals.web.export_demo import export_demo
 from investment_signals.web.login import save_password
@@ -139,6 +141,12 @@ def main() -> None:
             ):
                 _open(page, base + url)
                 page.screenshot(path=str(OUT / name), full_page=True)
+            # A broker's name for a holding whose ISIN the holdings file does not have.
+            SecurityRegister(register_path(paths.portfolio_path)).sync(
+                [broker_name("nordnet", "FI0000000101", "Pohjola Telecom Oyj")]
+            )
+            _open(page, base + "/securities")
+            page.screenshot(path=str(OUT / "securities.png"), full_page=True)
             # Mention trends are off by default. With the example market they use made-up counts.
             paths.settings_path.write_text(
                 "mention_trend_source: gdelt\nmarket: fixture\n", encoding="utf-8"

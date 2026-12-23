@@ -602,6 +602,20 @@ button.secondary:hover, .button.secondary:hover { background: var(--surface-2); 
 .info-card .info-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
 .panel.company { padding-bottom: 18px; }
 .company .info-text { max-width: 80ch; line-height: 1.5; }
+/* Two records that may be one security, side by side. */
+.question { padding: 16px 0; border-top: 1px solid var(--line); }
+.question > p { margin: 0 0 12px; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.side { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.side h3 { margin: 0 0 8px; font-size: 16px; }
+.side dl { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
+.side dt { color: var(--muted); }
+.side dd { margin: 0; overflow-wrap: anywhere; }
+.question form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.decisions { list-style: none; padding: 0; margin: 0; }
+.decisions li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.decisions li > span { flex: 1 1 260px; overflow-wrap: anywhere; }
+
 .company dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; }
 .company dt { color: var(--muted); font-size: 13px; }
 .company dd { margin: 2px 0 0; }

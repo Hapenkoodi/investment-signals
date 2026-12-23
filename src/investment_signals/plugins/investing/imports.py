@@ -41,6 +41,10 @@ from investment_signals.plugins.investing.portfolio import (
     load_portfolio,
     save_portfolio,
 )
+from investment_signals.plugins.investing.security_sources import (
+    broker_name,
+    remember_broker_names,
+)
 from investment_signals.web.ledger import FormError, TradeForm, append_trade
 
 if TYPE_CHECKING:
@@ -152,6 +156,9 @@ def import_broker_text(
             raise BrokerImportError(str(exc)) from exc
         portfolio = _apply(portfolio, trade, name)
     save_portfolio(portfolio_path, portfolio)
+    remember_broker_names(
+        portfolio_path, broker, [broker_name(broker, trade.ticker, name) for trade, name in parsed]
+    )
     return ImportResult(
         imported=len(parsed),
         skipped=tuple(skipped),
@@ -387,6 +394,7 @@ def import_nordnet_export(
     """
 
     from fi_tax.io import COLUMNS
+    from investment_signals.plugins.investing.nordnet_export import security_names
     from investment_signals.web.ledger import _csv_row
 
     if transactions_have_rows(transactions_path) and not replace:
@@ -403,6 +411,11 @@ def import_nordnet_export(
         writer.writeheader()
         for trade in result.transactions:
             writer.writerow(_csv_row(trade))
+    remember_broker_names(
+        portfolio_path,
+        "nordnet",
+        [broker_name("nordnet", isin, name) for isin, name in security_names(raw).items()],
+    )
     return NordnetExportResult(
         imported=len(result.transactions),
         skipped=result.skipped,

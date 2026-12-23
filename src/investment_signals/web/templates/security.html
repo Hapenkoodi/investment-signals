@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>{{ view.title }}</h1>
+      <p class="lede">Security {{ view.id }} in the register.</p>
+    </div>
+    <a class="button secondary" href="/securities">All securities</a>
+  </div>
+
+  {% if view.records %}
+  <section class="panel" id="values">
+    <h2>Chosen values</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Field</th><th>Value</th><th>Source</th><th>Since</th><th>Why this value</th></tr></thead>
+        <tbody>
+          {% for row in view.fields %}
+          <tr>
+            <td data-label="">{{ row.label }}</td>
+            <td data-label="Value">{% if row.value %}<strong>{{ row.value }}</strong>{% else %}—{% endif %}</td>
+            <td data-label="Source">{{ row.source or "—" }}</td>
+            <td class="when" data-label="Since">{{ row.since or "—" }}</td>
+            <td data-label="Why this value">{{ row.rule }}{% for item in row.others %}<br><small>{{ item }}</small>{% endfor %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Since is the day the register first saw the value in that source.</p>
+  </section>
+
+  <section class="panel" id="records">
+    <h2>What each source says</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Source</th><th>Name</th><th>ISIN</th><th>Ticker</th><th>Other</th><th>Since</th></tr></thead>
+        <tbody>
+          {% for row in view.records %}
+          <tr>
+            <td data-label="">{{ row.source }}</td>
+            <td data-label="Name">{{ row.name or "—" }}</td>
+            <td data-label="ISIN">{{ row.isin or "—" }}</td>
+            <td data-label="Ticker">{{ row.ticker or "—" }}</td>
+            <td data-label="Other">{{ row.other or "—" }}</td>
+            <td class="when" data-label="Since">{{ row.since }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if view.joins %}
+    <h3>Why these belong together</h3>
+    <ul class="decisions">
+      {% for item in view.joins %}
+      <li>
+        <span>{{ item.text }}</span>
+        {% if item.decision %}
+        <form method="post" action="/securities/undo">
+          {% include "csrf.html" %}
+          <input type="hidden" name="decision" value="{{ item.decision }}">
+          <button type="submit" class="secondary" aria-label="Undo: {{ item.text }}">Undo</button>
+        </form>
+        {% else %}
+        <form method="post" action="/securities/decide">
+          {% include "csrf.html" %}
+          <input type="hidden" name="left" value="{{ item.left }}">
+          <input type="hidden" name="right" value="{{ item.right }}">
+          <button type="submit" name="verdict" value="different" class="secondary" aria-label="Separate: {{ item.text }}">Separate</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% elif view.merged_into %}
+  <p class="hint">This is now a part of <a href="/securities/{{ view.merged_into }}">security {{ view.merged_into }}</a>.</p>
+  {% else %}
+  <p class="hint">No source names this security any more. Its history is kept.</p>
+  {% endif %}
+
+  <section class="panel" id="history">
+    <h2>History</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>What changed</th></tr></thead>
+        <tbody>
+          {% for day, text in view.history %}
+          <tr><td class="when">{{ day }}</td><td>{{ text }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}
