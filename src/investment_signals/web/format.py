@@ -26,8 +26,22 @@ def account_label(account: str) -> str:
 
 
 def action_label(action: str) -> str:
-    return {"buy": "Buy", "sell": "Sell", "dividend": "Dividend"}.get(action, action)
+    return {
+        "buy": "Buy",
+        "sell": "Sell",
+        "dividend": "Dividend",
+        "osa_withdrawal": "Equity savings withdrawal",
+        "osa_closure": "Equity savings closure",
+    }.get(action, action)
 
 
 def instrument_label(value: str) -> str:
     return {"stock": "Stock", "etf": "ETF", "fund": "Fund"}.get(value, value)
+
+
+def share_count(value: float) -> str:
+    """``2000.0`` becomes ``2,000`` and ``12.5000`` becomes ``12.5``."""
+
+    if value == int(value):
+        return f"{int(value):,}"
+    return f"{value:,.4f}".rstrip("0").rstrip(".")

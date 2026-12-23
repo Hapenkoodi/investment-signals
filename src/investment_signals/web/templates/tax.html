@@ -7,8 +7,8 @@
     </div>
     {% if not static_mode %}
     <div class="head-actions">
-      <a class="button" href="/tax/suggestions">Sale suggestions</a>
-      <a class="button" href="/tax/simulate">Simulate a sale</a>
+      <a class="button secondary" href="/tax/suggestions">Sale suggestions</a>
+      <a class="button secondary" href="/tax/simulate">Simulate a sale</a>
     </div>
     {% endif %}
   </div>
@@ -62,7 +62,7 @@
     <div class="panel-head">
       <h2>Lots</h2>
       {% if not static_mode %}
-      <a class="button" href="/tax.csv?year={{ tax.year }}">Download form 9A CSV</a>
+      <a class="button secondary" href="/tax.csv?year={{ tax.year }}">Download form 9A CSV</a>
       {% endif %}
     </div>
     {% if tax.lots %}

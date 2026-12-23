@@ -8,12 +8,12 @@
   </div>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if preview.kind != "nordnet-export" %}
-  <p class="note">This file is added to the current transactions. A row already recorded is listed as unchanged, and saving still adds every recognized row, the same way the command line does.</p>
+  <p class="hint">This file is added to the current transactions. A row already recorded is listed as unchanged, and saving still adds every recognized row, the same way the command line does.</p>
   {% else %}
-  <p class="note">Nordnet's own export is the full history. Saving replaces the transactions file.</p>
+  <p class="hint">Nordnet's own export is the full history. Saving replaces the transactions file.</p>
   {% endif %}
   {% for note in preview.notes %}
-  <p class="note">{{ note }}</p>
+  <p class="hint">{{ note }}</p>
   {% endfor %}
   {% if "No holding with this ISIN" in preview.notes | join(" ") %}
   <p class="note">After saving, link these to a market ticker or enter their prices on the <a href="/prices">Prices page</a>.</p>
@@ -39,13 +39,13 @@
         <tbody>
           {% for row in preview.rows if row.kind != "unchanged" %}
           <tr>
-            <td data-label="Change">{{ row.kind }}</td>
+            <td data-label="">{{ row.kind }}</td>
             <td data-label="Date">{{ row.trade_date }}</td>
             <td data-label="Ticker">{{ stock_link(row.ticker) }}</td>
             <td data-label="Type">{{ action_label(row.action) }}</td>
             <td class="num" data-label="Quantity">{{ row.quantity }}</td>
             <td class="num" data-label="Price or gross">{{ row.amount }}</td>
-            <td data-label="Detail">{{ row.detail }}</td>
+            <td class="wide" data-label="Detail">{{ row.detail }}</td>
           </tr>
           {% else %}
           <tr><td colspan="7">No new or changed rows.</td></tr>
@@ -54,7 +54,7 @@
       </table>
     </div>
   </section>
-  <form class="stack" method="post" action="/import/confirm">
+  <form class="stack narrow-form" method="post" action="/import/confirm">
     {% include "csrf.html" %}
     <input type="hidden" name="pending" value="{{ pending_id }}">
     {% if preview.needs_replace %}
@@ -65,7 +65,9 @@
       </select>
     </label>
     {% endif %}
-    <button type="submit">Save import</button>
+    <div class="form-actions">
+      <button type="submit">Save import</button>
+      <a class="button secondary" href="/transactions">Cancel</a>
+    </div>
   </form>
-  <p><a href="/transactions">Cancel</a></p>
 {% endblock %}

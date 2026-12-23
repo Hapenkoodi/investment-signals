@@ -7,6 +7,22 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.11] - 2026-12-23
+
+### Changed
+
+- The portfolio page has a new order: the key figures, the AI summary, performance, holdings, allocation, then tax, dividends, and costs together, and market sentiment last. The components of the sentiment score are folded.
+- The Nordnet import is on the Transactions page, next to the form for one transaction. The newest transactions come first, and only the latest 25 are open.
+- In a new brief the alerts come right after the summary. The page of a brief starts with links to its sections.
+- The menu under Portfolio is Overview, Holdings, Transactions, Prices, Targets, Calendar, and Tax.
+- On a phone, buttons and checkboxes are easier to hit, short tables stay tables, and empty cells of a brief are hidden. On a tablet the watchlist fits the screen.
+
+### Fixed
+
+- A mistake in one field of the holding or transaction form no longer empties the other fields.
+- An address that does not exist shows a page with a way back.
+- The watchlist no longer widens the page on a tablet, and the calendar no longer scrolls sideways on a phone.
+
 ## [0.7.10] - 2026-12-23
 
 ### Added

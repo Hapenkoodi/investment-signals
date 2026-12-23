@@ -38,6 +38,12 @@ A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA
 
 A fund or ETF is split by country and by sector when an allocation is known. The price source is used when it has a split. A split entered on the holding is used only for a dimension the source does not provide. The sector chart, the country chart, and the sector alert use that opened exposure. A fund with no sector split stays in the ETF or Fund group. A missing country is Unknown. Nothing is filled in by guessing.
 
+## Page order
+
+A page starts with what is looked at most often. The portfolio page goes from the key figures and the summary to performance, holdings, and allocation, then to tax, dividends, and costs. Market sentiment is last, because it is not about the portfolio. Forms and long explanations come after the figures, and what is seldom needed is folded. A brief has its alerts right after the summary. A brief saved by an older version keeps the order it was written in.
+
+A table with four or more columns becomes cards on a phone. A shorter one stays a table. `tests/test_page_layout.py` checks the order.
+
 ## Dividend forecast
 
 The portfolio page estimates dividends for the next 12 months, holding by holding. The annual amount per share comes from the price source when that source has one. An amount entered on the holding is used only when the source has none. The euro figure is the share count times that amount, converted at the latest euro rate. A listed share is 85 percent taxable. An ETF distribution and a fund profit share are 100 percent taxable. After tax subtracts the 30 percent basic rate from that taxable share. Each row shows the source and the date. The total is marked as an estimate. A missing amount is an empty cell, and that holding is left out of the total. The forecast does not invent payment days. The ones the source knows are on the Calendar page.
@@ -48,7 +54,7 @@ Each fund and ETF on the portfolio page shows its ongoing charge as a percent, t
 
 ## Nordnet import
 
-The portfolio page accepts Nordnet's own export. The preview lists each parsed row as new, changed, removed, or unchanged against the transactions file. The file is written only after confirmation, with the same parser the command line uses. A monthly reminder is optional. When it is on, the portfolio page asks for this month's export until an import is saved. The reminder is not sent to a phone.
+The Transactions page accepts Nordnet's own export. The preview lists each parsed row as new, changed, removed, or unchanged against the transactions file. The file is written only after confirmation, with the same parser the command line uses. A monthly reminder is optional. When it is on, the portfolio page asks for this month's export until an import is saved. The reminder is not sent to a phone.
 
 ## Prices and ISINs
 
@@ -76,9 +82,9 @@ A brief shows the dates of the next 90 days and the releases of the last 14 days
 
 The message is read from the saved brief. The headline and the sentences are the model's. The alert counts and the dates come from the parts code wrote. Amounts, weights, and returns are left out, because a chat service can read the message. The model's text loses its markup, and a sentence with a link, a host name, a `MEDIA:` reference, or an instruction is left out. A failed run is a message too, so a quiet week and a broken job do not look the same. It gives the reason only when this app wrote it. Another error can quote the model or the portfolio, so it stays in the log.
 
-## Company facts on the Indicators page
+## Company facts on the page of a name
 
-The page behind the Indicators button starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.
+The page of a holding or a watchlist name starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.
 
 ## The review file
 
@@ -90,7 +96,7 @@ The page behind the Indicators button starts with the same facts and description
 
 ## Market sentiment
 
-The portfolio page shows a gauge from 0 to 100 and the components behind it. The score is the average of the components the price source can supply. Volatility uses VIX: 12 or lower scores 100, 32 or higher scores 0. Momentum is the index close against its 125-session average. Breadth is a proxy, equal-weight versus cap-weight, not an advance/decline count. A missing component is left blank and left out of the average. The page says the gauge is our own calculation, not CNN's Fear & Greed Index, and that it describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out. The demo series are made up.
+The portfolio page ends with a gauge from 0 to 100. The components behind it are folded under it. The score is the average of the components the price source can supply. Volatility uses VIX: 12 or lower scores 100, 32 or higher scores 0. Momentum is the index close against its 125-session average. Breadth is a proxy, equal-weight versus cap-weight, not an advance/decline count. A missing component is left blank and left out of the average. The page says the gauge is our own calculation, not CNN's Fear & Greed Index, and that it describes recent conditions and does not predict. Put/call and the high-yield bond spread are left out. The demo series are made up.
 
 ## Mention trends
 

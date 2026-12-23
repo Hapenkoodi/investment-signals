@@ -98,7 +98,8 @@ def live(paths: WebPaths, monkeypatch: pytest.MonkeyPatch) -> WebPaths:
 
 def test_the_example_page_describes_the_company_without_links(paths: WebPaths) -> None:
     page = TestClient(create_app(paths)).get("/stocks/PTEL.EX").text
-    assert "About Pohjola Telecom" in page
+    assert "<h1>Pohjola Telecom</h1>" in page
+    assert "About the company" in page
     assert "Makes radio network equipment" in page
     assert "Communication equipment" in page
     assert "6.2 billion EUR" in page

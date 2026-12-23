@@ -9,19 +9,21 @@ import os
 import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import ValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from fi_tax import load_transactions
 from fi_tax.errors import TaxInputError
+from fi_tax.models import Transaction
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
@@ -61,7 +63,13 @@ from investment_signals.web.calendar_page import (
 )
 from investment_signals.web.charts import load_charts
 from investment_signals.web.csrf import COOKIE, issue_token, matches
-from investment_signals.web.format import account_label, action_label, instrument_label, money
+from investment_signals.web.format import (
+    account_label,
+    action_label,
+    instrument_label,
+    money,
+    share_count,
+)
 from investment_signals.web.jobs import JobBook
 from investment_signals.web.ledger import (
     FormError,
@@ -87,7 +95,7 @@ from investment_signals.web.pricing import (
     link_ticker,
     save_manual_prices,
 )
-from investment_signals.web.render import render_brief_html
+from investment_signals.web.render import brief_sections, render_brief_html
 from investment_signals.web.review_file import ReviewError, build_review
 from investment_signals.web.sale_page import load_sale_page
 from investment_signals.web.snapshot import holdings_from_trades, load_dashboard
@@ -106,7 +114,42 @@ from investment_signals.web.watch import load_watch_rows
 
 _ROOT = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(_ROOT / "templates"))
-templates.env.filters["weight_text"] = format_weight_text
+
+# The fields of the two forms, with the choices a new row starts from.
+_NEW_HOLDING = {
+    "ticker": "",
+    "name": "",
+    "instrument": "stock",
+    "account": "arvo-osuustili",
+    "shares": "",
+    "cost_basis_eur": "",
+    "currency": "EUR",
+    "isin": "",
+    "price_eur": "",
+    "price_date": "",
+    "ongoing_charge_pct": "",
+    "ongoing_charge_date": "",
+    "sector_weights": "",
+    "country_weights": "",
+    "allocation_date": "",
+    "annual_dividend": "",
+    "dividend_date": "",
+}
+_HOLDING_FIELDS = tuple(_NEW_HOLDING)
+_NEW_TRADE = {
+    "trade_date": "",
+    "ticker": "",
+    "action": "buy",
+    "account": "arvo-osuustili",
+    "quantity": "",
+    "unit_price": "",
+    "gross_amount": "",
+    "currency": "EUR",
+    "fee": "0",
+    "fx_rate_to_eur": "1",
+}
+# The rest of a long history is behind a link on the page.
+_RECENT_TRADES = 25
 
 
 def _whole(value: object) -> object:
@@ -165,6 +208,7 @@ def _indicator_table(rows: object) -> str:
 
 templates.env.filters["whole"] = _whole
 templates.env.filters["when"] = _when
+templates.env.filters["share_count"] = share_count
 templates.env.filters["indicator_table"] = _indicator_table
 templates.env.globals["stock_link"] = stock_link
 templates.env.globals["stock_href"] = stock_href
@@ -198,6 +242,13 @@ def create_app(paths: WebPaths) -> FastAPI:
     def _expired(request: Request) -> HTMLResponse:
         return page(request, "expired.html", status=403, title="Form expired")
 
+    @app.exception_handler(StarletteHTTPException)
+    async def failed_request(request: Request, exc: StarletteHTTPException) -> Response:
+        # An address typed wrong gets a page with a way back, not a line of JSON.
+        if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
+            return page(request, "missing.html", status=404, title="Not found")
+        return await http_exception_handler(request, exc)
+
     @app.get("/", response_class=HTMLResponse)
     def dashboard(request: Request) -> HTMLResponse:
         period = request.query_params.get("period", "")
@@ -229,7 +280,6 @@ def create_app(paths: WebPaths) -> FastAPI:
                 date.today(),
                 enabled=stored.import_reminder,
             ),
-            import_error=request.query_params.get("import_error", ""),
             mention_marks=cached_marks(paths),
         )
 
@@ -316,7 +366,6 @@ def create_app(paths: WebPaths) -> FastAPI:
             title="Holdings",
             nav="portfolio",
             sub="holdings",
-            error="",
             **_holding_context(paths, prefill=prefill),
         )
 
@@ -325,42 +374,36 @@ def create_app(paths: WebPaths) -> FastAPI:
         posted = await request.form()
         if not matches(request, posted):
             return _expired(request)
+        origin = str(posted.get("from_watchlist", "")).strip()
         form, error = await _holding_form(request)
-        if error or form is None:
-            return page(
-                request,
-                "holdings.html",
-                status=400,
-                title="Holdings",
-                nav="portfolio",
-                sub="holdings",
-                error=error or "Check the form.",
-                **_holding_context(paths),
-            )
-        try:
-            add_holding(paths.portfolio_path, form)
-            origin = str(posted.get("from_watchlist", "")).strip()
-            if origin:
-                with contextlib.suppress(WatchlistError):
-                    remove_watch(paths.watchlist_path, origin)
-        except FormError as exc:
-            return page(
-                request,
-                "holdings.html",
-                status=400,
-                title="Holdings",
-                nav="portfolio",
-                sub="holdings",
-                error=str(exc),
-                **_holding_context(paths),
-            )
-        return RedirectResponse("/holdings", status_code=303)
+        if form is not None:
+            try:
+                add_holding(paths.portfolio_path, form)
+            except FormError as exc:
+                error = str(exc)
+            else:
+                if origin:
+                    with contextlib.suppress(WatchlistError):
+                        remove_watch(paths.watchlist_path, origin)
+                return RedirectResponse("/holdings", status_code=303)
+        context = _holding_context(paths)
+        context["fields"] = _posted(posted, _HOLDING_FIELDS)
+        context["from_watchlist"] = origin
+        return page(
+            request,
+            "holdings.html",
+            status=400,
+            title="Holdings",
+            nav="portfolio",
+            sub="holdings",
+            form_error=error or "Check the form.",
+            **context,
+        )
 
     @app.get("/holdings/{ticker}", response_class=HTMLResponse)
     def edit_holding(request: Request, ticker: str) -> HTMLResponse:
-        portfolio = _portfolio_or_none(paths)
-        current = _find(portfolio, ticker) if portfolio else None
-        if current is None or portfolio is None:
+        current = _find(_portfolio_or_none(paths), ticker)
+        if current is None:
             return page(request, "missing.html", status=404, title="Not found")
         return page(
             request,
@@ -369,7 +412,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             nav="portfolio",
             sub="holdings",
             holding=current,
-            cash=portfolio.cash_eur,
+            fields=_holding_fields(current),
             error="",
         )
 
@@ -379,37 +422,27 @@ def create_app(paths: WebPaths) -> FastAPI:
         if not matches(request, posted):
             return _expired(request)
         form, error = await _holding_form(request)
-        portfolio = _portfolio_or_none(paths)
-        current = _find(portfolio, ticker) if portfolio else None
-        if current is None or portfolio is None:
+        current = _find(_portfolio_or_none(paths), ticker)
+        if current is None:
             return page(request, "missing.html", status=404, title="Not found")
-        if error or form is None:
-            return page(
-                request,
-                "holding_edit.html",
-                status=400,
-                title=ticker,
-                nav="portfolio",
-                sub="holdings",
-                holding=current,
-                cash=portfolio.cash_eur,
-                error=error or "Check the form.",
-            )
-        try:
-            update_holding(paths.portfolio_path, ticker, form)
-        except FormError as exc:
-            return page(
-                request,
-                "holding_edit.html",
-                status=400,
-                title=ticker,
-                nav="portfolio",
-                sub="holdings",
-                holding=current,
-                cash=portfolio.cash_eur,
-                error=str(exc),
-            )
-        return RedirectResponse("/holdings", status_code=303)
+        if form is not None:
+            try:
+                update_holding(paths.portfolio_path, ticker, form)
+            except FormError as exc:
+                error = str(exc)
+            else:
+                return RedirectResponse("/holdings", status_code=303)
+        return page(
+            request,
+            "holding_edit.html",
+            status=400,
+            title=ticker,
+            nav="portfolio",
+            sub="holdings",
+            holding=current,
+            fields=_posted(posted, _HOLDING_FIELDS),
+            error=error or "Check the form.",
+        )
 
     @app.post("/holdings/{ticker}/delete")
     async def remove_holding(request: Request, ticker: str) -> Response:
@@ -642,21 +675,26 @@ def create_app(paths: WebPaths) -> FastAPI:
             return RedirectResponse("/holdings?error=1", status_code=303)
         return RedirectResponse("/holdings", status_code=303)
 
-    @app.get("/transactions", response_class=HTMLResponse)
-    def transactions(request: Request) -> HTMLResponse:
-        imported = request.query_params.get("imported", "")
-        notice = f"Imported {imported} transactions." if imported.isdigit() else ""
+    def transactions_page(request: Request, **context: Any) -> HTMLResponse:
+        trades = _trades(paths)
+        context.setdefault("fields", dict(_NEW_TRADE))
         return page(
             request,
             "transactions.html",
             title="Transactions",
             nav="portfolio",
             sub="transactions",
-            trades=_trades(paths),
-            error="",
-            notice=notice,
+            trades=trades[:_RECENT_TRADES],
+            older=trades[_RECENT_TRADES:],
             action_label=action_label,
+            **context,
         )
+
+    @app.get("/transactions", response_class=HTMLResponse)
+    def transactions(request: Request) -> HTMLResponse:
+        imported = request.query_params.get("imported", "")
+        notice = f"Imported {imported} transactions." if imported.isdigit() else ""
+        return transactions_page(request, notice=notice)
 
     @app.post("/transactions")
     async def create_trade(request: Request) -> Response:
@@ -666,29 +704,10 @@ def create_app(paths: WebPaths) -> FastAPI:
         try:
             trade = TradeForm.model_validate(_trade_payload(raw))
             append_trade(paths.transactions_path, trade)
-        except ValidationError as exc:
-            return page(
-                request,
-                "transactions.html",
-                status=400,
-                title="Transactions",
-                nav="portfolio",
-                sub="transactions",
-                trades=_trades(paths),
-                error=explain(exc),
-                action_label=action_label,
-            )
-        except FormError as exc:
-            return page(
-                request,
-                "transactions.html",
-                status=400,
-                title="Transactions",
-                nav="portfolio",
-                sub="transactions",
-                trades=_trades(paths),
-                error=str(exc),
-                action_label=action_label,
+        except (ValidationError, FormError) as exc:
+            message = explain(exc) if isinstance(exc, ValidationError) else str(exc)
+            return transactions_page(
+                request, status=400, trade_error=message, fields=_posted(raw, tuple(_NEW_TRADE))
             )
         return RedirectResponse("/transactions", status_code=303)
 
@@ -711,18 +730,7 @@ def create_app(paths: WebPaths) -> FastAPI:
                 transfer_cost=transfer_cost,
             )
         except BrokerImportError as exc:
-            return page(
-                request,
-                "transactions.html",
-                status=400,
-                title="Transactions",
-                nav="portfolio",
-                sub="transactions",
-                trades=_trades(paths),
-                error=str(exc),
-                notice="",
-                action_label=action_label,
-            )
+            return transactions_page(request, status=400, import_error=str(exc))
         pending_id = uuid.uuid4().hex
         pending = app.state.pending_imports
         pending[pending_id] = {
@@ -750,17 +758,10 @@ def create_app(paths: WebPaths) -> FastAPI:
         pending_id = str(form.get("pending", ""))
         held = app.state.pending_imports.get(pending_id)
         if held is None:
-            return page(
+            return transactions_page(
                 request,
-                "transactions.html",
                 status=400,
-                title="Transactions",
-                nav="portfolio",
-                sub="transactions",
-                trades=_trades(paths),
-                error="The preview expired. Choose the file again.",
-                notice="",
-                action_label=action_label,
+                import_error="The preview expired. Choose the file again.",
             )
         replace = str(form.get("replace", "")).lower() in {"true", "on", "1"}
         try:
@@ -796,18 +797,7 @@ def create_app(paths: WebPaths) -> FastAPI:
                 transfer_cost=held["transfer_cost"],
             )
         except BrokerImportError as exc:
-            return page(
-                request,
-                "transactions.html",
-                status=400,
-                title="Transactions",
-                nav="portfolio",
-                sub="transactions",
-                trades=_trades(paths),
-                error=str(exc),
-                notice="",
-                action_label=action_label,
-            )
+            return transactions_page(request, status=400, import_error=str(exc))
         app.state.pending_imports.pop(pending_id, None)
         stored, _message = try_stored(paths.settings_path)
         save_stored(
@@ -987,13 +977,15 @@ def create_app(paths: WebPaths) -> FastAPI:
             store.close()
             return page(request, "missing.html", status=404, title="Not found")
         store.close()
+        brief_html = render_brief_html(record.brief_markdown, stock_pages=StockPages(paths))
         return page(
             request,
             "brief.html",
             title="Brief",
             nav="runs",
             record=record,
-            brief_html=render_brief_html(record.brief_markdown, stock_pages=StockPages(paths)),
+            brief_html=brief_html,
+            sections=brief_sections(brief_html),
             chart=build_timeline_chart(spans),
             cost=record.cost_usd,
         )
@@ -1030,14 +1022,14 @@ def _holding_context(paths: WebPaths, prefill: str = "") -> dict[str, Any]:
     if portfolio is not None:
         holdings = list(portfolio.holdings)
         cash = portfolio.cash_eur
-    draft, origin = _prefill(paths, prefill)
+    fields, origin = _prefill(paths, prefill)
     return {
         "differences": _differences(paths, portfolio),
         "from_trades": holdings_from_trades(paths),
         "portfolio": portfolio,
         "holdings": holdings,
         "cash": cash,
-        "holding": draft,
+        "fields": fields,
         "from_watchlist": origin,
         "money": money,
         "account_label": account_label,
@@ -1081,6 +1073,26 @@ def _find(portfolio: PortfolioModel | None, ticker: str) -> Holding | None:
         if holding.ticker == key:
             return holding
     return None
+
+
+def _holding_fields(holding: Holding) -> dict[str, str]:
+    """A saved holding as the text its form shows."""
+
+    def text(value: object) -> str:
+        if value is None:
+            return ""
+        return value.isoformat() if isinstance(value, date) else str(_whole(value))
+
+    fields = {name: text(getattr(holding, name)) for name in _HOLDING_FIELDS}
+    fields["sector_weights"] = format_weight_text(holding.sector_weights)
+    fields["country_weights"] = format_weight_text(holding.country_weights)
+    return fields
+
+
+def _posted(form: Any, names: tuple[str, ...]) -> dict[str, str]:
+    """What was typed, so a mistake in one field does not empty the others."""
+
+    return {name: str(form.get(name, "")) for name in names}
 
 
 async def _holding_form(request: Request) -> tuple[HoldingForm | None, str]:
@@ -1161,13 +1173,15 @@ def _trade_payload(raw: object) -> dict[str, object]:
     }
 
 
-def _trades(paths: WebPaths) -> list[object]:
+def _trades(paths: WebPaths) -> list[Transaction]:
     if not paths.transactions_path.exists():
         return []
     try:
-        return list(load_transactions(paths.transactions_path))
+        trades = load_transactions(paths.transactions_path)
     except TaxInputError:
         return []
+    # Newest first. Of one day, the row added last comes first.
+    return sorted(reversed(trades), key=lambda trade: trade.trade_date, reverse=True)
 
 
 def _added_message(request: Request) -> str:
@@ -1282,17 +1296,17 @@ def _market_label(paths: WebPaths) -> str:
     return resolved.market if resolved is not None else "fixture"
 
 
-def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]:
+def _prefill(paths: WebPaths, ticker: str) -> tuple[dict[str, str], str]:
     token = ticker.strip().upper()
     if not token:
-        return None, ""
+        return dict(_NEW_HOLDING), ""
     try:
         items = load_watchlist(paths.watchlist_path)
     except WatchlistError:
-        return None, ""
+        return dict(_NEW_HOLDING), ""
     match = next((item for item in items if item.ticker == token), None)
     if match is None:
-        return None, ""
+        return dict(_NEW_HOLDING), ""
     name = match.ticker
     try:
         from investment_signals.plugins.investing.watchlist import WatchItem, quote_watchlist
@@ -1306,23 +1320,4 @@ def _prefill(paths: WebPaths, ticker: str) -> tuple[SimpleNamespace | None, str]
             name = quoted[0].name
     except WatchlistError:
         name = match.ticker
-    draft = SimpleNamespace(
-        ticker=match.ticker,
-        name=name,
-        shares="",
-        cost_basis_eur="",
-        currency="EUR",
-        instrument="stock",
-        isin="",
-        price_eur=None,
-        price_date=None,
-        ongoing_charge_pct=None,
-        ongoing_charge_date=None,
-        sector_weights=(),
-        country_weights=(),
-        allocation_date=None,
-        annual_dividend=None,
-        dividend_date=None,
-        account="arvo-osuustili",
-    )
-    return draft, match.ticker
+    return {**_NEW_HOLDING, "ticker": match.ticker, "name": name}, match.ticker

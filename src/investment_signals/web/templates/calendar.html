@@ -10,21 +10,20 @@
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
   {% if done == "saved" and not error %}<p class="hint" role="status">The addresses were saved.{% if view.live and view.enabled %} The feeds are read in the background. Reload the page in a moment.{% endif %}</p>{% endif %}
-  {% if not view.live %}<p class="note">The market source is the example, so these dates and releases are made up, and the day is {{ view.day }}. Choose Yahoo Finance in <a href="/settings">Settings</a> to see your own companies.</p>{% endif %}
+  {% if not view.live %}<p class="hint">The market source is the example, so these dates and releases are made up, and the day is {{ view.day }}. Choose Yahoo Finance in <a href="/settings">Settings</a> to see your own companies.</p>{% endif %}
 
   <section class="panel" id="dates">
     <h2>Coming dates</h2>
     {% if view.events %}
     <div class="table-wrap">
-      <table class="cards-on-narrow">
-        <thead><tr><th>Date</th><th>Company</th><th>Event</th><th>Source</th></tr></thead>
+      <table class="events">
+        <thead><tr><th>Date</th><th>Company</th><th>Event</th></tr></thead>
         <tbody>
           {% for row in view.events %}
           <tr>
-            <td data-label="Date">{{ row.day }}</td>
-            <td data-label="Company"><span><strong>{{ stock_link(row.ticker) }}</strong><br>{{ stock_link(row.ticker, row.name) }}</span></td>
-            <td data-label="Event">{{ row.label }}</td>
-            <td data-label="Source">{{ row.source }}</td>
+            <td class="when">{{ row.day }}</td>
+            <td><strong>{{ stock_link(row.ticker) }}</strong><br>{{ stock_link(row.ticker, row.name) }}</td>
+            <td>{{ row.label }}<br><small>{{ row.source }}</small></td>
           </tr>
           {% endfor %}
         </tbody>

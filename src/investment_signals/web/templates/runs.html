@@ -31,9 +31,9 @@
     </div>
   </section>
   <section class="panel">
-    <h2>Timeline</h2>
+    <h2>Timeline of the latest run</h2>
     {% if chart and chart.bars %}
-      <p class="note">Stages, parallel agents, tool calls, and rejections come from the SQLite trace of the latest run.</p>
+      <p class="note">Stages, parallel agents, tool calls, and rejections come from the SQLite trace.</p>
       {% include "timeline.html" %}
     {% else %}
       <p class="empty">The timeline appears after a brief has run.</p>

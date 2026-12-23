@@ -1,9 +1,9 @@
 {# Under the AI summary. The page itself shows a finished brief, so only the poll says it is ready. #}
 {% set job = job|default(none) %}
 {% if job and job.status == "running" %}
-<p class="note" role="status" hx-get="/runs/jobs/{{ job.id }}?view=note" hx-trigger="every 3s" hx-swap="outerHTML">A new brief is being written{% if job.model %} with {{ job.model }}{% endif %}. <a href="/runs/jobs/{{ job.id }}">Follow the run</a></p>
+<p class="hint" role="status" hx-get="/runs/jobs/{{ job.id }}?view=note" hx-trigger="every 3s" hx-swap="outerHTML">A new brief is being written{% if job.model %} with {{ job.model }}{% endif %}. <a href="/runs/jobs/{{ job.id }}">Follow the run</a></p>
 {% elif job and job.status == "failed" %}
 <p class="error" role="status">The last run failed. {{ job.error }} <a href="/runs/new">Start a new run</a></p>
 {% elif job and latest is not defined %}
-<p class="note" role="status">A new brief is ready. <a href="/runs/{{ job.run_id }}">Open it</a></p>
+<p class="hint" role="status">A new brief is ready. <a href="/runs/{{ job.run_id }}">Open it</a></p>
 {% endif %}

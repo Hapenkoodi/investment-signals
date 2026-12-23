@@ -20,13 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = (
     "# Weekly portfolio brief:",
     "## Summary",
+    "## Alerts",
     "## Holdings",
     "## Performance",
     "## Risk",
     "## Tax",
     "## Calendar and releases",
     "## News",
-    "## Alerts",
     "## Method",
 )
 
@@ -118,8 +118,8 @@ async def test_example_brief_matches_the_committed_sample(tmp_path: Path) -> Non
 
 def test_committed_sample_has_the_required_sections() -> None:
     sample = (ROOT / "examples" / "sample_brief.md").read_text(encoding="utf-8")
-    for section in SECTIONS:
-        assert section in sample
+    places = [sample.index(section) for section in SECTIONS]
+    assert places == sorted(places)
     assert DISCLAIMER in sample
     assert "Not financial advice" in sample
     facts = parse_facts(sample)

@@ -75,6 +75,12 @@ def render_brief(
     lines.extend(_paragraphs(coordinator.summary))
     lines.extend(["Reading order:", ""])
     lines.extend(f"- {item}" for item in coordinator.actions)
+    lines.extend(["", "## Alerts", ""])
+    if risk.alerts:
+        for alert in risk.alerts:
+            lines.append(f"- **{alert.severity}** `{alert.code}`: {alert.message}")
+    else:
+        lines.append("No rule fired on this portfolio.")
     lines.extend(["", "## Holdings", ""])
     lines.extend(_holdings_table(risk))
     lines.extend(["", "## Performance", ""])
@@ -101,12 +107,6 @@ def render_brief(
     if watch_notes is not None:
         lines.extend(["", "## Watchlist", ""])
         lines.extend(_watchlist_section(watchlist or [], watch_notes))
-    lines.extend(["", "## Alerts", ""])
-    if risk.alerts:
-        for alert in risk.alerts:
-            lines.append(f"- **{alert.severity}** `{alert.code}`: {alert.message}")
-    else:
-        lines.append("No rule fired on this portfolio.")
     lines.extend(["", "## Method", ""])
     lines.extend(_method(risk, market_source, guardrail_notes, skipped_tickers or []))
     if watch_notes is not None:

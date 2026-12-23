@@ -5,8 +5,10 @@
       <h1>Holdings</h1>
       <p class="lede">Positions are stored in a local file that git does not track.</p>
     </div>
+    <a class="button" href="#add-holding">Add a holding</a>
   </div>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if form_error|default("") %}<p class="error" role="alert">{{ form_error }} Nothing was saved. <a href="#add-holding">Back to the form</a></p>{% endif %}
+  {% if request.query_params.get('error') %}<p class="error" role="alert">The change could not be saved.</p>{% endif %}
   {% if differences %}
   <details class="panel" id="reconcile">
     <summary>The trades and this file disagree on {{ differences | length }} {{ "holding" if differences | length == 1 else "holdings" }}</summary>
@@ -16,57 +18,61 @@
     </ul>
   </details>
   {% endif %}
-  {% if request.query_params.get('error') %}<p class="error">The change could not be saved.</p>{% endif %}
 
-  <section class="split">
-    <div class="panel">
-      <h2>Positions</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Ticker</th><th>Name</th><th class="num">Quantity</th><th class="num">Cost basis</th><th></th></tr>
-          </thead>
-          <tbody>
-            {% for holding in holdings %}
-            <tr>
-              <td>{{ stock_link(holding.ticker) }}</td>
-              <td>{{ stock_link(holding.ticker, holding.name) }}<br><small>{{ instrument_label(holding.instrument) }} · {{ account_label(holding.account) }} · {{ holding.currency }}</small></td>
-              <td class="num">{{ holding.shares | whole }}</td>
-              <td class="num">{{ money(holding.cost_basis_eur) }}</td>
-              <td class="row-actions">
-                <a class="button" href="/holdings/{{ holding.ticker }}">Edit</a>
-                <form method="post" action="/holdings/{{ holding.ticker }}/watch" onsubmit="return confirm('Move this holding to the watchlist?')">
-                  {% include "csrf.html" %}
-                  <button class="quiet" type="submit">Watch</button>
-                </form>
-                <form method="post" action="/holdings/{{ holding.ticker }}/delete" onsubmit="return confirm('Remove this holding?')">
-                  {% include "csrf.html" %}
-                  <button class="quiet" type="submit">Remove</button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5">No holdings yet.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <form class="stack" method="post" action="/cash">
-        {% include "csrf.html" %}
-        <label>Cash in euros
-          <input name="cash_eur" value="{{ cash | whole }}" inputmode="decimal" required>
-        </label>
-        <button type="submit">Save cash</button>
-      </form>
+  <section class="panel">
+    <h2>Positions</h2>
+    {% if holdings %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead>
+          <tr><th>Ticker</th><th>Name</th><th class="num">Quantity</th><th class="num">Cost basis</th><th><span class="sr-only">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          {% for holding in holdings %}
+          <tr>
+            <td data-label="">{{ stock_link(holding.ticker) }}</td>
+            <td class="wide" data-label="Name">{{ stock_link(holding.ticker, holding.name) }}<br><small>{{ instrument_label(holding.instrument) }} · {{ account_label(holding.account) }} · {{ holding.currency }}</small></td>
+            <td class="num" data-label="Quantity">{{ holding.shares | share_count }}</td>
+            <td class="num" data-label="Cost basis">{{ money(holding.cost_basis_eur) }}</td>
+            <td class="row-actions" data-label="">
+              <a class="button secondary" href="/holdings/{{ holding.ticker }}" aria-label="Edit {{ holding.ticker }}">Edit</a>
+              <form method="post" action="/holdings/{{ holding.ticker }}/watch" onsubmit="return confirm('Move this holding to the watchlist?')">
+                {% include "csrf.html" %}
+                <button class="secondary" type="submit" aria-label="Move {{ holding.ticker }} to the watchlist">Watch</button>
+              </form>
+              <form method="post" action="/holdings/{{ holding.ticker }}/delete" onsubmit="return confirm('Remove this holding?')">
+                {% include "csrf.html" %}
+                <button class="quiet" type="submit" aria-label="Remove {{ holding.ticker }}">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    <div class="card" style="padding:18px">
-      <h2>Add a holding</h2>
-      <form class="stack" method="post" action="/holdings">
-        {% include "csrf.html" %}
-        {% if from_watchlist %}<input type="hidden" name="from_watchlist" value="{{ from_watchlist }}">{% endif %}
-        {% include "holding_fields.html" %}
-        <button type="submit">Add holding</button>
-      </form>
-    </div>
+    {% else %}
+    <p class="empty">No holdings yet. Add the first one below, or <a href="/transactions#import-drop">import your transactions</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" id="cash">
+    <h2>Cash</h2>
+    <form class="amount-form" method="post" action="/cash">
+      {% include "csrf.html" %}
+      <label>Cash in euros
+        <input name="cash_eur" value="{{ cash | whole }}" inputmode="decimal" required>
+      </label>
+      <button type="submit">Save cash</button>
+    </form>
+  </section>
+
+  <section class="panel" id="add-holding">
+    <h2>Add a holding</h2>
+    <form class="stack" method="post" action="/holdings">
+      {% include "csrf.html" %}
+      {% if from_watchlist %}<input type="hidden" name="from_watchlist" value="{{ from_watchlist }}">{% endif %}
+      {% include "holding_fields.html" %}
+      <div class="form-actions"><button type="submit">Add holding</button></div>
+    </form>
   </section>
 {% endblock %}

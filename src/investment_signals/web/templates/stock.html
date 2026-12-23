@@ -12,26 +12,25 @@
   {% else %}
     <div class="page-head">
       <div>
-        <p class="kicker"><a href="{% if static_mode %}index.html{% else %}/{% endif %}">Portfolio</a></p>
-        <h1>{{ stock.ticker }}</h1>
-        <p class="lede">{{ stock.name }} · {{ stock.instrument }}. Each figure is calculated in code. A blank was missing from the source and is not estimated.</p>
+        <h1>{{ stock.name }}</h1>
+        <p class="lede"><strong>{{ stock.ticker }}</strong> · {{ stock.instrument }}. Each figure is calculated in code. A blank was missing from the source and is not estimated.</p>
       </div>
     </div>
     {% if stock.note %}<p class="note">{{ stock.note }}</p>{% endif %}
     <section class="panel company" aria-labelledby="about-company">
-      <h2 id="about-company">About {{ stock.name }}</h2>
+      <h2 id="about-company">About the company</h2>
       {{ about(stock.company) }}
     </section>
     <section class="indicator-grid">
       <article class="panel">
         <h2>Financials</h2>
-        <p class="note">Reported ratios from the market source. A blank field was missing and is not estimated.</p>
         {{ stock.financial | indicator_table }}
+        <p class="note">Reported ratios from the market source.</p>
       </article>
       <article class="panel">
         <h2>Risk</h2>
-        <p class="note">From daily closes. Volatility is the sample standard deviation of daily returns, annualized with a 252-day year. Drawdown is the worst peak to trough. VaR is a 95 percent one-day historical loss and stays blank below 20 returns. Beta is the slope against the other holdings, or against the whole portfolio for a name you do not hold.</p>
         {{ stock.risk | indicator_table }}
+        <p class="note">From daily closes. Volatility is the sample standard deviation of daily returns, annualized with a 252-day year. Drawdown is the worst peak to trough. VaR is a 95 percent one-day historical loss and stays blank below 20 returns. Beta is the slope against the other holdings, or against the whole portfolio for a name you do not hold.</p>
       </article>
     </section>
     {% if stock.news.events or stock.news.releases or not stock.news.is_fund %}
@@ -39,14 +38,13 @@
       <h2>Coming dates and releases</h2>
       {% if stock.news.events %}
       <div class="table-wrap">
-        <table class="cards-on-narrow">
-          <thead><tr><th>Date</th><th>Event</th><th>Source</th></tr></thead>
+        <table>
+          <thead><tr><th>Date</th><th>Event</th></tr></thead>
           <tbody>
             {% for row in stock.news.events %}
             <tr>
-              <td data-label="Date">{{ row.day }}</td>
-              <td data-label="Event">{{ row.label }}</td>
-              <td data-label="Source">{{ row.source }}</td>
+              <td class="when">{{ row.day }}</td>
+              <td>{{ row.label }}<br><small>{{ row.source }}</small></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -89,7 +87,7 @@
       {% if mention.dropped %}<p class="note">{{ mention.dropped }} source title was dropped because it tried to override instructions.</p>{% endif %}
       {% if mention.days %}
       <div class="table-wrap">
-        <table class="cards-on-narrow">
+        <table>
           <thead><tr><th>Date</th><th class="num">Mentions</th></tr></thead>
           <tbody>
             {% for day in mention.days %}
@@ -103,7 +101,7 @@
       </div>
       {% endif %}
       {% if mention.sources %}
-      <h2>Sources</h2>
+      <h3>Sources</h3>
       <ul>
         {% for item in mention.sources %}
         <li>{% if item.url %}<a href="{{ item.url }}" rel="noreferrer">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}{% if item.domain %} · {{ item.domain }}{% endif %}</li>

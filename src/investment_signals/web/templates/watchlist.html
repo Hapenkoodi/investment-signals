@@ -6,12 +6,12 @@
       <p class="lede">Names you follow, stored apart from the positions you own. Prices come from the same market source as the portfolio.</p>
     </div>
   </div>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% if message|default("") %}<p class="hint" role="status">{{ message }}</p>{% endif %}
   <section class="panel">
     {% if rows %}
     <div class="table-wrap">
-      <table class="cards-on-narrow">
+      <table class="cards-on-narrow watched">
         <thead>
           <tr>
             <th>Ticker</th>
@@ -20,7 +20,7 @@
             <th class="num">Period</th>
             <th class="num">Target</th>
             <th>Fundamentals</th>
-            <th></th>
+            {% if not static_mode %}<th><span class="sr-only">Actions</span></th>{% endif %}
           </tr>
         </thead>
         <tbody>
@@ -31,30 +31,26 @@
             <td class="num {{ row.day_class }}" data-label="Day">{{ row.day_change }}</td>
             <td class="num {{ row.period_class }}" data-label="Period">{{ row.period_change }}</td>
             <td class="num" data-label="Target">{{ row.target }}<br><small class="{{ row.versus_class }}">{{ row.versus_target }}</small></td>
-            <td data-label="Fundamentals"><small>{{ row.sector }}{% if row.pe %} · P/E {{ row.pe }}{% endif %}{% if row.dividend %} · yield {{ row.dividend }}{% endif %}{% if row.market_cap %} · cap {{ row.market_cap }}{% endif %}</small></td>
+            <td class="wide" data-label="Fundamentals"><small>{{ row.sector }}{% if row.pe %} · P/E {{ row.pe }}{% endif %}{% if row.dividend %} · yield {{ row.dividend }}{% endif %}{% if row.market_cap %} · cap {{ row.market_cap }}{% endif %}</small></td>
+            {% if not static_mode %}
             <td class="row-actions" data-label="">
-              <a class="button" href="{{ stock_href(row.ticker, static=static_mode) }}">Indicators</a>
-              {% if not static_mode %}
-              <a class="button" href="/holdings?prefill={{ row.ticker }}">Add to holdings</a>
+              <a class="button secondary" href="/holdings?prefill={{ row.ticker }}#add-holding" aria-label="Add {{ row.ticker }} to holdings">Add to holdings</a>
               <form method="post" action="/watchlist/{{ row.ticker }}/delete" onsubmit="return confirm('Remove this name from the watchlist?')">
                 {% include "csrf.html" %}
-                <button class="quiet" type="submit">Remove</button>
+                <button class="quiet" type="submit" aria-label="Remove {{ row.ticker }}">Remove</button>
               </form>
-              {% endif %}
             </td>
+            {% endif %}
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <div class="empty-state">
-      <h2>Nothing on the watchlist</h2>
-      <p>Add a ticker to follow a price without opening a position.</p>
-    </div>
+    <h2>Nothing on the watchlist</h2>
+    <p class="empty">Add a ticker to follow a price without opening a position.</p>
     {% endif %}
   </section>
-  {% include "suggestions.html" %}
   {% if not static_mode %}
   <section class="panel">
     <h2>Add a name</h2>
@@ -73,4 +69,5 @@
     </form>
   </section>
   {% endif %}
+  {% include "suggestions.html" %}
 {% endblock %}

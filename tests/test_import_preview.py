@@ -84,8 +84,8 @@ def test_the_dashboard_preview_saves_only_after_confirm(tmp_path: Path) -> None:
     paths = _paths(tmp_path)
     client = TestClient(create_app(paths))
     token = _token(client)
-    home = client.get("/")
-    assert "Import a Nordnet export" in home.text
+    assert 'href="/transactions#import-drop"' in client.get("/").text
+    assert "Import a Nordnet export" in client.get("/transactions").text
     preview = client.post(
         "/import/preview",
         data={"csrf": token, "source": "auto", "transfer_cost": "none"},

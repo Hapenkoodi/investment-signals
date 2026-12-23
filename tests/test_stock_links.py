@@ -80,7 +80,7 @@ def test_a_sold_name_has_a_page_and_a_bare_isin_stays_text(paths: WebPaths) -> N
     client = TestClient(create_app(paths))
     page = client.get("/transactions").text
     assert f'<a href="/stocks/{SOLD}">{SOLD}</a>' in page
-    assert f"<td>{ISIN}</td>" in page
+    assert f'<td data-label="Ticker">{ISIN}</td>' in page
     sold = client.get(f"/stocks/{SOLD}")
     assert sold.status_code == 200
     assert "In your trades" in sold.text

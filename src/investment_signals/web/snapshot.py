@@ -36,7 +36,13 @@ from investment_signals.plugins.investing.tax_view import build_tax_view
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.settings import SettingsError, effective_settings, try_stored
 from investment_signals.web import periods
-from investment_signals.web.format import account_label, instrument_label, money, percent
+from investment_signals.web.format import (
+    account_label,
+    instrument_label,
+    money,
+    percent,
+    share_count,
+)
 from investment_signals.web.paths import WebPaths, price_store_path
 
 # Yahoo may mean pence or cents with these, and the saved code does not tell which.
@@ -232,7 +238,7 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
                 HoldingRow(
                     ticker=snapshot.ticker,
                     name=snapshot.name,
-                    shares=_shares(snapshot.shares),
+                    shares=share_count(snapshot.shares),
                     price=f"{snapshot.price:,.2f} {snapshot.currency}",
                     value=money(snapshot.market_value_eur / rate, code=code),
                     pnl=money(snapshot.unrealized_pnl_eur / rate, signed=True, code=code),
@@ -745,9 +751,3 @@ def _tone(value: float) -> str:
     if value < 0:
         return "down"
     return "flat"
-
-
-def _shares(value: float) -> str:
-    if value == int(value):
-        return f"{int(value):,}"
-    return f"{value:,.4f}".rstrip("0").rstrip(".")

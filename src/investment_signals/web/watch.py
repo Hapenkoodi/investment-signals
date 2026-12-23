@@ -10,6 +10,7 @@ from investment_signals.plugins.investing.watchlist import (
     load_watchlist,
     quote_watchlist,
 )
+from investment_signals.web.company import large_amount
 from investment_signals.web.format import percent
 from investment_signals.web.paths import WebPaths
 from investment_signals.web.snapshot import open_market
@@ -68,7 +69,7 @@ def _row(item: WatchSnapshot) -> WatchRow:
         sector=item.sector,
         pe="" if item.trailing_pe is None else f"{item.trailing_pe:.1f}",
         dividend="" if item.dividend_yield is None else percent(item.dividend_yield),
-        market_cap="" if item.market_cap is None else f"{item.market_cap:,.0f} {item.currency}",
+        market_cap="" if item.market_cap is None else large_amount(item.market_cap, item.currency),
         spark=_spark(item.closes, rising),
         error=item.error,
     )

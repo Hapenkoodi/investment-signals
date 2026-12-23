@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% block main %}
-  <h1>Brief</h1>
-  <p class="lede">{{ record.created_at | when }} · {{ record.provider }}{% if record.model and record.model != record.provider %} · {{ record.model }}{% endif %} · input {{ record.input_tokens }} · output {{ record.output_tokens }} · cost {{ cost }} USD</p>
+  <p class="kicker"><a href="{% if static_mode %}runs.html{% else %}/runs{% endif %}">Runs</a> · {{ record.created_at | when }}</p>
+  {% if sections|default([]) %}
+  <nav class="contents" aria-label="Sections of the brief">
+    {% for anchor, title in sections %}<a href="#{{ anchor }}">{{ title }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
   <article class="panel brief">{{ brief_html }}</article>
   <section class="panel">
     <h2>Timeline</h2>
-    <p class="note">Cost {{ cost }} USD. Parallel marks commentary agents that ran at the same time.</p>
+    <p class="note">{{ record.provider }}{% if record.model and record.model != record.provider %} · {{ record.model }}{% endif %} · input {{ record.input_tokens }} · output {{ record.output_tokens }} · cost {{ cost }} USD. Parallel marks commentary agents that ran at the same time.</p>
     {% include "timeline.html" %}
   </section>
 {% endblock %}

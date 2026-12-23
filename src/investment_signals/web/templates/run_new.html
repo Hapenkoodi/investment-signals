@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block main %}
+  <p class="kicker"><a href="/runs">Runs</a></p>
   <h1>New run</h1>
   <p class="lede">The model writes the text. Returns, weights, and tax are calculated before that.</p>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  {% if busy %}<p class="note">The previous run is still going.</p>{% endif %}
-  <form class="stack" method="post" action="/runs" style="max-width: 440px">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if busy %}<p class="hint" role="status">The previous run is still going.</p>{% endif %}
+  <form class="panel stack narrow-form" method="post" action="/runs">
     {% include "csrf.html" %}
     <label>Provider
       <select name="provider" id="provider">
@@ -27,7 +28,7 @@
       <input name="model_name" id="model-name" autocomplete="off">
     </label>
     <p class="note">The name applies only to this run. Fake leaves the bot fields disabled.</p>
-    <button type="submit" {% if busy %}disabled{% endif %}>Start</button>
+    <div class="form-actions"><button type="submit" {% if busy %}disabled{% endif %}>Start</button></div>
   </form>
   <script>
     function syncModel() {

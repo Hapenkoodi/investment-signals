@@ -27,7 +27,7 @@ from investment_signals.web.charts import load_charts
 from investment_signals.web.links import stock_href
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.performance import load_performance
-from investment_signals.web.render import render_brief_html
+from investment_signals.web.render import brief_sections, render_brief_html
 from investment_signals.web.snapshot import load_dashboard
 from investment_signals.web.stock import load_stock
 from investment_signals.web.suggestions import build_fixture_day, load_suggestions
@@ -108,6 +108,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
         build_fixture_day(paths, demo_day - timedelta(days=1))
         suggestions = load_suggestions(paths, today=demo_day)
         demo_settings = StoredSettings()
+        brief_html = render_brief_html(record.brief_markdown, stock_pages=views, static=True)
 
         def render(template: str, **context: object) -> str:
             return str(templates.env.get_template(template).render({**shared, **context}))
@@ -161,7 +162,8 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 title="Brief",
                 nav="runs",
                 record=record,
-                brief_html=render_brief_html(record.brief_markdown, stock_pages=views, static=True),
+                brief_html=brief_html,
+                sections=brief_sections(brief_html),
                 chart=timeline,
                 cost=record.cost_usd,
             ),
