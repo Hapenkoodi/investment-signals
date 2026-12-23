@@ -543,6 +543,40 @@ def weekly() -> None:
         raise typer.Exit(code=1)
 
 
+@app.command("alerts")
+def alerts(
+    everything: Annotated[
+        bool, typer.Option("--all", help="Print every crossed limit and remember nothing.")
+    ] = False,
+) -> None:
+    """Check the price and risk limits, and print only what is new, for a scheduler to send."""
+
+    from investment_signals.plugins.investing.alerts import AlertError
+    from investment_signals.web.alerts import alert_message, remember
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+
+    _load_env_file()
+    try:
+        paths = default_paths()
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    ensure_demo_files(paths)
+    # The output is the message, so whatever a library prints goes to the error stream.
+    with contextlib.redirect_stdout(sys.stderr):
+        run = alert_message(paths, everything=everything)
+    if run.text:
+        typer.echo(run.text)
+    # Remembered only after it is printed: a crash repeats an alert and does not lose it.
+    try:
+        remember(paths, run)
+    except (AlertError, OSError) as exc:
+        typer.echo(f"The sent alerts could not be remembered: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if not run.done:
+        raise typer.Exit(code=1)
+
+
 @app.command("version")
 def version() -> None:
     """Print the package version."""

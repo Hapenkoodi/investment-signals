@@ -141,7 +141,7 @@ def company_news(
     events = upcoming_events(
         ticker, name, company_dates(market, ticker), _day(paths, market, [ticker], today)
     )
-    feeds, problem = _saved_feeds(paths)
+    feeds, problem = saved_feeds(paths)
     feed = feeds.get(ticker)
     return CompanyNews(
         events=_event_rows(events),
@@ -171,7 +171,7 @@ def load_calendar_page(
         events.extend(found)
         if not found and ticker not in funds:
             undated.append(ticker)
-    feeds, _problem = _saved_feeds(paths)
+    feeds, _problem = saved_feeds(paths)
     rows = [
         row
         for ticker, name in names.items()
@@ -239,7 +239,7 @@ def _followed(paths: WebPaths) -> tuple[dict[str, str], set[str], str]:
     return names, funds, " ".join(problems)
 
 
-def _saved_feeds(paths: WebPaths) -> tuple[dict[str, SavedFeed], str]:
+def saved_feeds(paths: WebPaths) -> tuple[dict[str, SavedFeed], str]:
     """Saved answers, or why there are none. A feed that is turned off is not shown."""
 
     if not feeds_enabled(paths):

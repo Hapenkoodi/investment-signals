@@ -82,6 +82,16 @@ A brief shows the dates of the next 90 days and the releases of the last 14 days
 
 The message is read from the saved brief. The headline and the sentences are the model's. The alert counts and the dates come from the parts code wrote. Amounts, weights, and returns are left out, because a chat service can read the message. The model's text loses its markup, and a sentence with a link, a host name, a `MEDIA:` reference, or an instruction is left out. A failed run is a message too, so a quiet week and a broken job do not look the same. It gives the reason only when this app wrote it. Another error can quote the model or the portfolio, so it stays in the log.
 
+## Price and risk alerts
+
+`plugins/investing/alerts.py` has the rules, and `web/alerts.py` has the page and the message. A target price is reached when the last close is at or below it. A weight or a fall is crossed when it is at or above its limit. The weight is the one on the portfolio page, a share of the whole with cash. The fall is counted from the highest close of the last twelve months.
+
+A crossed limit is told once and remembered in `alerts-told.json`. It is told again only after the figure has moved back by 3 percent of the limit, or when the limit is changed. Otherwise a price that swings around its limit would send a message every day. The memory is saved after the message is printed, so a crash repeats an alert and does not lose it.
+
+A missing price is never estimated. A price more than seven days old crosses nothing. When any holding has no price at all, no weight is checked, because the others would look too large. Such a gap is told once as well, so silence does not hide it.
+
+The message follows the rule of the weekly one: public market figures only. The weight, the limits, and the target prices are on the page. The sentence of the model is optional. It gets the names, what happened in words, and the titles of recent releases as untrusted text. It is dropped if it has a figure, a link, or an instruction, and the alert is sent without it.
+
 ## Company facts on the page of a name
 
 The page of a holding or a watchlist name starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.

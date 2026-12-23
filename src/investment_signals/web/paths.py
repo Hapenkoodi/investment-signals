@@ -131,6 +131,18 @@ def feeds_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "feeds.yaml"
 
 
+def alerts_path(paths: WebPaths) -> Path:
+    """Saved alert limits of the holdings, next to the other private files."""
+
+    return paths.settings_path.parent / "alerts.yaml"
+
+
+def alerts_memory_path(paths: WebPaths) -> Path:
+    """What the alert messages have already told, next to the other private files."""
+
+    return paths.settings_path.parent / "alerts-told.json"
+
+
 def ensure_demo_files(paths: WebPaths) -> None:
     """Copy the fictional examples into the private folder when it is empty."""
 

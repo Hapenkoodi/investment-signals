@@ -7,6 +7,19 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.12] - 2026-12-23
+
+### Added
+
+- Price and risk alerts. The new Alerts page under Portfolio has a limit for the weight of a holding, a limit for its fall from the highest close of the last twelve months, and the target prices of the watchlist. It shows what is crossed now and what cannot be checked.
+- `investment-signals alerts` fetches the prices, checks the limits, and prints a short message only when something is new. A scheduler you already have sends it. [docs/alerts.md](docs/alerts.md) shows how to get it to Telegram with OpenClaw.
+- A line on the portfolio page when a limit is crossed.
+- The target price of a watchlist name can be changed without removing the name.
+
+### Security
+
+- The message has the name of the security and the market price or fall. It has no limit, target price, weight, or amount. The limits are saved in `data/private/alerts.yaml` and are not given to the model.
+
 ## [0.7.11] - 2026-12-23
 
 ### Changed

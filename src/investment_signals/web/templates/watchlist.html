@@ -3,7 +3,7 @@
   <div class="page-head">
     <div>
       <h1>Watchlist</h1>
-      <p class="lede">Names you follow, stored apart from the positions you own. Prices come from the same market source as the portfolio.</p>
+      <p class="lede">Names you follow, stored apart from the positions you own. Prices come from the same market source as the portfolio.{% if not static_mode %} Change a target price on the <a href="/alerts#limits">Alerts page</a>.{% endif %}</p>
     </div>
   </div>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

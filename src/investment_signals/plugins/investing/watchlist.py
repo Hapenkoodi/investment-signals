@@ -3,8 +3,8 @@
 The file is YAML next to the private portfolio. Prices are not stored here.
 """
 
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -128,6 +128,20 @@ def add_watches(
     if added:
         save_watchlist(path, items)
     return added, skipped
+
+
+def set_target_prices(path: Path, changes: Mapping[str, float | None]) -> None:
+    """Change the target prices of followed names. None removes a target."""
+
+    items = load_watchlist(path)
+    updated = [
+        replace(item, target_price=changes[item.ticker]) if item.ticker in changes else item
+        for item in items
+    ]
+    if any(item.target_price is not None and item.target_price <= 0 for item in updated):
+        raise WatchlistError("A target price must be greater than zero.")
+    if updated != items:
+        save_watchlist(path, updated)
 
 
 def remove_watch(path: Path, ticker: str) -> list[WatchItem]:

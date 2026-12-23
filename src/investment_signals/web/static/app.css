@@ -507,7 +507,8 @@ button, .button {
 .link-form button { padding: 8px 14px; }
 .link-combine { display: flex; flex: 1 0 100%; align-items: center; }
 
-.price-table input[name="target"] { width: 5.5rem; text-align: right; }
+.price-table .target-cell input { width: 5.5rem; text-align: right; }
+.price-table .target-cell input[name="price"] { width: 8.5rem; }
 .price-table .target-cell { white-space: nowrap; }
 .price-table .feed-cell { width: 55%; }
 .price-table input[name="feed"] { width: 100%; min-width: 16rem; }

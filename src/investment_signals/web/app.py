@@ -27,6 +27,7 @@ from fi_tax.models import Transaction
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
+from investment_signals.plugins.investing.alerts import AlertError, move_limits
 from investment_signals.plugins.investing.benchmarks import BENCHMARKS
 from investment_signals.plugins.investing.benchmarks import DEFAULT as DEFAULT_BENCHMARK
 from investment_signals.plugins.investing.feeds import FeedError
@@ -56,6 +57,7 @@ from investment_signals.settings import (
     save_stored,
     try_stored,
 )
+from investment_signals.web.alerts import crossed_count, load_alerts_page, save_alert_form
 from investment_signals.web.calendar_page import (
     load_calendar_page,
     refresh_company_feeds,
@@ -84,7 +86,7 @@ from investment_signals.web.ledger import (
 )
 from investment_signals.web.links import StockPages, stock_href, stock_link
 from investment_signals.web.mentions import cached_marks, load_mention
-from investment_signals.web.paths import WebPaths, targets_path
+from investment_signals.web.paths import WebPaths, alerts_path, targets_path
 from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
@@ -281,6 +283,7 @@ def create_app(paths: WebPaths) -> FastAPI:
                 enabled=stored.import_reminder,
             ),
             mention_marks=cached_marks(paths),
+            crossed_limits=crossed_count(paths),
         )
 
     @app.get("/tax", response_class=HTMLResponse)
@@ -542,9 +545,11 @@ def create_app(paths: WebPaths) -> FastAPI:
                 },
                 ask_combine=isinstance(exc, CombineError),
             )
-        # The link itself is done. A targets file that cannot be read says so on its own page.
+        # The link itself is done. A file that cannot be read says so on its own page.
         with contextlib.suppress(TargetError):
             move_target(targets_path(paths), text("key"), linked)
+        with contextlib.suppress(AlertError):
+            move_limits(alerts_path(paths), text("key"), linked)
         return RedirectResponse("/prices?done=linked", status_code=303)
 
     @app.post("/prices")
@@ -628,6 +633,49 @@ def create_app(paths: WebPaths) -> FastAPI:
             return targets_page(request, by, amount, str(exc), dict(zip(keys, values, strict=True)))
         query = urlencode({"by": by, "done": "saved"} | ({"amount": amount} if amount else {}))
         return RedirectResponse(f"/targets?{query}", status_code=303)
+
+    def alerts_page(
+        request: Request, error: str = "", typed: dict[tuple[str, str], str] | None = None
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "alerts.html",
+            status=400 if error else 200,
+            title="Alerts",
+            nav="portfolio",
+            sub="alerts",
+            view=load_alerts_page(paths, typed=typed),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/alerts", response_class=HTMLResponse)
+    def alerts(request: Request) -> HTMLResponse:
+        return alerts_page(request)
+
+    @app.post("/alerts")
+    async def save_alerts(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        keys, weights, drops, watched, prices = (
+            [str(item) for item in form.getlist(name)]
+            for name in ("key", "weight", "drop", "watched", "price")
+        )
+        if not len(keys) == len(weights) == len(drops) or len(watched) != len(prices):
+            return alerts_page(request, "The form was incomplete. Nothing was saved.")
+        try:
+            save_alert_form(
+                paths,
+                list(zip(keys, weights, drops, strict=True)),
+                list(zip(watched, prices, strict=True)),
+            )
+        except (AlertError, WatchlistError) as exc:
+            typed = {("weight", key): text for key, text in zip(keys, weights, strict=True)}
+            typed |= {("drop", key): text for key, text in zip(keys, drops, strict=True)}
+            typed |= {("target", key): text for key, text in zip(watched, prices, strict=True)}
+            return alerts_page(request, str(exc), typed)
+        return RedirectResponse("/alerts?done=saved", status_code=303)
 
     def calendar_page(
         request: Request, error: str = "", typed: dict[str, str] | None = None

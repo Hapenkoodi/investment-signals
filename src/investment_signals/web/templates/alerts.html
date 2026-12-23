@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Alerts</h1>
+      <p class="lede">Set a limit, and see when it is crossed. The limits are saved in local files on this machine. An alert is not advice to buy or sell.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% endif %}
+  {% if done == "saved" and not error %}<p class="hint" role="status">The limits were saved.</p>{% endif %}
+
+  {% if view.holdings or view.watched %}
+  <section class="panel" id="crossed">
+    <h2>Crossed now</h2>
+    {% if view.crossed %}
+    <ul>
+      {% for line in view.crossed %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+    {% elif view.has_limits %}
+    <p>{% if view.gaps %}None of the limits that can be checked is crossed.{% else %}No limit is crossed.{% endif %}</p>
+    {% else %}
+    <p class="empty">No limits yet. Set the first one below.</p>
+    {% endif %}
+    {% if view.gaps %}
+    <h3>Not checked</h3>
+    <ul>
+      {% for line in view.gaps %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+    <p class="note">A missing price is never estimated. The <a href="/prices">Prices page</a> shows where each price comes from. A manual price has no history, so a fall cannot be counted from it.</p>
+    {% endif %}
+    {% if not view.live %}<p class="note">The prices are from the example market. They are not real.</p>{% endif %}
+  </section>
+
+  <form method="post" action="/alerts" id="limits">
+    {% include "csrf.html" %}
+    {% if view.holdings %}
+    <section class="panel">
+      <h2>Limits of your holdings</h2>
+      <p class="meta">The weight is a share of the whole portfolio with cash. The fall is counted from the highest close of the last twelve months. An empty field means no limit.</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow price-table">
+          <thead>
+            <tr>
+              <th>Security</th>
+              <th class="num">Weight now</th><th class="num">Weight limit, %</th>
+              <th class="num">Fall now</th><th class="num">Fall limit, %</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in view.holdings %}
+            <tr>
+              <td data-label=""><strong>{{ stock_link(row.key) }}</strong>{% if row.name %}<br>{{ stock_link(row.key, row.name) }}{% endif %}{% if row.note %}<br><small>{{ row.note }}</small>{% endif %}<input type="hidden" name="key" value="{{ row.key }}"></td>
+              <td class="num" data-label="Weight now">{{ row.weight or "—" }}{% if row.weight_crossed %}<br><small class="marker">Crossed</small>{% endif %}</td>
+              <td class="num target-cell" data-label="Weight limit, %"><input name="weight" value="{{ row.weight_limit }}" inputmode="decimal" autocomplete="off" aria-label="Weight limit of {{ row.key }} in percent"></td>
+              <td class="num" data-label="Fall now">{{ row.drop or "—" }}{% if row.drop_crossed %}<br><small class="marker">Crossed</small>{% endif %}</td>
+              <td class="num target-cell" data-label="Fall limit, %"><input name="drop" value="{{ row.drop_limit }}" inputmode="decimal" autocomplete="off" aria-label="Fall limit of {{ row.key }} in percent"></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+    {% if view.watched %}
+    <section class="panel">
+      <h2>Target prices of the watchlist</h2>
+      <p class="meta">The alert comes when the price is at or below the target. The target is in the currency of the price.</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow price-table">
+          <thead>
+            <tr><th>Security</th><th class="num">Price now</th><th class="num">Target price</th></tr>
+          </thead>
+          <tbody>
+            {% for row in view.watched %}
+            <tr>
+              <td data-label=""><strong>{{ stock_link(row.key) }}</strong>{% if row.name %}<br>{{ stock_link(row.key, row.name) }}{% endif %}{% if row.note %}<br><small>{{ row.note }}</small>{% endif %}<input type="hidden" name="watched" value="{{ row.key }}"></td>
+              <td class="num" data-label="Price now">{{ row.price or "—" }}{% if row.crossed %}<br><small class="marker">Reached</small>{% endif %}</td>
+              <td class="num target-cell" data-label="Target price"><input name="price" value="{{ row.target }}" inputmode="decimal" autocomplete="off" aria-label="Target price of {{ row.key }}"></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+    <p><button type="submit">Save limits</button></p>
+  </form>
+  {% elif not view.error %}
+  <p class="empty">There are no holdings and no watchlist names yet.</p>
+  {% endif %}
+
+  <section class="panel" id="phone">
+    <h2>Alerts to your phone</h2>
+    <p>The command <code>investment-signals alerts</code> checks the limits and prints a message only when something is new. A scheduler, such as OpenClaw, can run it and send the message. The steps are in <code>docs/alerts.md</code>.</p>
+    <p class="meta">{% if view.checked %}Last check by the command: {{ view.checked }}.{% else %}The command has not checked the limits yet.{% endif %} A crossed limit is told once, and again only after the figure has moved clearly back or you change the limit.</p>
+    <p class="note">The message has the name of the security and the market price or fall. Your limits, target prices, weights, and amounts are not in it.{% if not view.address %} Save the address of this dashboard in <a href="/settings">Settings</a> to get a link in the message.{% endif %}</p>
+  </section>
+{% endblock %}

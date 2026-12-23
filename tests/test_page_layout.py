@@ -19,6 +19,7 @@ PAGES = (
     "/transactions",
     "/prices",
     "/targets",
+    "/alerts",
     "/calendar",
     "/tax",
     "/watchlist",

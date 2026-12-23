@@ -28,7 +28,11 @@ from investment_signals.plugins.investing.price_store import (
     REFRESH_DAYS,
     DiskMarket,
     PriceStore,
+    refresh_store,
     schedule_price_refresh,
+    yfinance_bars,
+    yfinance_history,
+    yfinance_info,
 )
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.plugins.investing.sentiment import SentimentGauge, market_gauge
@@ -588,14 +592,16 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
         return portfolio
 
 
-def marked_holdings(paths: WebPaths) -> tuple[Portfolio, RiskReport | None, list[str]]:
+def marked_holdings(
+    paths: WebPaths, market: MarketData | None = None
+) -> tuple[Portfolio, RiskReport | None, list[str]]:
     """The portfolio, its marked holdings, and the tickers without a price.
 
     Raises ``PortfolioError``, ``MarketDataError``, or ``RiskError``.
     """
 
     portfolio = view_portfolio(paths)
-    market = open_market(paths)
+    market = market or open_market(paths)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
@@ -639,6 +645,30 @@ def open_market(paths: WebPaths) -> MarketData:
         return build_market(kind, paths.market_dir)
     store = PriceStore(price_store_path(paths))
     schedule_price_refresh(store, _refresh_names(paths), _refresh_currencies(paths, store))
+    return DiskMarket(store)
+
+
+def refreshed_market(paths: WebPaths) -> MarketData:
+    """The same market after its prices are fetched, for a command that can wait.
+
+    A price that cannot be fetched keeps its saved history, with its old date.
+    """
+
+    kind = dashboard_market(paths)
+    if kind != "yfinance":
+        return build_market(kind, paths.market_dir)
+    store = PriceStore(price_store_path(paths))
+    today = date.today()
+    refresh_store(
+        store,
+        _refresh_names(paths),
+        _refresh_currencies(paths, store),
+        start=today - timedelta(days=REFRESH_DAYS),
+        end=today,
+        fetch_bars=yfinance_bars,
+        fetch_info=yfinance_info,
+        fetch_history=yfinance_history,
+    )
     return DiskMarket(store)
 
 

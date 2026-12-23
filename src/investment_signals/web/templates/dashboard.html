@@ -21,6 +21,9 @@
   {% if import_reminder|default(false) %}
   <p class="hint" role="status">This month's Nordnet export has not been imported. <a href="/transactions#import-drop">Import it now</a></p>
   {% endif %}
+  {% if crossed_limits|default(0) %}
+  <p class="hint" role="status">{{ crossed_limits }} of your alert limits {{ "is" if crossed_limits == 1 else "are" }} crossed. <a href="/alerts">See the alerts</a></p>
+  {% endif %}
   <section class="kpis" aria-label="Portfolio summary">
     <article class="kpi">
       <span class="kpi-label">Total value</span>
