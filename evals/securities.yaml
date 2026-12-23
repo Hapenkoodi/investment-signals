@@ -1,0 +1,48 @@
+# Fictional records for measuring how the security register joins them.
+# "is" names the true security. The matcher never sees it.
+records:
+  # One share under four sources, with and without its ISIN.
+  - {is: pohjola, source: portfolio, isin: FI0000000101, ticker: PTEL.EX, name: Pohjola Telecom}
+  - {is: pohjola, source: nordnet, isin: FI0000000101, name: Pohjola Telecom Oyj}
+  - {is: pohjola, source: price, ticker: PTEL.EX, name: Pohjola Telecom Corporation}
+  - {is: pohjola, source: op, ticker: PTEL, name: POHJOLA TELECOM OYJ}
+  # Two share classes of one company.
+  - {is: fjord-b, source: portfolio, ticker: FJORD-B.EX, name: Fjord Trucks B}
+  - {is: fjord-b, source: price, ticker: FJORD-B.EX, name: "Fjord Trucks AB ser. B"}
+  - {is: fjord-b, source: nordnet, isin: SE0000000102, name: Fjord Trucks B}
+  - {is: fjord-a, source: nordnet, isin: SE0000000103, name: Fjord Trucks A}
+  - {is: fjord-a, source: watchlist, ticker: FJORD-A.EX}
+  - {is: fjord-a, source: price, ticker: FJORD-A.EX, name: "Fjord Trucks AB ser. A"}
+  # A fund with an accumulating and a distributing class.
+  - {is: world-acc, source: portfolio, isin: IE0000000104, ticker: NWLD.EX, name: Nordic World UCITS ETF Acc}
+  - {is: world-acc, source: nordnet, isin: IE0000000104, name: Nordic World UCITS ETF (Acc)}
+  - {is: world-acc, source: price, ticker: NWLD.EX, name: Nordic World UCITS ETF USD Accumulating}
+  - {is: world-dist, source: nordnet, isin: IE0000000105, name: Nordic World UCITS ETF (Dist)}
+  - {is: world-dist, source: price, ticker: NWLX.EX, name: Nordic World UCITS ETF USD Distributing}
+  # Funds that differ by a year only.
+  - {is: target-2040, source: nordnet, isin: FI0000000106, name: Pohjoinen Tavoite 2040}
+  - {is: target-2050, source: nordnet, isin: FI0000000107, name: Pohjoinen Tavoite 2050}
+  - {is: target-2050, source: op, ticker: PT2050, name: Pohjoinen Tavoite 2050 A}
+  # One company, two securities that begin alike.
+  - {is: aurora, source: portfolio, isin: FI0000000108, ticker: AURA.EX, name: Aurora Energia}
+  - {is: aurora, source: price, ticker: AURA.EX, name: Aurora Energia Oyj}
+  - {is: aurora-fund, source: nordnet, isin: FI0000000109, name: Aurora Energia Osinkorahasto}
+  # A ticker that two securities have used at different times.
+  - {is: old-atlas, source: nordnet, isin: US0000000110, ticker: ATLS.EX, name: Atlas Mining Inc}
+  - {is: atlas, source: portfolio, isin: US0000000111, ticker: ATLS.EX, name: Atlas Devices}
+  - {is: atlas, source: price, ticker: ATLS.EX, name: "Atlas Devices, Inc."}
+  # A share whose ISIN changed in a split.
+  - {is: northwind, source: nordnet, isin: US0000000112, name: Northwind Bio Inc}
+  - {is: northwind, source: portfolio, isin: US0000000113, ticker: NWBIO.EX, name: Northwind Bio}
+  # Accents and spelling.
+  - {is: kvarken, source: portfolio, ticker: KVAR.EX, name: Kvarken Bank}
+  - {is: kvarken, source: nordnet, isin: FI0000000114, name: Kvarkén Bank Abp}
+  - {is: saga, source: watchlist, ticker: SAGA.EX}
+  - {is: saga, source: price, ticker: SAGA.EX, name: Saga Groceries}
+  - {is: saga, source: nordnet, isin: NO0000000115, name: Saga Grocery ASA}
+  # Names with no words in common. Only the owner can know.
+  - {is: lumi, source: price, ticker: LUMI.EX, name: Lumi Power}
+  - {is: lumi, source: nordnet, isin: FI0000000116, name: Tunturi Voima Oyj}
+  # Unrelated names that share a word.
+  - {is: nordic-a, source: nordnet, isin: SE0000000117, name: Nordic Paper Group}
+  - {is: nordic-b, source: price, ticker: NPAP.EX, name: Nordic Paint Group}

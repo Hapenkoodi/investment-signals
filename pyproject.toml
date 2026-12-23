@@ -1,6 +1,6 @@
 [project]
 name = "investment-signals"
-version = "1.0.0"
+version = "1.1.0"
 description = "A small multi-agent research platform with a local dashboard for a personal portfolio brief."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -25,6 +25,7 @@ dependencies = [
     "pypdf>=5",
     "python-multipart>=0.0.34",
     "pyyaml>=6",
+    "rapidfuzz>=3.10",
     "typer>=0.12",
     "uvicorn>=0.32",
     "yfinance>=0.2.50",

@@ -289,6 +289,14 @@ def read_nordnet_export(
     )
 
 
+def security_names(raw: bytes) -> dict[str, str]:
+    """The newest name Nordnet uses for each ISIN, also for what was sold long ago."""
+
+    rows, _skipped, _first_day = _rows(raw)
+    rows.sort(key=lambda row: (row.traded_on, row.line))
+    return {row.isin: row.name for row in rows if row.isin and row.name}
+
+
 def _rows(raw: bytes) -> tuple[list[_Row], dict[str, int], date]:
     if not is_nordnet_export(raw):
         raise NordnetExportError(
