@@ -31,6 +31,7 @@ from investment_signals.plugins.investing.price_store import (
     REFRESH_DAYS,
     DiskMarket,
     PriceStore,
+    ReadOnceMarket,
     refresh_store,
     schedule_price_refresh,
     yfinance_bars,
@@ -787,7 +788,7 @@ def saved_market(paths: WebPaths) -> MarketData:
     kind = dashboard_market(paths)
     if kind != "yfinance":
         return build_market(kind, paths.market_dir)
-    return DiskMarket(PriceStore(price_store_path(paths)))
+    return ReadOnceMarket(PriceStore(price_store_path(paths)))
 
 
 def refreshed_market(paths: WebPaths) -> MarketData:

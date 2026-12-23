@@ -19,7 +19,7 @@ from investment_signals.plugins.investing.market import (
     MarketDataError,
     TotalHistoryMarket,
 )
-from investment_signals.plugins.investing.models import FxBar
+from investment_signals.plugins.investing.models import FxBar, Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.positions import read_trades
 from investment_signals.plugins.investing.total_return import (
@@ -78,15 +78,10 @@ def load_performance(paths: WebPaths, period: str = periods.DEFAULT) -> Performa
     except PortfolioError as exc:
         return Performance(problem=str(exc))
     market = open_market(paths)
-    trades = read_trades(paths.transactions_path)
-    units = unit_paths(portfolio, trades)
-    histories = _histories(market, units)
-    if not histories:
-        return Performance(problem=_waiting(market, "Prices with dividends have"))
-    rates = _rates(market, {path.currency for path in units})
-    latest = max(history.closes[-1].date for history in histories.values())
     chosen = periods.parse(period)
-    result = total_return(units, histories, rates, periods.start_of(chosen, latest), trades=trades)
+    result = measured_return(paths, portfolio, market, chosen)
+    if result is None:
+        return Performance(problem=_waiting(market, "Prices with dividends have"))
     if result.total is None:
         return Performance(problem="There are not enough saved prices for this period.")
     index = _chosen(paths, market)
@@ -95,6 +90,21 @@ def load_performance(paths: WebPaths, period: str = periods.DEFAULT) -> Performa
     if index is not None:
         index_path, index_note = _index_path(market, index, [day for day, _ in result.points])
     return _formatted(result, index if index_path else None, index_path, index_note, chosen)
+
+
+def measured_return(
+    paths: WebPaths, portfolio: Portfolio, market: MarketData, period: periods.Period
+) -> TotalReturn | None:
+    """The unformatted total return, or None when no price with dividends is saved."""
+
+    trades = read_trades(paths.transactions_path)
+    units = unit_paths(portfolio, trades)
+    histories = _histories(market, units)
+    if not histories:
+        return None
+    rates = _rates(market, {path.currency for path in units})
+    latest = max(history.closes[-1].date for history in histories.values())
+    return total_return(units, histories, rates, periods.start_of(period, latest), trades=trades)
 
 
 def _chosen(paths: WebPaths, market: MarketData) -> Benchmark | None:

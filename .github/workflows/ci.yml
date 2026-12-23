@@ -45,6 +45,8 @@ jobs:
         run: |
           uv export --frozen --all-groups --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit@2.10.1 --strict --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+          uv export --project analytics --frozen --format requirements-txt --no-emit-project -o "$RUNNER_TEMP/analytics.txt"
+          uvx pip-audit@2.10.1 --strict --disable-pip --require-hashes -r "$RUNNER_TEMP/analytics.txt"
 
       - name: Install Chromium for the UI test
         run: uv run playwright install --with-deps chromium
@@ -64,6 +66,9 @@ jobs:
 
       - name: Evals
         run: uv run pytest evals --cov=investment_signals --cov=fi_tax --cov-append --cov-report=term-missing --cov-report=xml
+
+      - name: Build and test the dbt models
+        run: uv run investment-signals analytics --example --docs /tmp/data-model
 
       - name: Upload coverage
         uses: actions/upload-artifact@v7

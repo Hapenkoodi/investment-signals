@@ -15,3 +15,5 @@ data/private/*
 *.sqlite
 *.lance/
 .DS_Store
+build/
+*.duckdb

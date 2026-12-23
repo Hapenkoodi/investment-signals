@@ -1,0 +1,14 @@
+# dbt needs older versions of some packages than the app, so it has an environment of its own.
+[project]
+name = "investment-signals-analytics"
+version = "0"
+description = "dbt models over the data of investment-signals."
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-core>=1.10,<2",
+    "dbt-duckdb>=1.9",
+    "duckdb>=1.4",
+]
+
+[tool.uv]
+package = false

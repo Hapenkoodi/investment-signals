@@ -7,6 +7,16 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.3.0] - 2026-12-23
+
+### Added
+
+- An analytics layer: dbt models that turn the holdings, transactions, dividends, and prices into a star schema in DuckDB. `investment-signals analytics --example` builds and tests it from the fictional data, and without `--example` from your own ([docs/analytics.md](docs/analytics.md)).
+- A test that calculates the values and returns again in SQL and compares them with the app's figures. CI runs it.
+- The documentation of the models, with a lineage graph, is published [next to the demo](https://hapenkoodi.github.io/investment-signals/data-model/).
+
+dbt (Apache-2.0) and DuckDB (MIT) are in an environment of their own in `analytics/`. The packages of the app do not change.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

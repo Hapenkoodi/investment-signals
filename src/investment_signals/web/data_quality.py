@@ -88,11 +88,13 @@ class QualityPage:
         return len(self.errors) + len(self.warnings)
 
 
-def gather(paths: WebPaths, *, today: date | None = None) -> CheckedData:
+def gather(
+    paths: WebPaths, *, today: date | None = None, market: MarketData | None = None
+) -> CheckedData:
     """Read what the dashboard reads. Raises ``PortfolioError`` or ``ValueError``."""
 
     portfolio = view_portfolio(paths)
-    market = saved_market(paths)
+    market = market or saved_market(paths)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     problem = ""
     trades: list[Transaction] = []

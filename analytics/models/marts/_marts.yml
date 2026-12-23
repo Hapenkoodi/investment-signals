@@ -1,0 +1,115 @@
+version: 2
+
+models:
+  - name: dim_security
+    description: One row for each security that is held or has a transaction.
+    columns:
+      - name: ticker
+        description: Ticker, fund code, or a bare ISIN when nothing else is known.
+        data_tests: [unique, not_null]
+      - name: currency
+        description: Currency of the price. The holding decides it, then the first trade.
+        data_tests: [not_null]
+      - name: instrument
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [stock, etf, fund]
+      - name: is_held
+        description: True when the security is held now.
+  - name: dim_account
+    description: One row for each account.
+    columns:
+      - name: account
+        data_tests: [unique, not_null]
+      - name: account_type
+        description: An equity savings account is taxed only when money is withdrawn.
+  - name: dim_date
+    description: Every calendar day from the first trade or price to the last.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]
+      - name: weekday
+        description: 1 is Monday.
+      - name: has_prices
+        description: True when at least one security has a close on the day.
+  - name: fct_trades
+    description: One row for each buy and sell.
+    columns:
+      - name: trade_id
+        data_tests: [unique, not_null]
+      - name: day
+        data_tests: &day
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: day}
+      - name: ticker
+        data_tests: &ticker
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_security'), field: ticker}
+      - name: account
+        data_tests: &account
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_account'), field: account}
+      - name: units_changed_today
+        description: Change of units, counted in today's units after splits.
+      - name: value_eur
+        description: Units × price × the rate of the trade, without the fee.
+  - name: fct_dividends
+    description: One row for each dividend received, from the transactions.
+    columns:
+      - name: dividend_id
+        data_tests: [unique, not_null]
+      - name: day
+        data_tests: *day
+      - name: ticker
+        data_tests: *ticker
+      - name: account
+        data_tests: *account
+      - name: net_eur
+        description: After the tax withheld abroad, before Finnish tax.
+  - name: fct_holdings
+    description: >
+      One row for each security on each day it was held. Units are counted back from what is held
+      now. A security without a price history is not here. Accounts are not separated, because the
+      holdings name only one account for each security.
+    columns:
+      - name: day
+        data_tests: *day
+      - name: ticker
+        data_tests: *ticker
+      - name: units
+        description: Units at the close, counted in today's units after splits.
+      - name: value_eur
+        description: Empty before the first saved price or rate.
+  - name: fct_current_holdings
+    description: The holdings now, valued as on the portfolio page. One without a price is left out.
+    columns:
+      - name: holding_no
+        data_tests: [unique, not_null]
+      - name: ticker
+        data_tests: *ticker
+      - name: account
+        data_tests: *account
+      - name: value_eur
+        data_tests: [not_null]
+  - name: fct_portfolio_days
+    description: The return of the whole portfolio on each day, without cash, fees, or tax.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]
+      - name: total_return
+        description: With dividends before tax. 0.01 is one percent.
+      - name: price_return
+        description: Without dividends.
+  - name: fct_period_returns
+    description: The figures of the portfolio page for each period.
+    columns:
+      - name: period
+        data_tests: [unique, not_null]
+      - name: change
+        description: Change in value of the units held now, cash included.
+      - name: total_return
+        description: Time-weighted return of what was held on each day, dividends included.
