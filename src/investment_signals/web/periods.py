@@ -7,6 +7,7 @@ value, so "Change" and the value chart measure the same span.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -64,7 +65,7 @@ def trim_all(
     )
 
 
-def latest_day(prices: dict[str, list[Bar]], fallback: date) -> date:
+def latest_day(prices: Mapping[str, Sequence[Bar]], fallback: date) -> date:
     days = [bars[-1].date for bars in prices.values() if bars]
     return max(days) if days else fallback
 

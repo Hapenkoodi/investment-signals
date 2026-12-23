@@ -7,6 +7,15 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [0.7.13] - 2026-12-23
+
+### Added
+
+- Price trends. The portfolio page tells which holdings are rising, falling, or mixed against their 50-day and 200-day averages, and what is new in the last five sessions: a crossed average, or a new 52-week high or low. The table of every holding is folded.
+- The page of a security has the same figures, the watchlist has the trend under the period change, and the review file has a table of them.
+
+A figure stays blank when the price history is too short. A trend describes the past. It is not a forecast or investment advice. The figures are not given to the model that writes the brief.
+
 ## [0.7.12] - 2026-12-23
 
 ### Added

@@ -66,6 +66,7 @@ def test_the_portfolio_page_starts_with_the_figures_and_ends_with_the_market(
             "Total value",
             'id="performance"',
             'id="holdings"',
+            'id="trends"',
             'id="allocation"',
             'id="income"',
             'id="market-gauge"',

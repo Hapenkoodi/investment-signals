@@ -68,6 +68,7 @@ def test_file_has_the_figures_behind_the_next_steps(paths: WebPaths) -> None:
         "New money",
         "Watchlist",
         "Financial figures",
+        "Price trends",
         "Risk figures",
         "Companies",
         "Coming dates",

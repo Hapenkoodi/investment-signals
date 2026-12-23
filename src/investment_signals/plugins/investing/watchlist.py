@@ -11,6 +11,7 @@ import yaml
 
 from investment_signals.plugins.investing.market import MarketData, MarketDataError
 from investment_signals.plugins.investing.models import Fundamentals
+from investment_signals.plugins.investing.trends import trend_state
 
 
 class WatchlistError(ValueError):
@@ -43,6 +44,7 @@ class WatchSnapshot:
     market_cap: float | None
     closes: tuple[float, ...]
     error: str
+    trend: str = ""
 
 
 def load_watchlist(path: Path) -> list[WatchItem]:
@@ -201,6 +203,7 @@ def _quote(item: WatchItem, market: MarketData) -> WatchSnapshot:
         market_cap=fundamentals.market_cap,
         closes=closes,
         error="",
+        trend=trend_state(closes),
     )
 
 

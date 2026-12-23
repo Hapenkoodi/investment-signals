@@ -1,6 +1,7 @@
 """Live dashboard figures. None of them come from the model."""
 
 import contextlib
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -8,6 +9,7 @@ from decimal import Decimal
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.alerts import FRESH_DAYS
 from investment_signals.plugins.investing.benchmarks import Benchmark, benchmark
 from investment_signals.plugins.investing.dividends import dividend_forecast
 from investment_signals.plugins.investing.fees import fund_costs
@@ -21,7 +23,7 @@ from investment_signals.plugins.investing.manual_prices import (
     mark_portfolio,
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
-from investment_signals.plugins.investing.models import Portfolio, RiskReport
+from investment_signals.plugins.investing.models import Bar, Holding, Portfolio, RiskReport
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.positions import read_trades
 from investment_signals.plugins.investing.price_store import (
@@ -37,6 +39,7 @@ from investment_signals.plugins.investing.price_store import (
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.plugins.investing.sentiment import SentimentGauge, market_gauge
 from investment_signals.plugins.investing.tax_view import build_tax_view
+from investment_signals.plugins.investing.trends import FALLING, MIXED, RISING, price_trend
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.settings import SettingsError, effective_settings, try_stored
 from investment_signals.web import periods
@@ -117,6 +120,22 @@ class HoldingRow:
 
 
 @dataclass(frozen=True)
+class TrendRow:
+    """The price trend of one holding. A figure the history is too short for is empty."""
+
+    ticker: str
+    name: str
+    state: str
+    quarter: str
+    quarter_class: str
+    versus_long: str
+    long_class: str
+    versus_high: str
+    changes: str
+    as_of: str
+
+
+@dataclass(frozen=True)
 class Dashboard:
     name: str
     as_of: str
@@ -158,6 +177,8 @@ class Dashboard:
     gauge_width: str = "0"
     gauge_note: str = ""
     gauge_rows: tuple[GaugeRow, ...] = ()
+    trend_rows: tuple[TrendRow, ...] = ()
+    trend_summary: str = ""
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -176,6 +197,8 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
     )
+    # Before the prices are trimmed, because an average needs more than a short period.
+    trend_rows = _trend_rows(priced, prices)
     chosen = periods.parse(period)
     requested = periods.start_of(chosen, periods.latest_day(prices, date.today()))
     prices, fx = periods.trim_all(prices, fx, requested)
@@ -378,7 +401,54 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         gauge_width="0" if gauge.score is None else str(gauge.score),
         gauge_note=gauge_note,
         gauge_rows=gauge_rows,
+        trend_rows=trend_rows,
+        trend_summary=_trend_summary(trend_rows, len(portfolio.holdings)),
     )
+
+
+def _trend_rows(
+    holdings: Sequence[Holding], prices: Mapping[str, Sequence[Bar]]
+) -> tuple[TrendRow, ...]:
+    """One row for each holding with a price history, the ones with news first."""
+
+    latest = periods.latest_day(prices, date.min)
+    rows = []
+    for holding in holdings:
+        trend = price_trend(prices.get(holding.ticker, ()))
+        if trend.as_of is None:
+            continue
+        # The last five sessions of a name that stopped trading are not news.
+        fresh = trend.as_of >= latest - timedelta(days=FRESH_DAYS)
+        rows.append(
+            TrendRow(
+                ticker=holding.ticker,
+                name=holding.name,
+                state=trend.state,
+                quarter=_change(trend.quarter),
+                quarter_class=_tone(trend.quarter or 0),
+                versus_long=_change(trend.versus_long),
+                long_class=_tone(trend.versus_long or 0),
+                versus_high=_change(trend.versus_high),
+                changes="; ".join(trend.changes) if fresh else "",
+                as_of=trend.as_of.isoformat(),
+            )
+        )
+    return tuple(sorted(rows, key=lambda row: not row.changes))
+
+
+def _change(value: float | None) -> str:
+    return "" if value is None else percent(value, signed=True)
+
+
+def _trend_summary(rows: Sequence[TrendRow], holdings: int) -> str:
+    counts = [
+        (sum(row.state == RISING for row in rows), "rising"),
+        (sum(row.state == FALLING for row in rows), "falling"),
+        (sum(row.state == MIXED for row in rows), "mixed"),
+        (holdings - sum(bool(row.state) for row in rows), "without enough price history"),
+    ]
+    text = ", ".join(f"{count} {word}" for count, word in counts if count)
+    return f"{text}." if text else ""
 
 
 def _gauge_rows(gauge: SentimentGauge) -> tuple[GaugeRow, ...]:

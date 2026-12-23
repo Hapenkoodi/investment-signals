@@ -414,6 +414,7 @@ td.when, th.when { white-space: nowrap; }
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
+.indicator-grid .wide { grid-column: 1 / -1; }
 .indicator-grid table { table-layout: fixed; width: 100%; }
 .indicator-grid col.ind { width: 30%; }
 .indicator-grid col.val { width: 16%; }
@@ -821,7 +822,7 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .kpis { grid-template-columns: 1fr 1fr; }
   .grid-form { grid-template-columns: 1fr 1fr; }
   .charts, .split, .indicator-grid, .disclosures { grid-template-columns: 1fr; }
-  .charts .wide { grid-column: auto; }
+  .charts .wide, .indicator-grid .wide { grid-column: auto; }
   .charts .tall { grid-row: auto; }
 }
 

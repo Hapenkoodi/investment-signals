@@ -146,6 +146,52 @@
       </div>
   </section>
 
+  {% if figures.trend_rows %}
+  <section class="panel" id="trends">
+    <h2>Price trends</h2>
+    <p>{{ figures.trend_summary }}</p>
+    {% for row in figures.trend_rows if row.changes %}
+    {% if loop.first %}<h3>New in the last five sessions</h3>
+    <ul>{% endif %}
+      <li>{{ stock_link(row.ticker, row.name) }}: {{ row.changes }}</li>
+    {% if loop.last %}</ul>{% endif %}
+    {% else %}
+    <p class="note">No holding crossed its 200-day average or reached a new 52-week high or low in the last five sessions.</p>
+    {% endfor %}
+    <details class="more">
+      <summary>Show every holding</summary>
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Trend</th>
+              <th class="num">Three months</th>
+              <th class="num">Against 200-day average</th>
+              <th class="num">Against 52-week high</th>
+              <th class="when">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in figures.trend_rows %}
+            <tr>
+              <td data-label="">{{ stock_link(row.ticker, row.name) }}<br><small>{{ row.ticker }}</small></td>
+              <td data-label="Trend">{{ row.state }}</td>
+              <td class="num {{ row.quarter_class }}" data-label="Three months">{{ row.quarter }}</td>
+              <td class="num {{ row.long_class }}" data-label="200-day average">{{ row.versus_long }}</td>
+              <td class="num" data-label="52-week high">{{ row.versus_high }}</td>
+              <td class="when" data-label="Date">{{ row.as_of }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Rising means the price is above its 50-day average, and that is above the 200-day average. Falling is the opposite, and anything else is mixed. The figures come from daily closes, which the source adjusts for dividends and splits.</p>
+    </details>
+    <p class="note">A trend describes the past. It is not investment advice.</p>
+  </section>
+  {% endif %}
+
   <section class="group" id="allocation" aria-labelledby="allocation-title">
     <div class="group-head"><h2 id="allocation-title">Allocation</h2></div>
     <div class="charts">

@@ -2,7 +2,7 @@
 
 Every number in this module is arithmetic or a value the market adapter
 already returned. A missing input stays None. The model is not called.
-Trend thresholds and market gauges are not computed here.
+Price trends are in trends.py, and the market gauge is in sentiment.py.
 """
 
 import math
