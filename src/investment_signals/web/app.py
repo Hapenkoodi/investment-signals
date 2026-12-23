@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from fi_tax import load_transactions
@@ -85,8 +86,10 @@ from investment_signals.web.ledger import (
     update_holding,
 )
 from investment_signals.web.links import StockPages, stock_href, stock_link
+from investment_signals.web.login import COOKIE as SESSION_COOKIE
+from investment_signals.web.login import Login, LoginGate, TooManyTries, safe_next, set_session
 from investment_signals.web.mentions import cached_marks, load_mention
-from investment_signals.web.paths import WebPaths, alerts_path, targets_path
+from investment_signals.web.paths import WebPaths, alerts_path, password_path, targets_path
 from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
@@ -152,6 +155,8 @@ _NEW_TRADE = {
 }
 # The rest of a long history is behind a link on the page.
 _RECENT_TRADES = 25
+# A password of the greatest length, the token, and the address to return to fit well in this.
+_LOGIN_FORM_BYTES = 16 * 1024
 
 
 def _whole(value: object) -> object:
@@ -216,10 +221,15 @@ templates.env.globals["stock_link"] = stock_link
 templates.env.globals["stock_href"] = stock_href
 
 
-def create_app(paths: WebPaths) -> FastAPI:
-    """Build the app around one set of local files."""
+def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
+    """Build the app around one set of local files.
 
-    app = FastAPI(title="Investment Signals", version=__version__, docs_url=None, redoc_url=None)
+    ``host`` is the address it will listen on. It decides whether a password is a must.
+    """
+
+    app = FastAPI(title="Investment Signals", version=__version__, openapi_url=None)
+    login = Login(password_path(paths), host=host)
+    app.add_middleware(LoginGate, login=login)
     app.mount("/static", StaticFiles(directory=str(_ROOT / "static")), name="static")
     app.state.pending_imports = {}
     jobs = JobBook(paths)
@@ -250,6 +260,59 @@ def create_app(paths: WebPaths) -> FastAPI:
         if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
             return page(request, "missing.html", status=404, title="Not found")
         return await http_exception_handler(request, exc)
+
+    def login_page(request: Request, target: str, error: str = "", status: int = 200) -> Response:
+        return page(
+            request,
+            "login.html",
+            status=status,
+            title="Log in",
+            bare=True,
+            next=safe_next(target),
+            has_password=login.has_password(),
+            error=error,
+        )
+
+    @app.get("/login", response_class=HTMLResponse)
+    def login_form(request: Request) -> Response:
+        target = request.query_params.get("next", "/")
+        if not login.is_on() or login.is_valid(request.cookies.get(SESSION_COOKIE, "")):
+            return RedirectResponse(safe_next(target), status_code=303)
+        return login_page(request, target)
+
+    @app.post("/login")
+    async def log_in(request: Request) -> Response:
+        # The only form that is open to anyone, so its size is checked before it is read.
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or int(size) > _LOGIN_FORM_BYTES:
+            return Response(status_code=413)
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        target = safe_next(str(form.get("next", "/")))
+        address = request.client.host if request.client else ""
+        try:
+            token = await run_in_threadpool(login.start, address, str(form.get("password", "")))
+        except TooManyTries as exc:
+            minutes = -(-exc.seconds // 60)
+            message = f"Too many wrong passwords. Try again in {minutes} min."
+            response = login_page(request, target, message, status=429)
+            response.headers["Retry-After"] = str(exc.seconds)
+            return response
+        if token is None:
+            return login_page(request, target, "Wrong password.", status=401)
+        response = RedirectResponse(target, status_code=303)
+        set_session(request, response, token)
+        return response
+
+    @app.post("/logout")
+    async def log_out(request: Request) -> Response:
+        if not matches(request, await request.form()):
+            return _expired(request)
+        login.end(request.cookies.get(SESSION_COOKIE, ""))
+        response = RedirectResponse("/login", status_code=303)
+        response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="strict")
+        return response
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard(request: Request) -> HTMLResponse:
@@ -920,6 +983,7 @@ def create_app(paths: WebPaths) -> FastAPI:
     def settings(request: Request) -> HTMLResponse:
         context = _settings_context(paths)
         context["saved"] = request.query_params.get("saved") == "1"
+        context["login_on"] = login.is_on()
         return page(request, "settings.html", title="Settings", nav="settings", **context)
 
     @app.post("/settings")
@@ -935,6 +999,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             context = _settings_context(paths)
             context["error"] = message
             context["saved"] = False
+            context["login_on"] = login.is_on()
             return page(
                 request,
                 "settings.html",

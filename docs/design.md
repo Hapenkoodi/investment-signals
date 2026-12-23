@@ -128,6 +128,10 @@ The name of a suggestion opens a card with facts about the company. They come fr
 
 A day is saved once, with its date and price source, and its names, prices, and reasons are never replaced. Days older than a year are dropped. Valuation against a name's own history is not a rule, because the price source has no history of the ratios.
 
+## Login
+
+The login page has one field in one narrow card, and no navigation, because the links would only lead back to it. The field has the focus. An error is above the field and says what to do when there is something to do. Logging out is at the end of Settings.
+
 ## Watchlist and settings
 
 The watchlist is a separate list from owned holdings. Its prices, changes, and fundamentals are computed in code. Settings that are not secrets live in `data/private/settings.yaml`. An environment variable wins over that file, and the file wins over the code default. The one exception is `POE_REASONING_EFFORT`: when the variable is set, even to an empty string, the file is not consulted. The Poe API key is never written to the file or shown in the page.

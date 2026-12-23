@@ -33,12 +33,13 @@ def test_no_arguments_starts_the_dashboard_without_opening_a_browser(
     assert called == {"host": "0.0.0.0", "port": 8000, "open": False}
 
 
-def test_listening_beyond_localhost_warns_that_there_is_no_login() -> None:
+def test_listening_beyond_localhost_warns_about_plain_http() -> None:
     assert network_warning("127.0.0.1") is None
     assert network_warning("localhost") is None
     warning = network_warning("192.168.1.20")
     assert warning is not None
-    assert "no login" in warning
+    assert "plain http" in warning
+    assert "VPN" in warning
 
 
 def test_import_csv_command_uses_the_sample(tmp_path: Path) -> None:

@@ -7,6 +7,29 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.0.0] - 2026-12-23
+
+The first complete version. The dashboard can be used from other devices in a home network, behind a password.
+
+### Added
+
+- A login. `investment-signals password` sets the password, changes it, and removes it with `--remove`. When a password is set, every page asks for it, on this machine too. Settings shows whether it is on and has a button to log out.
+- README sections on using the dashboard from another device, and on backing up and restoring your own files.
+
+### Changed
+
+- **`--host` with any address other than this machine's own needs a password.** Without one the dashboard does not start, and it says which command to run. Before this version it printed a warning and started.
+
+### Fixed
+
+- On Settings, the field for the address of the dashboard was stretched as tall as the text next to it.
+
+### Security
+
+- Only a salted scrypt hash of the password is saved. Sessions end after 12 hours without use, after 7 days at most, on logging out, and on a restart. Five wrong passwords from one address stop the tries from there for up to 15 minutes.
+- Without a password the dashboard answers only to `127.0.0.1`, `localhost`, and `::1`, so a web site cannot reach it under a name of its own.
+- The list of the dashboard's addresses at `/openapi.json` is off.
+
 ## [0.7.14] - 2026-12-23
 
 ### Added

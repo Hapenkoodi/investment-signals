@@ -11,6 +11,7 @@ Use **Report a vulnerability** on the repository's Security tab, which opens a p
 | Data | Class | Where it lives |
 | --- | --- | --- |
 | Your portfolio, transactions, and tax figures | Confidential | `data/private/` on your machine. Git ignores it, and `tests/test_private_files.py` checks that only `.gitkeep` is tracked there. |
+| The dashboard password | Secret | Only a salted scrypt hash, in `data/private/password-hash`, which only your user can read. |
 | API keys (`POE_API_KEY` and others) | Secret | Environment variables or a local `.env`. `.env.example` has empty values. The settings page shows only whether a key is set. |
 | Code, fictional examples, and the public demo | Public | This repository and GitHub Pages. |
 
@@ -21,10 +22,15 @@ What leaves the machine:
 - **To market data sources:** tickers and date ranges (Yahoo Finance through yfinance, and the ECB).
 - **To the web sites of company feeds:** an ordinary page request to each feed address you have saved on the Calendar page, when the market source is Yahoo Finance and the setting is on. The site sees your network address and the version of this app, but not your portfolio.
 - **To your chat app, when you schedule the weekly message:** the summary, the number of alerts, and the names and dates of companies with an event in the coming week. It has no amounts, weights, or returns. The scheduler sends it, not this app, and the chat service can read it: a Telegram bot chat is not end-to-end encrypted. See [docs/weekly.md](docs/weekly.md).
-- **Nothing else.** The dashboard binds to `127.0.0.1` only. CI and the public demo use the fictional example data, and CI needs no API key.
+- **To your own devices, when you start the dashboard with `--host`:** the pages, after logging in. The address is plain `http`. See [Use it from another device](README.md#use-it-from-another-device).
+- **Nothing else.** The dashboard binds to `127.0.0.1` by default. CI and the public demo use the fictional example data, and CI needs no API key.
 
 ## Controls in this repository
 
+- **Login.** The dashboard does not start on any address other than this machine's own without a password. Every page is behind the login by default. Only the login form and the style and script files are open. If the password file is removed or damaged while the dashboard is on the network, nobody gets in.
+- **Sessions.** The cookie is `HttpOnly` and `SameSite=Strict`, and `Secure` over `https`. The server keeps only a hash of it in memory. A session ends after 12 hours without use, after 7 days at most, on logging out, on a new password, and on a restart. Pages behind the login are not stored by the browser.
+- **Wrong passwords.** Five in 15 minutes from one address stop the tries from there. One password is checked at a time.
+- **Without a password,** the dashboard answers only to this machine's own names, so a web site cannot reach it by pointing its own name at `127.0.0.1`.
 - `gitleaks` scans every push and pull request. CI checks the gitleaks download against its published SHA256.
 - `pip-audit` checks the locked dependencies (`uv.lock`) for known vulnerabilities on every push and pull request.
 - Dependabot opens weekly pull requests for Python dependencies and GitHub Actions.
@@ -37,7 +43,8 @@ What leaves the machine:
 
 1. **Poe API key:** revoke it at [poe.com/api/keys](https://poe.com/api/keys), create a new one, and update `.env`. Check the usage history on the same page for calls you did not make.
 2. **Deploy key or other SSH key:** delete it under the repository's Settings, then Deploy keys, and create a new one.
-3. **Key committed to Git:** revoking the key comes first, because the old value stays in Git history and in forks. Then remove it from history and force-push only if you also understand the effect on clones.
-4. **Private portfolio data pushed:** make the repository private while you clean it, remove the files from history, and ask GitHub Support to purge cached views if needed.
+3. **Dashboard password:** run `investment-signals password` and choose a new one. That logs out every browser.
+4. **Key committed to Git:** revoking the key comes first, because the old value stays in Git history and in forks. Then remove it from history and force-push only if you also understand the effect on clones.
+5. **Private portfolio data pushed:** make the repository private while you clean it, remove the files from history, and ask GitHub Support to purge cached views if needed.
 
 Record what happened and what changed in a short note in `docs/`, so the same gap is closed for good.

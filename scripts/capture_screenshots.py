@@ -2,7 +2,7 @@
 
 The dashboard, the brief, and the GIF come from the static demo, so they show
 the recorded live brief in `examples/live/demo_run.json`. The editing pages
-(holdings, settings, import) come from the local app on a temporary copy of
+(holdings, settings, import, login) come from the local app on a temporary copy of
 `examples/`, which writes one brief with the fake provider. Every image the
 README links to is saved under `docs/screenshots/`. The animated `demo.gif`
 needs Pillow:
@@ -13,6 +13,7 @@ Without Pillow the PNG files are still written and the GIF is skipped.
 """
 
 import asyncio
+import secrets
 import shutil
 import socket
 import tempfile
@@ -26,7 +27,8 @@ from playwright.sync_api import Page, sync_playwright
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.web.app import create_app
 from investment_signals.web.export_demo import export_demo
-from investment_signals.web.paths import WebPaths, ensure_demo_files
+from investment_signals.web.login import save_password
+from investment_signals.web.paths import WebPaths, ensure_demo_files, password_path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
@@ -163,6 +165,10 @@ def main() -> None:
             narrow.locator("#holdings").screenshot(path=str(OUT / "mentions-390.png"))
             _open(narrow, base + "/stocks/PTEL.EX")
             narrow.locator("#mention-trend").screenshot(path=str(OUT / "mention-detail-390.png"))
+            # Last, because every page asks for the password after this.
+            save_password(password_path(paths), secrets.token_urlsafe(16))
+            _open(narrow, base + "/")
+            narrow.screenshot(path=str(OUT / "login-390.png"))
             browser.close()
         server.should_exit = True
         _gif(frames, OUT / "demo.gif")

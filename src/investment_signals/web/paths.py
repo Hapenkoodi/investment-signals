@@ -143,6 +143,12 @@ def alerts_memory_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "alerts-told.json"
 
 
+def password_path(paths: WebPaths) -> Path:
+    """The scrypt hash of the dashboard password, next to the other private files."""
+
+    return paths.settings_path.parent / "password-hash"
+
+
 def ensure_demo_files(paths: WebPaths) -> None:
     """Copy the fictional examples into the private folder when it is empty."""
 

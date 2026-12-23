@@ -442,6 +442,10 @@ form.stack, .grid-form { display: grid; gap: 12px; }
 fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
 legend { padding: 0; margin: 0 0 8px; font-weight: 600; font-size: 15px; }
 .narrow-form { max-width: 480px; }
+.login { max-width: 420px; margin: 24px auto; padding-bottom: 18px; }
+.login form { display: grid; gap: 16px; }
+.login .note, #login form + .note { margin: 16px 0 0; }
+#login { padding-bottom: 18px; }
 
 /* Settings: the choice on the left, what it does on the right. */
 .settings .panel { padding-bottom: 18px; }
@@ -452,7 +456,7 @@ legend { padding: 0; margin: 0 0 8px; font-weight: 600; font-size: 15px; }
   border-top: 1px solid var(--line);
 }
 .settings h2 + .field { border-top: 0; }
-.settings .field > label { grid-column: 1; }
+.settings .field > label { grid-column: 1; align-content: start; }
 .settings .field > .field-help { grid-column: 2; align-self: center; }
 .settings .field-help .note + .note { margin-top: 6px; }
 .settings .override { color: var(--warn); }
