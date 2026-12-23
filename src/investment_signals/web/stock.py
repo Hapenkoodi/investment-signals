@@ -19,12 +19,17 @@ from investment_signals.plugins.investing.market import (
     MarketDataError,
     looks_like_isin,
 )
-from investment_signals.plugins.investing.models import Holding, Portfolio
+from investment_signals.plugins.investing.models import Bar, Holding, Portfolio
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.positions import read_trades, traded_tickers
 from investment_signals.plugins.investing.profile import Profile, merge_profiles
 from investment_signals.plugins.investing.risk import RiskError, euro_value_series
 from investment_signals.plugins.investing.suggestions import SuggestionError, load_days
+from investment_signals.plugins.investing.trends import (
+    STATE_DETAIL,
+    price_trend,
+    trend_indicators,
+)
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.web.calendar_page import CompanyNews, company_news
 from investment_signals.web.company import CompanyCard, company_card
@@ -60,6 +65,10 @@ class StockView:
     instrument: str
     financial: tuple[IndicatorRow, ...]
     risk: tuple[IndicatorRow, ...]
+    trend: tuple[IndicatorRow, ...]
+    trend_state: str
+    trend_detail: str
+    trend_changes: tuple[str, ...]
     note: str
     company: CompanyCard
     news: CompanyNews
@@ -86,22 +95,23 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
     else:
         name = market.fundamentals(key).name or key
         instrument = "Watchlist" if followed else "In your trades"
-    closes: list[tuple[date, float]] = []
+    bars: list[Bar] = []
     note = ""
     try:
-        closes = [(bar.date, bar.close) for bar in market.history(key)]
+        bars = market.history(key)
     except MarketDataError:
         if holding is not None and holding.price_eur is not None:
             note = (
                 "This name has a manual euro price and no close series, "
-                "so the risk figures are blank."
+                "so the trend and risk figures are blank."
             )
         else:
             note = (
                 "This name has no price history in the current market source, "
-                "so the risk figures are blank."
+                "so the trend and risk figures are blank."
             )
     benchmark, bench_source, bench_detail = _benchmark(paths, market, portfolio, key)
+    trend = price_trend(bars)
     return StockView(
         ticker=key,
         name=name,
@@ -110,14 +120,18 @@ def load_stock(paths: WebPaths, ticker: str, *, today: date | None = None) -> St
         risk=tuple(
             indicator_row(item)
             for item in risk_indicators(
-                closes,
+                [(bar.date, bar.close) for bar in bars],
                 benchmark,
                 benchmark_source=bench_source,
                 benchmark_detail=bench_detail,
             )
         ),
+        trend=tuple(indicator_row(item) for item in trend_indicators(trend)),
+        trend_state=trend.state,
+        trend_detail=STATE_DETAIL[trend.state],
+        trend_changes=trend.changes,
         note=note,
-        company=_company(paths, market, key, holding, has_history=bool(closes)),
+        company=_company(paths, market, key, holding, has_history=bool(bars)),
         news=company_news(
             paths,
             market,
@@ -275,6 +289,9 @@ def indicator_row(item: Indicator) -> IndicatorRow:
     elif item.unit == "ratio":
         shown = f"{item.value:.2f}"
         tone = ""
+    elif item.unit == "change":
+        shown = percent(item.value, signed=True)
+        tone = "up" if item.value > 0 else "down" if item.value < 0 else ""
     else:
         shown = percent(item.value)
         tone = "down" if item.value < 0 else ""

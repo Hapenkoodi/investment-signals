@@ -34,7 +34,8 @@ app.add_typer(watch_app, name="watchlist")
 LOCALHOST = "127.0.0.1"
 HOST_HELP = (
     "Address to listen on. The default 127.0.0.1 keeps the dashboard on this machine. "
-    "0.0.0.0 or a LAN address opens it to the network, and the dashboard has no login. "
+    "0.0.0.0 or a LAN address opens it to the network, and needs a password: "
+    "set one with the password command. "
     "127.0.0.1 works on this machine in every case."
 )
 
@@ -372,15 +373,50 @@ def web(
     serve_local(host=host, port=port, open_browser=not no_browser)
 
 
+@app.command("password")
+def password_command(
+    remove: Annotated[
+        bool, typer.Option("--remove", help="Remove the password. Then only this machine gets in.")
+    ] = False,
+) -> None:
+    """Set or change the password of the dashboard. Only a hash of it is saved."""
+
+    from investment_signals.web.login import PasswordError, save_password
+    from investment_signals.web.paths import default_paths, password_path
+
+    try:
+        path = password_path(default_paths())
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    if remove:
+        if not path.exists():
+            typer.echo("No password is set.")
+            return
+        typer.confirm("Remove the password?", abort=True)
+        path.unlink()
+        typer.echo("Removed. The dashboard starts only at 127.0.0.1 now.")
+        return
+    new = typer.prompt("New password", hide_input=True, confirmation_prompt=True)
+    try:
+        save_password(path, new)
+    except PasswordError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Saved a hash of the password in {path}. Open browsers have to log in again.")
+
+
 def network_warning(host: str) -> str | None:
     """The warning to print when the dashboard listens beyond this machine."""
 
-    if host in {"127.0.0.1", "localhost", "::1"}:
+    from investment_signals.web.login import is_local
+
+    if is_local(host):
         return None
     return (
-        f"Listening on {host}. The dashboard has no login: anyone who can reach this "
-        "port can read the portfolio and change settings. Allow only your own "
-        "machines in the firewall, and use this on a home network only."
+        f"Listening on {host}. The password is asked for, but the address is plain http, "
+        "so others on the same network could read the traffic. Use this on a home network "
+        "only, and a VPN such as Tailscale from elsewhere. Do not open the port to the internet."
     )
 
 
@@ -407,7 +443,8 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
     import uvicorn
 
     from investment_signals.web.app import create_app
-    from investment_signals.web.paths import default_paths, ensure_demo_files
+    from investment_signals.web.login import is_local, saved_hash
+    from investment_signals.web.paths import default_paths, ensure_demo_files, password_path
     from investment_signals.web.start_brief import start_daily_brief
 
     _load_env_file()
@@ -419,6 +456,13 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
     if not paths.example_portfolio.exists() or not paths.market_dir.exists():
         typer.echo("The demo market files are missing.", err=True)
         raise typer.Exit(code=1)
+    if not is_local(host) and not saved_hash(password_path(paths)):
+        typer.echo(
+            f"Not started: {host} is open to the network, and no password is set. "
+            "Set one with: investment-signals password",
+            err=True,
+        )
+        raise typer.Exit(code=1)
     ensure_demo_files(paths)
     url = f"http://127.0.0.1:{port}"
     typer.echo(url)
@@ -427,7 +471,7 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         typer.echo(warning, err=True)
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
-    web = create_app(paths)
+    web = create_app(paths, host=host)
     config = uvicorn.Config(web, host=host, port=port, log_level="info")
     server = uvicorn.Server(config)
     with contextlib.suppress(KeyboardInterrupt):
@@ -540,6 +584,40 @@ def weekly() -> None:
         message, written = weekly_message(paths)
     typer.echo(message)
     if not written:
+        raise typer.Exit(code=1)
+
+
+@app.command("alerts")
+def alerts(
+    everything: Annotated[
+        bool, typer.Option("--all", help="Print every crossed limit and remember nothing.")
+    ] = False,
+) -> None:
+    """Check the price and risk limits, and print only what is new, for a scheduler to send."""
+
+    from investment_signals.plugins.investing.alerts import AlertError
+    from investment_signals.web.alerts import alert_message, remember
+    from investment_signals.web.paths import default_paths, ensure_demo_files
+
+    _load_env_file()
+    try:
+        paths = default_paths()
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    ensure_demo_files(paths)
+    # The output is the message, so whatever a library prints goes to the error stream.
+    with contextlib.redirect_stdout(sys.stderr):
+        run = alert_message(paths, everything=everything)
+    if run.text:
+        typer.echo(run.text)
+    # Remembered only after it is printed: a crash repeats an alert and does not lose it.
+    try:
+        remember(paths, run)
+    except (AlertError, OSError) as exc:
+        typer.echo(f"The sent alerts could not be remembered: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if not run.done:
         raise typer.Exit(code=1)
 
 

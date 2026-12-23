@@ -15,7 +15,7 @@ A small multi-agent research platform for a weekly portfolio brief. The core is 
 
 - **Figures come from code.** The model writes prose only. A guardrail drops a draft that contains a figure. A number inside a name, such as Q3, 5G, or S&P 500, is allowed.
 - **The run is visible.** Named stages, tool calls, a blocked injection, and cost are traced. CI runs the tests and the evals.
-- **Private data stays local.** `data/private/` is gitignored. The dashboard binds to `127.0.0.1` unless you pass `--host`. The public demo is fiction.
+- **Private data stays local.** `data/private/` is gitignored. The dashboard binds to `127.0.0.1` unless you pass `--host`, and then it does not start without a password. The public demo is fiction.
 
 The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, v0.2, v0.3, v0.4, and v0.6. There is no v0.5.
 
@@ -31,7 +31,7 @@ The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, 
 | Testing and CI (unit, golden, end to end) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, format, mypy, `pytest tests`, `pytest evals`, the eval report, and the example brief. [`tests/test_web_api.py`](tests/test_web_api.py) covers the dashboard API. [`tests/test_web_ui.py`](tests/test_web_ui.py) is the Playwright walk-through with the fake provider, added in [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
 | Plugin architecture | [`plugins/base.py`](src/investment_signals/plugins/base.py) is the port. [`plugins/registry.py`](src/investment_signals/plugins/registry.py) lists `investing` as ready and `forest` as planned. The CLI command `investment-signals plugins` prints that list. |
 | Deterministic Finnish tax logic | [`src/fi_tax/`](src/fi_tax/) does not call a model. [`tests/test_fi_tax.py`](tests/test_fi_tax.py) and [`evals/test_vero_examples.py`](evals/test_vero_examples.py) cover FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, and equity-savings closure. Wired into the brief in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
-| Local-first privacy | `data/private/` is gitignored. The example files are fiction. `investment-signals web` binds to `127.0.0.1` by default. See [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md) and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
+| Local-first privacy | `data/private/` is gitignored. The example files are fiction. `investment-signals web` binds to `127.0.0.1` by default, and any other address needs a password. See [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md) and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
 
 ## How this was built
 
@@ -167,7 +167,7 @@ uv run investment-signals plugins
 
 ## Local dashboard
 
-The web UI listens on localhost only. It is not a public deployment. On first start it copies the fictional examples into `data/private/` if those files are missing. Later edits stay in that gitignored folder.
+The web UI listens on localhost unless you choose otherwise. It is not a public deployment. On first start it copies the fictional examples into `data/private/` if those files are missing. Later edits stay in that gitignored folder.
 
 From a checkout, the same server starts with no subcommand. It opens a browser. `--no-browser` skips that.
 
@@ -182,7 +182,7 @@ uv tool install "git+https://github.com/Hapenkoodi/investment-signals"
 investment-signals
 ```
 
-`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. To try it from another computer on a home network, start it with `--host` and this machine's home network address, or `--host 0.0.0.0` for every network it is on, and allow only that computer's address to the port in the firewall. `http://127.0.0.1:8000` keeps working on this machine in both cases. The dashboard has no login yet, so anyone who can reach the port can read the portfolio. The interface is in English and follows [docs/design.md](docs/design.md): a dark theme by default, a light theme kept in the browser, KPI cards, and green or red only for gains and losses. Navigation is Portfolio, Watchlist, Runs, and Settings. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
+`uv run investment-signals web` is the same server. Open `http://127.0.0.1:8000`. To use it from another device, see [Use it from another device](#use-it-from-another-device). The interface is in English and follows [docs/design.md](docs/design.md): a dark theme by default, a light theme kept in the browser, KPI cards, and green or red only for gains and losses. Navigation is Portfolio, Watchlist, Runs, and Settings. Choose Fake to run without an API key. Poe is listed only when `POE_API_KEY` is set; otherwise the option is disabled and the page says why. With Poe, the form lists `Claude-Haiku-5.5` (the default), `Claude-Sonnet-5.5`, `Gemini-4-Hydrogen`, `Gemini-3.8-Flash`, `GPT-5.4`, and `Claude-Sonnet-4.5`, plus `POE_MODEL` when that name is not already in the list. `POE_MODELS` replaces the default list with a comma-separated set. A typed bot name is used for that run only and is stored on the run. Fake leaves the bot fields disabled. A Poe run also needs `POE_MONTHLY_POINT_LIMIT`. Before it starts, the app sums `cost_points` from `GET https://api.poe.com/usage/points_history` for the current UTC month and stops with a message when that sum is already at the limit. The next call's points are not known in advance, so the cap is the points already spent. The fake provider does not call Poe.
 
 ![Dashboard with holdings, tax estimate, and harvest notes](docs/screenshots/dashboard.png)
 
@@ -260,7 +260,13 @@ Each holding and watchlist name has its own page: what the company does, its ind
 
 `investment-signals weekly` writes a brief and prints a short message about it: the summary, the number of alerts, the company dates of the next seven days, and a link. A scheduler you already have runs it once a week and sends the message to your phone. [docs/weekly.md](docs/weekly.md) shows the job for OpenClaw and Telegram. The message has no amounts or weights, but it can name companies you own.
 
-Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, whether a brief is written at start, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, whether briefs include company dates and releases, the address in the weekly message, the theme default, the display currency, and the comparison index. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server binds to `127.0.0.1` unless `--host` says otherwise.
+The portfolio page shows which holdings are rising or falling against their 50-day and 200-day averages, and what is new in the last five sessions, such as a new 52-week high. The page of a security has the same figures. The code computes them from the saved prices. They describe the past and are not investment advice.
+
+Under Allocation the same page shows how much of the portfolio is priced in other currencies, how each rate has moved in twelve months, and what a fall of 10% would do to the value. A fund priced in euros can own companies in other currencies. That is said on the page but not guessed.
+
+The Alerts page under Portfolio has three kinds of limits: the weight of a holding, its fall from the highest close of the last twelve months, and the target price of a watchlist name. `investment-signals alerts` checks them and prints a message only when something new is crossed, so a scheduler can run it every day. Code compares the figures. With Poe, a model may add one sentence without figures. A figure with a missing or old price is not checked, and the message says so once. The limits are saved in `data/private/alerts.yaml` and `data/private/watchlist.yaml` and are never in the message. [docs/alerts.md](docs/alerts.md) shows the job for OpenClaw and Telegram. An alert is not investment advice and not an order.
+
+Settings live in `data/private/settings.yaml`. Precedence is environment variable, then that file, then the code default. `POE_REASONING_EFFORT` is the exception: if the variable is set, even to an empty string, the file is not used and an empty value omits the field. The page edits the default provider, whether a brief is written at start, Poe model and model list, monthly point cap, reasoning effort, web search, market source (`fixture` or `yfinance`), whether briefs include the watchlist, whether briefs include company dates and releases, the dashboard address in the messages to a phone, the theme default, the display currency, and the comparison index. With `yfinance`, closes and fundamentals are saved in `data/private/prices.sqlite`. The dashboard opens from that file and shows the date of the saved prices. A refresh runs in parallel in the background, and the saved prices remain when the machine is offline. Totals are calculated in EUR. USD or SEK divides by the latest euros-per-unit rate. Tax figures stay in EUR. `POE_API_KEY` is never typed or shown. The page only says whether the variable is set. Form posts send a token that must match an HttpOnly cookie. The server binds to `127.0.0.1` unless `--host` says otherwise. The page also tells whether a password is on, and has the button to log out.
 
 The default provider is automatic: Poe when `POE_API_KEY` is set, and the fake provider otherwise. With Poe and a monthly point cap, the dashboard writes one brief when it starts. A second start on the same day does not write another, so restarts do not spend points. Settings turns this off.
 
@@ -276,12 +282,50 @@ The default provider is automatic: Poe when `POE_API_KEY` is set, and the fake p
 | Market source | `INVESTMENT_MARKET` |
 | Watchlist in briefs | `INVESTMENT_INCLUDE_WATCHLIST` |
 | Company dates and releases | `INVESTMENT_COMPANY_FEED` |
-| Dashboard address in the weekly message | `INVESTMENT_DASHBOARD_URL` |
+| Dashboard address in the messages to a phone | `INVESTMENT_DASHBOARD_URL` |
 | Theme default | `INVESTMENT_THEME` |
 | Display currency | `INVESTMENT_BASE_CURRENCY` |
 | Comparison index | `INVESTMENT_BENCHMARK` (`msci_world`, `sp500`, `omx_helsinki`, `omxh25`, or `none`) |
 
 Web search stays off unless the variable or the file turns it on. On asks the bot to fetch pages. That text is untrusted and can spend extra points. It was not checked against a live bot. The static demo shows the fictional watchlist and a read-only settings page. It does not save either file.
+
+### Use it from another device
+
+1. Set a password on the machine that runs the dashboard. It needs at least 12 characters. Only a scrypt hash of it is saved, in `data/private/password-hash`.
+
+   ```bash
+   uv run investment-signals password
+   ```
+
+2. Start the dashboard with `--host` and this machine's home network address, or `--host 0.0.0.0` for every network it is on. Without a password it does not start. `http://127.0.0.1:8000` keeps working on this machine in both cases.
+
+   ```bash
+   uv run investment-signals web --host 0.0.0.0
+   ```
+
+3. Allow only your own devices to the port in the firewall.
+
+The password is then asked for on this machine too. You are logged out after 12 hours without use, after 7 days at most, and when the dashboard restarts. Five wrong passwords from one address stop the tries from there for up to 15 minutes. `investment-signals password` again changes the password and logs out every browser, and `--remove` removes it.
+
+The address is plain `http`, so someone on the same network could read the traffic. Use it on a home network you trust. From elsewhere, use a VPN such as [Tailscale](https://tailscale.com/), and do not open the port to the internet.
+
+![The login page at 390 pixels wide](docs/screenshots/login-390.png)
+
+### Back up and restore
+
+Everything of your own is in `data/private/`: the portfolio, trades, settings, saved prices, and runs. Stop the dashboard first, so that no file is half written. The archive has your holdings, so keep it encrypted. This asks for a passphrase:
+
+```bash
+tar -cz -C data private | gpg --symmetric --output investment-signals-backup.tar.gz.gpg
+```
+
+To restore, move the current `data/private/` aside, unpack, and start the dashboard:
+
+```bash
+gpg --decrypt investment-signals-backup.tar.gz.gpg | tar -xz -C data
+```
+
+Keys are in `.env`, which is not in this backup.
 
 ## Sample brief
 
@@ -430,8 +474,8 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 
 - **v0.1–v0.4.** Done. The core, the tax section, the local dashboard, the public demo, charts, the agent timeline, broker CSV import, the Poe point cap, and ETF and fund support.
 - **v0.6. Done.** "Käyttöliittymän uudistus ja analyysi": the design in [docs/design.md](docs/design.md), an English interface, the watchlist, settings, a recorded live brief, and per-stock financial and risk indicators.
-- **v0.7. In progress.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, 0.7.8 adds links to the page of each company and a review file for another AI, 0.7.9 adds the calendar and the company releases, 0.7.10 adds the weekly message to a phone, and 0.7.11 puts the pages in a clearer order. The rest follows as 0.7.12, 0.7.13, and so on: price and risk alerts, and more signals. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
-- **v1.0.** A login for the dashboard. It is the last step before 1.0. The number 0.8 is not used.
+- **v0.7. Done.** "Arkikäyttö": 0.7.0 adds the sale simulator on the Tax page, 0.7.1 adds sale suggestions, 0.7.2 adds the total return and a comparison index, 0.7.3 adds the Prices page for ISINs and fund prices, 0.7.5 adds a daily brief at start and company facts for the suggestions, 0.7.6 says what each suggested company does, 0.7.7 adds target weights with a calculator for new money, 0.7.8 adds links to the page of each company and a review file for another AI, 0.7.9 adds the calendar and the company releases, 0.7.10 adds the weekly message to a phone, 0.7.11 puts the pages in a clearer order, 0.7.12 adds price and risk alerts, 0.7.13 adds price trends, and 0.7.14 adds currency risk. The MCP server for the portfolio tools is done in 0.6.10. The items moved here from the old v0.6 list are done in 0.6.16–0.6.19: a market-sentiment gauge, mention trends, and watchlist suggestions.
+- **v1.0. Done.** A login for the dashboard, which is what makes it usable from other devices. The number 0.8 is not used.
 - **v1.1–v1.5.** In order: a security master, data quality and lineage, an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
 - **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.

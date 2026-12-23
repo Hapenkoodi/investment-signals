@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from fi_tax import load_transactions
@@ -27,6 +28,7 @@ from fi_tax.models import Transaction
 from investment_signals import __version__
 from investment_signals.core.llm import poe_model_choices
 from investment_signals.core.storage import RunRecord, RunStore, SpanRecord
+from investment_signals.plugins.investing.alerts import AlertError, move_limits
 from investment_signals.plugins.investing.benchmarks import BENCHMARKS
 from investment_signals.plugins.investing.benchmarks import DEFAULT as DEFAULT_BENCHMARK
 from investment_signals.plugins.investing.feeds import FeedError
@@ -56,6 +58,7 @@ from investment_signals.settings import (
     save_stored,
     try_stored,
 )
+from investment_signals.web.alerts import crossed_count, load_alerts_page, save_alert_form
 from investment_signals.web.calendar_page import (
     load_calendar_page,
     refresh_company_feeds,
@@ -83,8 +86,10 @@ from investment_signals.web.ledger import (
     update_holding,
 )
 from investment_signals.web.links import StockPages, stock_href, stock_link
+from investment_signals.web.login import COOKIE as SESSION_COOKIE
+from investment_signals.web.login import Login, LoginGate, TooManyTries, safe_next, set_session
 from investment_signals.web.mentions import cached_marks, load_mention
-from investment_signals.web.paths import WebPaths, targets_path
+from investment_signals.web.paths import WebPaths, alerts_path, password_path, targets_path
 from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
@@ -150,6 +155,8 @@ _NEW_TRADE = {
 }
 # The rest of a long history is behind a link on the page.
 _RECENT_TRADES = 25
+# A password of the greatest length, the token, and the address to return to fit well in this.
+_LOGIN_FORM_BYTES = 16 * 1024
 
 
 def _whole(value: object) -> object:
@@ -214,10 +221,15 @@ templates.env.globals["stock_link"] = stock_link
 templates.env.globals["stock_href"] = stock_href
 
 
-def create_app(paths: WebPaths) -> FastAPI:
-    """Build the app around one set of local files."""
+def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
+    """Build the app around one set of local files.
 
-    app = FastAPI(title="Investment Signals", version=__version__, docs_url=None, redoc_url=None)
+    ``host`` is the address it will listen on. It decides whether a password is a must.
+    """
+
+    app = FastAPI(title="Investment Signals", version=__version__, openapi_url=None)
+    login = Login(password_path(paths), host=host)
+    app.add_middleware(LoginGate, login=login)
     app.mount("/static", StaticFiles(directory=str(_ROOT / "static")), name="static")
     app.state.pending_imports = {}
     jobs = JobBook(paths)
@@ -248,6 +260,59 @@ def create_app(paths: WebPaths) -> FastAPI:
         if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
             return page(request, "missing.html", status=404, title="Not found")
         return await http_exception_handler(request, exc)
+
+    def login_page(request: Request, target: str, error: str = "", status: int = 200) -> Response:
+        return page(
+            request,
+            "login.html",
+            status=status,
+            title="Log in",
+            bare=True,
+            next=safe_next(target),
+            has_password=login.has_password(),
+            error=error,
+        )
+
+    @app.get("/login", response_class=HTMLResponse)
+    def login_form(request: Request) -> Response:
+        target = request.query_params.get("next", "/")
+        if not login.is_on() or login.is_valid(request.cookies.get(SESSION_COOKIE, "")):
+            return RedirectResponse(safe_next(target), status_code=303)
+        return login_page(request, target)
+
+    @app.post("/login")
+    async def log_in(request: Request) -> Response:
+        # The only form that is open to anyone, so its size is checked before it is read.
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or int(size) > _LOGIN_FORM_BYTES:
+            return Response(status_code=413)
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        target = safe_next(str(form.get("next", "/")))
+        address = request.client.host if request.client else ""
+        try:
+            token = await run_in_threadpool(login.start, address, str(form.get("password", "")))
+        except TooManyTries as exc:
+            minutes = -(-exc.seconds // 60)
+            message = f"Too many wrong passwords. Try again in {minutes} min."
+            response = login_page(request, target, message, status=429)
+            response.headers["Retry-After"] = str(exc.seconds)
+            return response
+        if token is None:
+            return login_page(request, target, "Wrong password.", status=401)
+        response = RedirectResponse(target, status_code=303)
+        set_session(request, response, token)
+        return response
+
+    @app.post("/logout")
+    async def log_out(request: Request) -> Response:
+        if not matches(request, await request.form()):
+            return _expired(request)
+        login.end(request.cookies.get(SESSION_COOKIE, ""))
+        response = RedirectResponse("/login", status_code=303)
+        response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="strict")
+        return response
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard(request: Request) -> HTMLResponse:
@@ -281,6 +346,7 @@ def create_app(paths: WebPaths) -> FastAPI:
                 enabled=stored.import_reminder,
             ),
             mention_marks=cached_marks(paths),
+            crossed_limits=crossed_count(paths),
         )
 
     @app.get("/tax", response_class=HTMLResponse)
@@ -542,9 +608,11 @@ def create_app(paths: WebPaths) -> FastAPI:
                 },
                 ask_combine=isinstance(exc, CombineError),
             )
-        # The link itself is done. A targets file that cannot be read says so on its own page.
+        # The link itself is done. A file that cannot be read says so on its own page.
         with contextlib.suppress(TargetError):
             move_target(targets_path(paths), text("key"), linked)
+        with contextlib.suppress(AlertError):
+            move_limits(alerts_path(paths), text("key"), linked)
         return RedirectResponse("/prices?done=linked", status_code=303)
 
     @app.post("/prices")
@@ -628,6 +696,49 @@ def create_app(paths: WebPaths) -> FastAPI:
             return targets_page(request, by, amount, str(exc), dict(zip(keys, values, strict=True)))
         query = urlencode({"by": by, "done": "saved"} | ({"amount": amount} if amount else {}))
         return RedirectResponse(f"/targets?{query}", status_code=303)
+
+    def alerts_page(
+        request: Request, error: str = "", typed: dict[tuple[str, str], str] | None = None
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "alerts.html",
+            status=400 if error else 200,
+            title="Alerts",
+            nav="portfolio",
+            sub="alerts",
+            view=load_alerts_page(paths, typed=typed),
+            error=error,
+            done=request.query_params.get("done", ""),
+        )
+
+    @app.get("/alerts", response_class=HTMLResponse)
+    def alerts(request: Request) -> HTMLResponse:
+        return alerts_page(request)
+
+    @app.post("/alerts")
+    async def save_alerts(request: Request) -> Response:
+        form = await request.form()
+        if not matches(request, form):
+            return _expired(request)
+        keys, weights, drops, watched, prices = (
+            [str(item) for item in form.getlist(name)]
+            for name in ("key", "weight", "drop", "watched", "price")
+        )
+        if not len(keys) == len(weights) == len(drops) or len(watched) != len(prices):
+            return alerts_page(request, "The form was incomplete. Nothing was saved.")
+        try:
+            save_alert_form(
+                paths,
+                list(zip(keys, weights, drops, strict=True)),
+                list(zip(watched, prices, strict=True)),
+            )
+        except (AlertError, WatchlistError) as exc:
+            typed = {("weight", key): text for key, text in zip(keys, weights, strict=True)}
+            typed |= {("drop", key): text for key, text in zip(keys, drops, strict=True)}
+            typed |= {("target", key): text for key, text in zip(watched, prices, strict=True)}
+            return alerts_page(request, str(exc), typed)
+        return RedirectResponse("/alerts?done=saved", status_code=303)
 
     def calendar_page(
         request: Request, error: str = "", typed: dict[str, str] | None = None
@@ -872,6 +983,7 @@ def create_app(paths: WebPaths) -> FastAPI:
     def settings(request: Request) -> HTMLResponse:
         context = _settings_context(paths)
         context["saved"] = request.query_params.get("saved") == "1"
+        context["login_on"] = login.is_on()
         return page(request, "settings.html", title="Settings", nav="settings", **context)
 
     @app.post("/settings")
@@ -887,6 +999,7 @@ def create_app(paths: WebPaths) -> FastAPI:
             context = _settings_context(paths)
             context["error"] = message
             context["saved"] = False
+            context["login_on"] = login.is_on()
             return page(
                 request,
                 "settings.html",

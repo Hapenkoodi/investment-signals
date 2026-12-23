@@ -1,6 +1,7 @@
 """Live dashboard figures. None of them come from the model."""
 
 import contextlib
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -8,7 +9,9 @@ from decimal import Decimal
 from fi_tax import calculate_taxes, load_transactions
 from fi_tax.errors import TaxInputError
 from fi_tax.models import is_equity_savings_account
+from investment_signals.plugins.investing.alerts import FRESH_DAYS
 from investment_signals.plugins.investing.benchmarks import Benchmark, benchmark
+from investment_signals.plugins.investing.currency_risk import CurrencyRisk, currency_risk
 from investment_signals.plugins.investing.dividends import dividend_forecast
 from investment_signals.plugins.investing.fees import fund_costs
 from investment_signals.plugins.investing.lookthrough import (
@@ -21,18 +24,23 @@ from investment_signals.plugins.investing.manual_prices import (
     mark_portfolio,
 )
 from investment_signals.plugins.investing.market import MarketData, MarketDataError, build_market
-from investment_signals.plugins.investing.models import Portfolio, RiskReport
+from investment_signals.plugins.investing.models import Bar, Holding, Portfolio, RiskReport
 from investment_signals.plugins.investing.portfolio import PortfolioError, load_portfolio
 from investment_signals.plugins.investing.positions import read_trades
 from investment_signals.plugins.investing.price_store import (
     REFRESH_DAYS,
     DiskMarket,
     PriceStore,
+    refresh_store,
     schedule_price_refresh,
+    yfinance_bars,
+    yfinance_history,
+    yfinance_info,
 )
 from investment_signals.plugins.investing.risk import RiskError, compute_risk, euro_value_series
 from investment_signals.plugins.investing.sentiment import SentimentGauge, market_gauge
 from investment_signals.plugins.investing.tax_view import build_tax_view
+from investment_signals.plugins.investing.trends import FALLING, MIXED, RISING, price_trend
 from investment_signals.plugins.investing.watchlist import WatchlistError, load_watchlist
 from investment_signals.settings import SettingsError, effective_settings, try_stored
 from investment_signals.web import periods
@@ -113,6 +121,35 @@ class HoldingRow:
 
 
 @dataclass(frozen=True)
+class CurrencyRow:
+    """One currency, or the sum of them. An unknown rate change is empty."""
+
+    currency: str
+    value: str
+    share: str
+    rate_change: str
+    rate_class: str
+    effect: str
+    effect_share: str
+
+
+@dataclass(frozen=True)
+class TrendRow:
+    """The price trend of one holding. A figure the history is too short for is empty."""
+
+    ticker: str
+    name: str
+    state: str
+    quarter: str
+    quarter_class: str
+    versus_long: str
+    long_class: str
+    versus_high: str
+    changes: str
+    as_of: str
+
+
+@dataclass(frozen=True)
 class Dashboard:
     name: str
     as_of: str
@@ -154,6 +191,11 @@ class Dashboard:
     gauge_width: str = "0"
     gauge_note: str = ""
     gauge_rows: tuple[GaugeRow, ...] = ()
+    trend_rows: tuple[TrendRow, ...] = ()
+    trend_summary: str = ""
+    currency_rows: tuple[CurrencyRow, ...] = ()
+    currency_summary: str = ""
+    currency_funds: str = ""
 
 
 def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
@@ -172,6 +214,9 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
     )
+    # Before the prices are trimmed, because an average needs more than a short period.
+    trend_rows = _trend_rows(priced, prices)
+    saved_fx = fx
     chosen = periods.parse(period)
     requested = periods.start_of(chosen, periods.latest_day(prices, date.today()))
     prices, fx = periods.trim_all(prices, fx, requested)
@@ -248,6 +293,11 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
                     instrument=instrument_label(source.instrument),
                 )
             )
+    currencies = (
+        currency_risk(risk.holdings, priced, portfolio.cash_eur, saved_fx)
+        if risk is not None
+        else CurrencyRisk()
+    )
     window = "—"
     return_class = "flat"
     window_label = "Change"
@@ -374,7 +424,94 @@ def load_dashboard(paths: WebPaths, period: str = periods.DEFAULT) -> Dashboard:
         gauge_width="0" if gauge.score is None else str(gauge.score),
         gauge_note=gauge_note,
         gauge_rows=gauge_rows,
+        trend_rows=trend_rows,
+        trend_summary=_trend_summary(trend_rows, len(portfolio.holdings)),
+        currency_rows=_currency_rows(currencies, rate, code),
+        currency_summary="" if risk is None else _currency_summary(currencies),
+        currency_funds=percent(currencies.euro_funds) if currencies.euro_funds else "",
     )
+
+
+def _currency_rows(found: CurrencyRisk, rate: float, code: str) -> tuple[CurrencyRow, ...]:
+    rows = [
+        CurrencyRow(
+            currency=row.currency,
+            value=money(row.value_eur / rate, code=code),
+            share=percent(row.share),
+            rate_change=_change(row.rate_change),
+            rate_class=_tone(row.rate_change or 0),
+            effect=money(row.effect_eur / rate, signed=True, code=code),
+            effect_share=percent(row.effect, signed=True),
+        )
+        for row in found.rows
+    ]
+    if len(rows) > 1:
+        rows.append(
+            CurrencyRow(
+                currency="Together",
+                value=money(sum(row.value_eur for row in found.rows) / rate, code=code),
+                share=percent(found.share),
+                rate_change="",
+                rate_class="flat",
+                effect=money(found.effect_eur / rate, signed=True, code=code),
+                effect_share=percent(found.effect, signed=True),
+            )
+        )
+    return tuple(rows)
+
+
+def _currency_summary(found: CurrencyRisk) -> str:
+    if not found.rows:
+        return "Every holding is priced in euros."
+    return (
+        f"{percent(found.share)} of the portfolio, cash included, "
+        "is priced in other currencies than the euro."
+    )
+
+
+def _trend_rows(
+    holdings: Sequence[Holding], prices: Mapping[str, Sequence[Bar]]
+) -> tuple[TrendRow, ...]:
+    """One row for each holding with a price history, the ones with news first."""
+
+    latest = periods.latest_day(prices, date.min)
+    rows = []
+    for holding in holdings:
+        trend = price_trend(prices.get(holding.ticker, ()))
+        if trend.as_of is None:
+            continue
+        # The last five sessions of a name that stopped trading are not news.
+        fresh = trend.as_of >= latest - timedelta(days=FRESH_DAYS)
+        rows.append(
+            TrendRow(
+                ticker=holding.ticker,
+                name=holding.name,
+                state=trend.state,
+                quarter=_change(trend.quarter),
+                quarter_class=_tone(trend.quarter or 0),
+                versus_long=_change(trend.versus_long),
+                long_class=_tone(trend.versus_long or 0),
+                versus_high=_change(trend.versus_high),
+                changes="; ".join(trend.changes) if fresh else "",
+                as_of=trend.as_of.isoformat(),
+            )
+        )
+    return tuple(sorted(rows, key=lambda row: not row.changes))
+
+
+def _change(value: float | None) -> str:
+    return "" if value is None else percent(value, signed=True)
+
+
+def _trend_summary(rows: Sequence[TrendRow], holdings: int) -> str:
+    counts = [
+        (sum(row.state == RISING for row in rows), "rising"),
+        (sum(row.state == FALLING for row in rows), "falling"),
+        (sum(row.state == MIXED for row in rows), "mixed"),
+        (holdings - sum(bool(row.state) for row in rows), "without enough price history"),
+    ]
+    text = ", ".join(f"{count} {word}" for count, word in counts if count)
+    return f"{text}." if text else ""
 
 
 def _gauge_rows(gauge: SentimentGauge) -> tuple[GaugeRow, ...]:
@@ -588,14 +725,16 @@ def view_portfolio(paths: WebPaths) -> Portfolio:
         return portfolio
 
 
-def marked_holdings(paths: WebPaths) -> tuple[Portfolio, RiskReport | None, list[str]]:
+def marked_holdings(
+    paths: WebPaths, market: MarketData | None = None
+) -> tuple[Portfolio, RiskReport | None, list[str]]:
     """The portfolio, its marked holdings, and the tickers without a price.
 
     Raises ``PortfolioError``, ``MarketDataError``, or ``RiskError``.
     """
 
     portfolio = view_portfolio(paths)
-    market = open_market(paths)
+    market = market or open_market(paths)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
         portfolio, market, book
@@ -639,6 +778,30 @@ def open_market(paths: WebPaths) -> MarketData:
         return build_market(kind, paths.market_dir)
     store = PriceStore(price_store_path(paths))
     schedule_price_refresh(store, _refresh_names(paths), _refresh_currencies(paths, store))
+    return DiskMarket(store)
+
+
+def refreshed_market(paths: WebPaths) -> MarketData:
+    """The same market after its prices are fetched, for a command that can wait.
+
+    A price that cannot be fetched keeps its saved history, with its old date.
+    """
+
+    kind = dashboard_market(paths)
+    if kind != "yfinance":
+        return build_market(kind, paths.market_dir)
+    store = PriceStore(price_store_path(paths))
+    today = date.today()
+    refresh_store(
+        store,
+        _refresh_names(paths),
+        _refresh_currencies(paths, store),
+        start=today - timedelta(days=REFRESH_DAYS),
+        end=today,
+        fetch_bars=yfinance_bars,
+        fetch_info=yfinance_info,
+        fetch_history=yfinance_history,
+    )
     return DiskMarket(store)
 
 

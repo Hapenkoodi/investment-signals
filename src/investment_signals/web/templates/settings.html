@@ -172,15 +172,15 @@
       </div>
     </section>
     <section class="panel">
-      <h2>Weekly message</h2>
+      <h2>Messages to a phone</h2>
       <div class="field">
         <label>Address of this dashboard on your phone
           <input name="dashboard_url" value="{{ stored.dashboard_url }}" maxlength="200" inputmode="url" placeholder="http://192.0.2.10:8000">
         </label>
         <div class="field-help">
           {% if overrides.dashboard_url %}<p class="note override">{{ overrides.dashboard_url }} overrides the address saved here.</p>{% endif %}
-          <p class="note">The message links to the brief at this address. Leave empty to send no link.</p>
-          <p class="note">The command <code>investment-signals weekly</code> writes a brief and prints a short message about it. A scheduler you already have, such as OpenClaw, runs it once a week and sends the message to your phone. The message has the summary, the number of alerts, and the dates of the coming week, but no amounts or weights.</p>
+          <p class="note">The weekly message links to the brief at this address, and an alert to the Alerts page. Leave empty to send no link.</p>
+          <p class="note">The command <code>investment-signals weekly</code> writes a brief and prints a short message about it. A scheduler you already have, such as OpenClaw, runs it once a week and sends the message to your phone. The message has the summary, the number of alerts, and the dates of the coming week, but no amounts or weights. <code>investment-signals alerts</code> does the same for the limits on the <a href="/alerts">Alerts page</a>, only when something is new.</p>
         </div>
       </div>
     </section>
@@ -228,5 +228,19 @@
     </section>
     <div class="save-bar"><button type="submit">Save settings</button></div>
   </form>
+  <section class="panel" id="login">
+    <h2>Login</h2>
+    {% if login_on %}
+    <p>A password is on. You are logged out after 12 hours without use, after 7 days at most, and when the dashboard restarts.</p>
+    <form method="post" action="/logout">
+      {% include "csrf.html" %}
+      <button type="submit" class="secondary">Log out</button>
+    </form>
+    <p class="note">To change the password, run <code>investment-signals password</code> on the machine that runs the dashboard. That logs out every browser.</p>
+    {% else %}
+    <p>No password is set. The dashboard answers only on this machine.</p>
+    <p class="note">To use it from another device, run <code>investment-signals password</code> first, and then start the dashboard with <code>--host</code>.</p>
+    {% endif %}
+  </section>
   {% endif %}
 {% endblock %}

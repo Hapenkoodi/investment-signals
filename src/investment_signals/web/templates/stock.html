@@ -22,6 +22,13 @@
       {{ about(stock.company) }}
     </section>
     <section class="indicator-grid">
+      <article class="panel wide" id="trend">
+        <h2>Price trend</h2>
+        <p>{% if stock.trend_state %}<strong>{{ stock.trend_state }}.</strong> {% endif %}{{ stock.trend_detail }}</p>
+        {% if stock.trend_changes %}<p>New in the last five sessions: {{ stock.trend_changes | join("; ") }}.</p>{% endif %}
+        {{ stock.trend | indicator_table }}
+        <p class="note">From daily closes. The source adjusts them for dividends and splits, so a high or a low can differ from the one an exchange shows. A figure stays blank when the history is too short. A trend describes the past. It is not investment advice.</p>
+      </article>
       <article class="panel">
         <h2>Financials</h2>
         {{ stock.financial | indicator_table }}

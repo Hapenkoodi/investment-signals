@@ -7,6 +7,58 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.0.0] - 2026-12-23
+
+The first complete version. The dashboard can be used from other devices in a home network, behind a password.
+
+### Added
+
+- A login. `investment-signals password` sets the password, changes it, and removes it with `--remove`. When a password is set, every page asks for it, on this machine too. Settings shows whether it is on and has a button to log out.
+- README sections on using the dashboard from another device, and on backing up and restoring your own files.
+
+### Changed
+
+- **`--host` with any address other than this machine's own needs a password.** Without one the dashboard does not start, and it says which command to run. Before this version it printed a warning and started.
+
+### Fixed
+
+- On Settings, the field for the address of the dashboard was stretched as tall as the text next to it.
+
+### Security
+
+- Only a salted scrypt hash of the password is saved. Sessions end after 12 hours without use, after 7 days at most, on logging out, and on a restart. Five wrong passwords from one address stop the tries from there for up to 15 minutes.
+- Without a password the dashboard answers only to `127.0.0.1`, `localhost`, and `::1`, so a web site cannot reach it under a name of its own.
+- The list of the dashboard's addresses at `/openapi.json` is off.
+
+## [0.7.14] - 2026-12-23
+
+### Added
+
+- Currency risk. Under Allocation, the portfolio page shows the share of the portfolio in each currency other than the euro, how its rate has moved in twelve months, and what a fall of 10% against the euro would do to the value. The review file has the same table, without amounts unless they are asked for.
+- The page tells how much of the portfolio is in funds priced in euros, because they can own companies in other currencies. Those currencies are not estimated.
+
+## [0.7.13] - 2026-12-23
+
+### Added
+
+- Price trends. The portfolio page tells which holdings are rising, falling, or mixed against their 50-day and 200-day averages, and what is new in the last five sessions: a crossed average, or a new 52-week high or low. The table of every holding is folded.
+- The page of a security has the same figures, the watchlist has the trend under the period change, and the review file has a table of them.
+
+A figure stays blank when the price history is too short. A trend describes the past. It is not a forecast or investment advice. The figures are not given to the model that writes the brief.
+
+## [0.7.12] - 2026-12-23
+
+### Added
+
+- Price and risk alerts. The new Alerts page under Portfolio has a limit for the weight of a holding, a limit for its fall from the highest close of the last twelve months, and the target prices of the watchlist. It shows what is crossed now and what cannot be checked.
+- `investment-signals alerts` fetches the prices, checks the limits, and prints a short message only when something is new. A scheduler you already have sends it. [docs/alerts.md](docs/alerts.md) shows how to get it to Telegram with OpenClaw.
+- A line on the portfolio page when a limit is crossed.
+- The target price of a watchlist name can be changed without removing the name.
+
+### Security
+
+- The message has the name of the security and the market price or fall. It has no limit, target price, weight, or amount. The limits are saved in `data/private/alerts.yaml` and are not given to the model.
+
 ## [0.7.11] - 2026-12-23
 
 ### Changed

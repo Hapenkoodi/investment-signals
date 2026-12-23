@@ -32,15 +32,21 @@ Every label in the dashboard, the demo, and the brief page is English. Tax rules
 
 ## Per-stock indicators
 
-A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA, profit margin, revenue growth, debt to equity) are copied from the market source. Risk figures (volatility, max drawdown, 1-day 95% VaR, beta) are calculated from daily closes. Volatility uses the same 252-day sample standard deviation as the portfolio. VaR is the nearest-rank historical loss and stays blank below 20 returns. Beta is the sample OLS slope against the other holdings' euro value, or against the whole book for a name that is only on the watchlist. A missing input is a blank. The source column is a short label, such as "Demo data (fictional)" or "Price history", and the date stays on one line. The method for each risk figure sits in the card note and in a tooltip. The page does not estimate a figure the source did not provide, and it does not include a trend threshold or a market gauge.
+A holding or a watchlist name has its own page. Financial ratios (P/E, EV/EBITDA, profit margin, revenue growth, debt to equity) are copied from the market source. Risk figures (volatility, max drawdown, 1-day 95% VaR, beta) are calculated from daily closes. Volatility uses the same 252-day sample standard deviation as the portfolio. VaR is the nearest-rank historical loss and stays blank below 20 returns. Beta is the sample OLS slope against the other holdings' euro value, or against the whole book for a name that is only on the watchlist. A missing input is a blank. The source column is a short label, such as "Demo data (fictional)" or "Price history", and the date stays on one line. The method for each risk figure sits in the card note and in a tooltip. The page does not estimate a figure the source did not provide, and it does not include a market gauge.
+
+The price trend compares the last close with its 50-day and 200-day averages, with the close three months earlier, and with the highest and lowest close of the last 52 weeks. It is rising when the price is above the 50-day average and that is above the 200-day average, falling when both are the other way round, and mixed otherwise. The figures are blank when the history is too short: the 200-day average needs 200 closes, and the high and the low need 52 weeks. The portfolio page has the trends of every holding and tells what is new in the last five sessions: a price that crossed its 200-day average, a 50-day average that crossed the 200-day average, and a new 52-week high or low. The chosen period does not change them. The closes are the saved ones, which the source adjusts for dividends and splits, so a high can differ from the one an exchange shows. A brief does not have the trends, because it fetches a shorter price window. The code computes everything, and a trend is not a forecast or a recommendation.
 
 ## Look-through
 
 A fund or ETF is split by country and by sector when an allocation is known. The price source is used when it has a split. A split entered on the holding is used only for a dimension the source does not provide. The sector chart, the country chart, and the sector alert use that opened exposure. A fund with no sector split stays in the ETF or Fund group. A missing country is Unknown. Nothing is filled in by guessing.
 
+## Currency risk
+
+The portfolio page groups the holdings by the currency they are priced in. The shares are of the whole portfolio, cash included, and cash is in euros. The effect of a 10% fall is the value in that currency times 10%, with share prices unchanged. The change of a rate in twelve months comes from the saved rates and is blank when they are shorter. The chosen period does not change these figures. A fund priced in euros can own companies in other currencies, or be hedged. Neither is known from its countries, so the page tells the share of such funds and does not estimate their currencies.
+
 ## Page order
 
-A page starts with what is looked at most often. The portfolio page goes from the key figures and the summary to performance, holdings, and allocation, then to tax, dividends, and costs. Market sentiment is last, because it is not about the portfolio. Forms and long explanations come after the figures, and what is seldom needed is folded. A brief has its alerts right after the summary. A brief saved by an older version keeps the order it was written in.
+A page starts with what is looked at most often. The portfolio page goes from the key figures and the summary to performance, holdings, price trends, and allocation, then to tax, dividends, and costs. Market sentiment is last, because it is not about the portfolio. Forms and long explanations come after the figures, and what is seldom needed is folded. A brief has its alerts right after the summary. A brief saved by an older version keeps the order it was written in.
 
 A table with four or more columns becomes cards on a phone. A shorter one stays a table. `tests/test_page_layout.py` checks the order.
 
@@ -82,6 +88,16 @@ A brief shows the dates of the next 90 days and the releases of the last 14 days
 
 The message is read from the saved brief. The headline and the sentences are the model's. The alert counts and the dates come from the parts code wrote. Amounts, weights, and returns are left out, because a chat service can read the message. The model's text loses its markup, and a sentence with a link, a host name, a `MEDIA:` reference, or an instruction is left out. A failed run is a message too, so a quiet week and a broken job do not look the same. It gives the reason only when this app wrote it. Another error can quote the model or the portfolio, so it stays in the log.
 
+## Price and risk alerts
+
+`plugins/investing/alerts.py` has the rules, and `web/alerts.py` has the page and the message. A target price is reached when the last close is at or below it. A weight or a fall is crossed when it is at or above its limit. The weight is the one on the portfolio page, a share of the whole with cash. The fall is counted from the highest close of the last twelve months.
+
+A crossed limit is told once and remembered in `alerts-told.json`. It is told again only after the figure has moved back by 3 percent of the limit, or when the limit is changed. Otherwise a price that swings around its limit would send a message every day. The memory is saved after the message is printed, so a crash repeats an alert and does not lose it.
+
+A missing price is never estimated. A price more than seven days old crosses nothing. When any holding has no price at all, no weight is checked, because the others would look too large. Such a gap is told once as well, so silence does not hide it.
+
+The message follows the rule of the weekly one: public market figures only. The weight, the limits, and the target prices are on the page. The sentence of the model is optional. It gets the names, what happened in words, and the titles of recent releases as untrusted text. It is dropped if it has a figure, a link, or an instruction, and the alert is sent without it.
+
 ## Company facts on the page of a name
 
 The page of a holding or a watchlist name starts with the same facts and description as the card of a watchlist suggestion. With live prices they are saved in `prices.sqlite` by the background refresh, and an answer with only a part of the facts keeps the saved ones. A gap can be filled from a saved suggestion of the same source. The description is the price source's own text, shown as text, and is not given to a model.
@@ -111,6 +127,10 @@ With live prices the candidates come from Yahoo's screener, one request per regi
 The name of a suggestion opens a card with facts about the company. They come from the same answer that gave the ratios, so the picked names need no further request, and they are saved with the day. The first sentence of the description is also in the list itself, under the industry, because a sector alone does not say what a company does. The source sometimes answers with only a part of the facts. A name saved without a description is therefore read again in the background, a moment later and then at most once an hour, and only the gaps are filled. The description is the source's own text: it is shortened to whole sentences, escaped, and not given to the model. Only an `http` or `https` address becomes a link.
 
 A day is saved once, with its date and price source, and its names, prices, and reasons are never replaced. Days older than a year are dropped. Valuation against a name's own history is not a rule, because the price source has no history of the ratios.
+
+## Login
+
+The login page has one field in one narrow card, and no navigation, because the links would only lead back to it. The field has the focus. An error is above the field and says what to do when there is something to do. Logging out is at the end of Settings.
 
 ## Watchlist and settings
 

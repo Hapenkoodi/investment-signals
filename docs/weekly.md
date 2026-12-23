@@ -24,7 +24,7 @@ Not financial advice.
 - The command follows the choices on the Settings page: the provider, the Poe model and point cap, the market source, and the rest.
 - When a Poe brief of the same portfolio is already written that day, that one is sent and no points are spent.
 - When no brief is written, the command prints a message that says so and exits with code 1.
-- The link is there only when the address of the dashboard is saved in Settings. A phone reaches it only when the dashboard is running and listens on your home network. Read the warning about `--host` in the README first: the dashboard has no login.
+- The link is there only when the address of the dashboard is saved in Settings. A phone reaches it only when the dashboard is running and listens on your home network. That needs a password: see [Use it from another device](../README.md#use-it-from-another-device).
 
 ## Telegram through OpenClaw
 

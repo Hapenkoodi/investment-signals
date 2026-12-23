@@ -38,6 +38,13 @@ from investment_signals.plugins.investing.profile import (
     merge_profiles,
     profile_from_row,
 )
+from investment_signals.plugins.investing.trends import (
+    LONG_AVERAGE,
+    QUARTER,
+    RISING,
+    STATE_DETAIL,
+    trend_state,
+)
 from investment_signals.plugins.investing.watchlist import WatchlistError, clean_watch_ticker
 
 PER_DAY = 4
@@ -47,9 +54,6 @@ FRESH_DAYS = 14
 MENTION_LOOKUPS = 3
 KEEP_DAYS = 365
 
-SHORT_AVERAGE = 50
-LONG_AVERAGE = 200
-QUARTER = 63
 # A sector the portfolio lacks is a small preference, not a rule of its own.
 _GAP_BONUS = 0.5
 
@@ -146,13 +150,10 @@ def trend_of(closes: Sequence[float]) -> Trend | None:
 
     if len(closes) < LONG_AVERAGE or min(closes[-LONG_AVERAGE:]) <= 0:
         return None
-    last = closes[-1]
-    short = sum(closes[-SHORT_AVERAGE:]) / SHORT_AVERAGE
-    long = sum(closes[-LONG_AVERAGE:]) / LONG_AVERAGE
     window = closes[-(QUARTER + 1) :]
-    quarter = last / window[0] - 1.0
+    quarter = closes[-1] / window[0] - 1.0
     volatility = annualized_volatility(window)
-    if not last > short > long or quarter <= 0 or not volatility:
+    if trend_state(closes) != RISING or quarter <= 0 or not volatility:
         return None
     return Trend(quarter_return=quarter, strength=quarter / volatility)
 
@@ -313,10 +314,7 @@ def _rank(
     name = candidate.name or facts.name or candidate.ticker
     if trend is None or followed.covers(candidate.ticker, name):
         return None
-    reasons = [
-        f"Up {trend.quarter_return * 100:.1f}% in three months. "
-        "The price is above its 50-day average, and that is above the 200-day average."
-    ]
+    reasons = [f"Up {trend.quarter_return * 100:.1f}% in three months. {STATE_DETAIL[RISING]}"]
     score = trend.strength
     sector = facts.sector if sector_key(facts.sector) else ""
     if sector and followed.sectors and sector_key(sector) not in followed.sectors:

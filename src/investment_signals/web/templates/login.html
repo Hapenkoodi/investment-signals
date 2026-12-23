@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+  <section class="panel login">
+    <h1>Log in</h1>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if has_password %}
+    <form method="post" action="/login">
+      {% include "csrf.html" %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Password
+        <input type="password" name="password" autocomplete="current-password" maxlength="1024" required autofocus>
+      </label>
+      <button type="submit">Log in</button>
+    </form>
+    <p class="note">The password is set on the machine that runs the dashboard, with <code>investment-signals password</code>.</p>
+    {% else %}
+    <p>No password is set, so nobody can log in. On the machine that runs the dashboard, run <code>investment-signals password</code> and load this page again.</p>
+    {% endif %}
+  </section>
+{% endblock %}

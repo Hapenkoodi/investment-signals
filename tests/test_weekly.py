@@ -296,7 +296,7 @@ def test_the_environment_wins_over_the_saved_address(monkeypatch: pytest.MonkeyP
 def test_the_settings_page_saves_the_address(paths: WebPaths) -> None:
     client = TestClient(create_app(paths))
     text = client.get("/settings").text
-    assert "Weekly message" in text
+    assert "Messages to a phone" in text
     token = text.split('name="csrf-token" content="', 1)[1].split('"', 1)[0]
     data = {"csrf": token, "dashboard_url": f"{ADDRESS}/"}
     assert client.post("/settings", data=data).status_code == 200

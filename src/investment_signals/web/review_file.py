@@ -121,9 +121,11 @@ def build_review(
         ),
         _section("Weights by sector", _sectors(sectors)),
         _section("Weights by country", _countries(paths, portfolio, risk)),
+        _section("Weights by currency", _currencies(figures, euros=euros)),
         _section("New money", _new_money(chosen, by, euros=euros)),
         _section("Watchlist", _watchlist(paths, companies)),
         _section("Financial figures", _indicators(views, "financial")),
+        _section("Price trends", _trends(views)),
         _section("Risk figures", _indicators(views, "risk")),
         _section("Companies", _companies(views, outside)),
         _section("Coming dates", _coming_dates(views)),
@@ -295,6 +297,47 @@ def _indicators(views: Mapping[str, StockView], group: str) -> str:
         if any(value != "—" for value in values.values()):
             rows.append([ticker, *(values.get(label) for label in labels), ", ".join(days)])
     return _table(["Ticker", *labels, "As of"], rows)
+
+
+def _currencies(figures: Dashboard, *, euros: bool) -> str:
+    header = ["Currency", "Share", "Rate, 12 months", "Portfolio if it falls 10%"]
+    if euros:
+        header.insert(1, "Value")
+    rows = [
+        [
+            row.currency,
+            *([row.value] if euros else []),
+            row.share,
+            row.rate_change,
+            row.effect_share,
+        ]
+        for row in figures.currency_rows
+    ]
+    lines = [figures.currency_summary]
+    if figures.currency_funds:
+        lines.append(
+            f"Funds priced in euros are {figures.currency_funds} of the portfolio. "
+            "They can own companies in other currencies, which is not in these figures."
+        )
+    if rows:
+        lines.extend(["", _table(header, rows)])
+    return "\n".join(lines)
+
+
+def _trends(views: Mapping[str, StockView]) -> str:
+    labels = list(dict.fromkeys(item.label for view in views.values() for item in view.trend))
+    rows = [
+        [
+            ticker,
+            view.trend_state,
+            *("" if item.value == "—" else item.value for item in view.trend),
+            "; ".join(view.trend_changes),
+            view.trend[0].as_of,
+        ]
+        for ticker, view in views.items()
+        if any(item.value != "—" for item in view.trend)
+    ]
+    return _table(["Ticker", "Trend", *labels, "New in five sessions", "As of"], rows)
 
 
 def _companies(views: Mapping[str, StockView], outside: _Outside) -> str:

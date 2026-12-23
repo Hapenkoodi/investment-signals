@@ -414,6 +414,7 @@ td.when, th.when { white-space: nowrap; }
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
+.indicator-grid .wide { grid-column: 1 / -1; }
 .indicator-grid table { table-layout: fixed; width: 100%; }
 .indicator-grid col.ind { width: 30%; }
 .indicator-grid col.val { width: 16%; }
@@ -441,6 +442,10 @@ form.stack, .grid-form { display: grid; gap: 12px; }
 fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
 legend { padding: 0; margin: 0 0 8px; font-weight: 600; font-size: 15px; }
 .narrow-form { max-width: 480px; }
+.login { max-width: 420px; margin: 24px auto; padding-bottom: 18px; }
+.login form { display: grid; gap: 16px; }
+.login .note, #login form + .note { margin: 16px 0 0; }
+#login { padding-bottom: 18px; }
 
 /* Settings: the choice on the left, what it does on the right. */
 .settings .panel { padding-bottom: 18px; }
@@ -451,7 +456,7 @@ legend { padding: 0; margin: 0 0 8px; font-weight: 600; font-size: 15px; }
   border-top: 1px solid var(--line);
 }
 .settings h2 + .field { border-top: 0; }
-.settings .field > label { grid-column: 1; }
+.settings .field > label { grid-column: 1; align-content: start; }
 .settings .field > .field-help { grid-column: 2; align-self: center; }
 .settings .field-help .note + .note { margin-top: 6px; }
 .settings .override { color: var(--warn); }
@@ -507,7 +512,8 @@ button, .button {
 .link-form button { padding: 8px 14px; }
 .link-combine { display: flex; flex: 1 0 100%; align-items: center; }
 
-.price-table input[name="target"] { width: 5.5rem; text-align: right; }
+.price-table .target-cell input { width: 5.5rem; text-align: right; }
+.price-table .target-cell input[name="price"] { width: 8.5rem; }
 .price-table .target-cell { white-space: nowrap; }
 .price-table .feed-cell { width: 55%; }
 .price-table input[name="feed"] { width: 100%; min-width: 16rem; }
@@ -820,7 +826,7 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .kpis { grid-template-columns: 1fr 1fr; }
   .grid-form { grid-template-columns: 1fr 1fr; }
   .charts, .split, .indicator-grid, .disclosures { grid-template-columns: 1fr; }
-  .charts .wide { grid-column: auto; }
+  .charts .wide, .indicator-grid .wide { grid-column: auto; }
   .charts .tall { grid-row: auto; }
 }
 

@@ -35,6 +35,7 @@ class WatchRow:
     market_cap: str
     spark: Markup
     error: str
+    trend: str
 
 
 def load_watch_rows(paths: WebPaths) -> tuple[list[WatchRow], str]:
@@ -72,6 +73,7 @@ def _row(item: WatchSnapshot) -> WatchRow:
         market_cap="" if item.market_cap is None else large_amount(item.market_cap, item.currency),
         spark=_spark(item.closes, rising),
         error=item.error,
+        trend=item.trend,
     )
 
 

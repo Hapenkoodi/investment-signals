@@ -3,14 +3,15 @@
 The file is YAML next to the private portfolio. Prices are not stored here.
 """
 
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
 from investment_signals.plugins.investing.market import MarketData, MarketDataError
 from investment_signals.plugins.investing.models import Fundamentals
+from investment_signals.plugins.investing.trends import trend_state
 
 
 class WatchlistError(ValueError):
@@ -43,6 +44,7 @@ class WatchSnapshot:
     market_cap: float | None
     closes: tuple[float, ...]
     error: str
+    trend: str = ""
 
 
 def load_watchlist(path: Path) -> list[WatchItem]:
@@ -130,6 +132,20 @@ def add_watches(
     return added, skipped
 
 
+def set_target_prices(path: Path, changes: Mapping[str, float | None]) -> None:
+    """Change the target prices of followed names. None removes a target."""
+
+    items = load_watchlist(path)
+    updated = [
+        replace(item, target_price=changes[item.ticker]) if item.ticker in changes else item
+        for item in items
+    ]
+    if any(item.target_price is not None and item.target_price <= 0 for item in updated):
+        raise WatchlistError("A target price must be greater than zero.")
+    if updated != items:
+        save_watchlist(path, updated)
+
+
 def remove_watch(path: Path, ticker: str) -> list[WatchItem]:
     token = clean_watch_ticker(ticker)
     items = load_watchlist(path)
@@ -187,6 +203,7 @@ def _quote(item: WatchItem, market: MarketData) -> WatchSnapshot:
         market_cap=fundamentals.market_cap,
         closes=closes,
         error="",
+        trend=trend_state(closes),
     )
 
 
