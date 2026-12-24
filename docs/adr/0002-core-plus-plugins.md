@@ -14,4 +14,4 @@ The first product is a stock brief. A forest-property monitor is planned for v0.
 
 ## Consequences
 
-A new domain does not fork the runner. Plugin code uses the ports in `core/interfaces.py` rather than a vendor SDK. The forest plugin still has to be written; the registry only reserves the name.
+A new domain does not fork the runner. Plugin code uses the ports in `core/interfaces.py` rather than a vendor SDK. The forest plugin was written in version 1.7.0, and the core did not change ([ADR 0012](0012-forest-listings-without-scraping.md)).

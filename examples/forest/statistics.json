@@ -1,0 +1,20 @@
+{
+ "format": 1,
+ "source": "Made-up example, not real sales",
+ "year": 2025,
+ "updated": "2026-11-28",
+ "regions": [
+  {"id": 1, "name": "Esimerkkilä", "level": "KUNTA", "inside": [3, 4]},
+  {"id": 2, "name": "Mallila", "level": "KUNTA", "inside": [3, 4]},
+  {"id": 3, "name": "Esimerkkimaakunta", "level": "MAAKUNTA", "inside": []},
+  {"id": 4, "name": "Koko maa", "level": "MAA", "inside": []}
+ ],
+ "sales": [
+  {"region": 1, "size": "over 10 ha", "count": 34, "median": "4100"},
+  {"region": 2, "size": "over 10 ha", "count": 6, "median": "9000"},
+  {"region": 3, "size": "over 10 ha", "count": 180, "median": "4500"},
+  {"region": 3, "size": "5–10 ha", "count": 62, "median": "4200"},
+  {"region": 4, "size": "over 10 ha", "count": 2100, "median": "4000"},
+  {"region": 4, "size": "5–10 ha", "count": 900, "median": "4300"}
+ ]
+}

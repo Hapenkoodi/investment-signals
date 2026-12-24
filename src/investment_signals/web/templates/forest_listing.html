@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>{{ listing.name }}</h1>
+      <p class="lede"><a href="/forest">Back to all listings</a>{% if listing.link %} · <a href="{{ listing.link }}" target="_blank" rel="noopener noreferrer">Open the listing</a>{% endif %}</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if message %}<p class="hint" role="status">{{ message }}</p>{% endif %}
+  <section class="panel">
+    <h2>Details</h2>
+    <form class="grid-form" method="post" action="/forest/{{ listing.id }}/save">
+      {% include "forest_fields.html" %}
+      <button type="submit">Save</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Asking price</h2>
+    <ul>{% for day, price in prices %}<li>{{ day }}: {{ price }}</li>{% endfor %}</ul>
+    <p class="note">When you save a new price on a later day, the old one stays here. A change on the same day is a correction.</p>
+  </section>
+  <section class="panel">
+    <h2>Brochures</h2>
+    {% if brochures %}<ul>{% for name in brochures %}<li>{{ name }}</li>{% endfor %}</ul>{% else %}<p class="empty">No brochures yet.</p>{% endif %}
+    <form class="stack" method="post" action="/forest/{{ listing.id }}/brochure" enctype="multipart/form-data">
+      {% include "csrf.html" %}
+      <label>PDF or text file, at most 15 MB
+        <input type="file" name="file" accept=".pdf,.md,.txt" required>
+      </label>
+      <button type="submit">Add brochure</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Remove</h2>
+    <form method="post" action="/forest/{{ listing.id }}/delete" onsubmit="return confirm('Remove this listing and its brochures?')">
+      {% include "csrf.html" %}
+      <button class="quiet" type="submit">Remove the listing</button>
+    </form>
+  </section>
+{% endblock %}

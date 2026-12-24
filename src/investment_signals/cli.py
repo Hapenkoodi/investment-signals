@@ -20,6 +20,7 @@ from fi_tax import calculate_taxes, load_transactions, render_tax_report
 from fi_tax.errors import TaxInputError
 from investment_signals import __version__
 from investment_signals.core.llm import ProviderError
+from investment_signals.forest_cli import forest_app
 from investment_signals.plugins.investing.market import MarketDataError
 from investment_signals.plugins.investing.pipeline import BriefConfig, BriefError, run_brief
 from investment_signals.plugins.investing.portfolio import PortfolioError
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 app = typer.Typer(add_completion=False, no_args_is_help=False)
 watch_app = typer.Typer(help="Add, remove, and list names that are not positions.")
 app.add_typer(watch_app, name="watchlist")
+app.add_typer(forest_app, name="forest")
 security_app = typer.Typer(help="Add LEI and FIGI codes to the security register.")
 app.add_typer(security_app, name="securities")
 
@@ -797,8 +799,10 @@ def alerts(
 ) -> None:
     """Check the price and risk limits, and print only what is new, for a scheduler to send."""
 
+    from investment_signals.plugins.forest.listings import ForestError
     from investment_signals.plugins.investing.alerts import AlertError
     from investment_signals.web.alerts import alert_message, remember
+    from investment_signals.web.forest_page import new_forest_alerts
     from investment_signals.web.paths import default_paths, ensure_demo_files
 
     _load_env_file()
@@ -818,6 +822,14 @@ def alerts(
         remember(paths, run)
     except (AlertError, OSError) as exc:
         typer.echo(f"The sent alerts could not be remembered: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    try:
+        text, remember_forest = new_forest_alerts(paths, everything=everything)
+        if text:
+            typer.echo(f"\n{text}" if run.text else text)
+        remember_forest()
+    except (ForestError, OSError) as exc:
+        typer.echo(f"The forest listings were not checked: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     if not run.done:
         raise typer.Exit(code=1)

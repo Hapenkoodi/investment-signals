@@ -119,7 +119,7 @@ def test_cli_brief_and_plugins(tmp_path: Path) -> None:
     assert listed.exit_code == 0
     assert "investing" in listed.stdout
     assert "forest" in listed.stdout
-    assert "planned" in listed.stdout
+    assert listed.stdout.count("ready") == 2
     names = [plugin.name for plugin in list_plugins()]
     assert names == ["investing", "forest"]
 

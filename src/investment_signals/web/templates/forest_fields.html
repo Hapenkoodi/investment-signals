@@ -1,0 +1,25 @@
+{% include "csrf.html" %}
+<label>Name
+  <input name="name" required maxlength="100" value="{{ form.name }}">
+</label>
+<label>Municipality
+  <input name="municipality" required maxlength="60" value="{{ form.municipality }}">
+</label>
+<label>Link to the listing
+  <input name="link" type="url" maxlength="500" value="{{ form.link }}">
+</label>
+<label>Area, ha
+  <input name="area" inputmode="decimal" value="{{ form.area }}">
+</label>
+<label>Asking price, €
+  <input name="price" inputmode="decimal" value="{{ form.price }}">
+</label>
+<label>Volume of timber, m³
+  <input name="timber" inputmode="decimal" value="{{ form.timber }}">
+</label>
+<label>Your limit, €/ha
+  <input name="limit" inputmode="decimal" value="{{ form.limit }}">
+</label>
+<label class="full">Text of the listing
+  <textarea name="text" rows="6" maxlength="20000">{{ form.text }}</textarea>
+</label>

@@ -1,8 +1,8 @@
 """Investment Signals, a small multi-agent research platform.
 
-The core is domain-agnostic. v0.1 ships one plugin, personal portfolio
-research. A later plugin can monitor Finnish forest-property listings without
-replacing the orchestrator, the tool registry, or the guardrails.
+The core is domain-agnostic. It has two plugins: personal portfolio research and
+Finnish forest-property listings. Both use the same orchestrator, tool registry,
+and guardrails.
 """
 
-__version__ = "1.6.1"
+__version__ = "1.7.0"

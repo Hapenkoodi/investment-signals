@@ -78,6 +78,7 @@ from investment_signals.web.csrf import COOKIE, issue_token, matches
 from investment_signals.web.data_quality import load_quality_page, mark, open_count, take_back
 from investment_signals.web.figures import NAMES as FIGURE_NAMES
 from investment_signals.web.figures import load_figure
+from investment_signals.web.forest_page import add_forest_routes
 from investment_signals.web.format import (
     account_label,
     action_label,
@@ -1125,6 +1126,8 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
         except WatchlistError as exc:
             return watchlist_page(request, str(exc), status=400)
         return RedirectResponse("/watchlist", status_code=303)
+
+    add_forest_routes(app, paths, page, _expired)
 
     @app.get("/settings", response_class=HTMLResponse)
     def settings(request: Request) -> HTMLResponse:
