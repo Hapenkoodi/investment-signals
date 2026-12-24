@@ -153,6 +153,8 @@ def main() -> None:
                 saved_trades.rstrip("\n") + "\n" + saved_trades.splitlines()[-1] + "\n",
                 encoding="utf-8",
             )
+            _open(page, base + "/analysis")
+            page.screenshot(path=str(OUT / "analysis.png"), full_page=True)
             _open(page, base + "/data")
             page.screenshot(path=str(OUT / "data.png"), full_page=True)
             paths.transactions_path.write_text(saved_trades, encoding="utf-8")

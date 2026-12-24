@@ -66,6 +66,10 @@ The Transactions page accepts Nordnet's own export. The preview lists each parse
 
 The Prices page sorts every holding by its price: needs one, manual, or exchange. A holding needs attention when nothing prices it, or when its manual price is more than 31 days old. An ISIN that is only in the trades is listed too. Linking to a ticker changes the holding and its rows in the transactions file in one step, because a holding under a ticker with trades under an ISIN would lose its cost and tax lots. Only the ticker cells of the transactions change. Both files are written beside the originals and checked with the tax library before they replace them. Two positions are combined only when the owner confirms it, unless the holding already names that ISIN. The page does not check the ticker with Yahoo, because a page request makes no network call. The background refresh fetches the price, and a ticker without one stays on the list. Manual prices are saved all together or not at all. The public demo has no Prices page.
 
+## Analysis
+
+The Analysis page answers three questions in this order: where the return came from, who brings the risk, and what would happen if. The periods change only the first part, so they stand next to its title. A table that splits a whole ends with the whole. Only a holding with clearly more risk than weight gets a mark. A scenario has its assumption under its name, so the sum is never read alone. The formulas are in [portfolio-analytics.md](portfolio-analytics.md). The public demo has no Analysis page.
+
 ## Security register
 
 The Securities page starts with what needs a decision, because nothing else on it needs action. A question shows the two records side by side with every code and name, and says why it is asked. The answers have the same size, and either can be undone from the same page. A security has its own page: the chosen values first, then what each source says, and the history last. Sources that disagree are named, not hidden. The rules are in [securities.md](securities.md). The public demo has no Securities page.

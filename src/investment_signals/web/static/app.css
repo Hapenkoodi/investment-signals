@@ -614,6 +614,11 @@ button.secondary:hover, .button.secondary:hover { background: var(--surface-2); 
 .side dt { color: var(--muted); }
 .side dd { margin: 0; overflow-wrap: anywhere; }
 .question form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#correlations .sides { gap: 24px 40px; }
+.pairs { list-style: none; padding: 0; margin: 0; }
+.pairs li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pairs span { overflow-wrap: anywhere; }
+.pairs strong { font-variant-numeric: tabular-nums; }
 .decisions { list-style: none; padding: 0; margin: 0; }
 .decisions li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .decisions li > span { flex: 1 1 260px; overflow-wrap: anywhere; }

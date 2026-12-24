@@ -7,6 +7,19 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.4.0] - 2026-12-24
+
+### Added
+
+- An Analysis page under Portfolio ([docs/portfolio-analytics.md](docs/portfolio-analytics.md)). It splits the total return into holdings, prices, currencies, and dividends, and the parts add up to the whole.
+- The money-weighted return and the gain in euros next to the time-weighted return.
+- Each holding's share of the risk next to its weight, and the pairs of holdings that move most and least alike, over 52 weeks.
+- Six what-if scenarios for today's holdings, each with its assumption.
+
+### Fixed
+
+- **When Yahoo answered without a currency, the app saved US dollars.** The Data and Prices pages then said that a holding in euros or kronor had the wrong currency, although it was right. A missing currency is now left empty. The values of the portfolio were not affected, because they use the currency of the holding. If you changed the currency of a holding because of that message, change it back.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

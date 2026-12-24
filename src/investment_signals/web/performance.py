@@ -12,6 +12,7 @@ from html import escape
 
 from markupsafe import Markup
 
+from fi_tax.models import Transaction
 from investment_signals.plugins.investing import benchmarks
 from investment_signals.plugins.investing.benchmarks import Benchmark
 from investment_signals.plugins.investing.market import (
@@ -92,19 +93,44 @@ def load_performance(paths: WebPaths, period: str = periods.DEFAULT) -> Performa
     return _formatted(result, index if index_path else None, index_path, index_note, chosen)
 
 
-def measured_return(
-    paths: WebPaths, portfolio: Portfolio, market: MarketData, period: periods.Period
-) -> TotalReturn | None:
-    """The unformatted total return, or None when no price with dividends is saved."""
+@dataclass(frozen=True)
+class ReturnInputs:
+    """What a return is calculated from. ``latest`` is the last day with a price."""
+
+    trades: list[Transaction]
+    units: list[UnitPath]
+    histories: dict[str, PriceHistory]
+    rates: dict[str, list[FxBar]]
+    latest: date
+
+
+def return_inputs(paths: WebPaths, portfolio: Portfolio, market: MarketData) -> ReturnInputs | None:
+    """None when no price with dividends is saved."""
 
     trades = read_trades(paths.transactions_path)
     units = unit_paths(portfolio, trades)
     histories = _histories(market, units)
     if not histories:
         return None
-    rates = _rates(market, {path.currency for path in units})
-    latest = max(history.closes[-1].date for history in histories.values())
-    return total_return(units, histories, rates, periods.start_of(period, latest), trades=trades)
+    return ReturnInputs(
+        trades=trades,
+        units=units,
+        histories=histories,
+        rates=_rates(market, {path.currency for path in units}),
+        latest=max(history.closes[-1].date for history in histories.values()),
+    )
+
+
+def measured_return(
+    paths: WebPaths, portfolio: Portfolio, market: MarketData, period: periods.Period
+) -> TotalReturn | None:
+    """The unformatted total return, or None when no price with dividends is saved."""
+
+    found = return_inputs(paths, portfolio, market)
+    if found is None:
+        return None
+    start = periods.start_of(period, found.latest)
+    return total_return(found.units, found.histories, found.rates, start, trades=found.trades)
 
 
 def _chosen(paths: WebPaths, market: MarketData) -> Benchmark | None:

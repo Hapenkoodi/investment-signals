@@ -110,6 +110,7 @@
         {% endif %}
       </dl>
       {{ performance.chart }}
+      {% if not static_mode %}<p><a href="/analysis?period={{ figures.period }}">See what the return is made of</a></p>{% endif %}
       {% for gap in performance.gaps %}<p class="note">{{ gap }}</p>{% endfor %}
       <p class="note">{{ performance.span }}, in euros. {{ performance.formula }}</p>
       <p class="note">{% if performance.index_note %}{{ performance.index_note }} {% endif %}"Change" above is a different figure: it values today's holdings and cash as if they had been held the whole time. The comparison is not investment advice.</p>

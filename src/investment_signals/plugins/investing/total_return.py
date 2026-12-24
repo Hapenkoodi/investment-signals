@@ -140,13 +140,13 @@ def total_return(
     that each dividend received has one in the price history.
     """
 
-    priced: dict[str, _Euros] = {}
+    priced: dict[str, EuroSeries] = {}
     for path in paths:
         history = histories.get(path.ticker)
         rates = None if path.currency == "EUR" else fx.get(path.currency)
         if history is None or not history.closes or (path.currency != "EUR" and not rates):
             continue
-        priced[path.ticker] = _Euros(history, rates)
+        priced[path.ticker] = EuroSeries(history, rates)
     days = sorted({bar.date for ticker in priced for bar in histories[ticker].closes})
     first = max(0, bisect_right(days, start) - 1)
     days = days[first:]
@@ -213,14 +213,14 @@ def euro_path(
 
     if not closes or not days:
         return []
-    series = _Euros(PriceHistory(tuple(closes)), rates)
+    series = EuroSeries(PriceHistory(tuple(closes)), rates)
     base = series.close(days[0])
     if not base:
         return []
     return [(day, 100.0 * (series.close(day) or base) / base) for day in days]
 
 
-class _Euros:
+class EuroSeries:
     """Look up closes and dividends in euros. The last known value carries forward."""
 
     def __init__(self, history: PriceHistory, rates: Sequence[FxBar] | None) -> None:
@@ -230,18 +230,21 @@ class _Euros:
         self._rates = rates
         self._rate_days = [bar.date for bar in rates or ()]
 
-    def close(self, day: date) -> float | None:
+    def price(self, day: date) -> float | None:
+        """The close in the listing currency."""
+
         index = bisect_right(self._days, day)
-        rate = self._rate(day)
-        if index == 0 or rate is None:
-            return None
-        return self.history.closes[index - 1].close * rate
+        return self.history.closes[index - 1].close if index else None
+
+    def close(self, day: date) -> float | None:
+        price, rate = self.price(day), self.rate(day)
+        return None if price is None or rate is None else price * rate
 
     def dividends(self, after: date, until: date) -> float:
         paid = sum(amount for day, amount in self.history.dividends if after < day <= until)
-        return paid * (self._rate(until) or 0.0) if paid else 0.0
+        return paid * (self.rate(until) or 0.0) if paid else 0.0
 
-    def _rate(self, day: date) -> float | None:
+    def rate(self, day: date) -> float | None:
         if self._rates is None:
             return 1.0
         index = bisect_right(self._rate_days, day)

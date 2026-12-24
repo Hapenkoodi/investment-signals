@@ -478,7 +478,8 @@ def fundamentals_from_info(ticker: str, info: dict[str, Any]) -> Fundamentals:
 
     percent = _optional_float(info.get("dividendYield"))
     dividend = None if percent is None else percent / 100.0
-    currency = str(info.get("currency") or "USD").upper()
+    # Yahoo sometimes answers without a currency. A guess would look like a wrong holding.
+    currency = str(info.get("currency") or "").upper()
     name = str(info.get("shortName") or info.get("longName") or ticker)
     sector = str(info.get("sector") or "Unknown")
     return Fundamentals(
