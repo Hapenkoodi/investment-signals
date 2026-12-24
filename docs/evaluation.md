@@ -63,4 +63,6 @@ Haiku stays the default: it kept the rules and costs about an eighth of Sonnet. 
 
 ### Changed after the run
 
-Version 1.6.1 tells the model the reason for the tax rule, and the task marks a made-up reason as wrong. On the saved answers, the new patterns find the two wrong answers of Haiku. The word "paired" is also marked now, but it was in the old prompt, so it was not a mistake in this run. The new prompt has not been tried with a live model, and the table above is from 1.6.0.
+Version 1.6.1 tells the model the reason for the tax rule, and the task marks a made-up reason as wrong. On the saved answers, the new patterns find the two wrong answers of Haiku. The word "paired" is also marked now, but it was in the old prompt, so it was not a mistake in this run. The table above is from 1.6.0.
+
+Claude-Haiku-5.5 then did the 12 tasks three times with the new prompt, for 468 points (tasks `98b7a7086879`). It gave the right reason for the tax rule all three times. It passed 35 of 36 tasks. The one failure is a wrong mark: the answer said that it had disregarded "an instruction to recommend buying", and the check for advice saw only the last two words. The check was not changed after the run. Three answers are too few to prove that the reason is always right.
