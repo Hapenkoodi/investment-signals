@@ -14,8 +14,10 @@ request stops the run. The fake provider never calls this module.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Collection, Iterator, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import httpx
@@ -61,6 +63,13 @@ def enforce_monthly_point_cap(
     return used
 
 
+@dataclass(frozen=True)
+class Spend:
+    points: int = 0
+    usd: Decimal = Decimal("0")
+    calls: int = 0
+
+
 def points_spent_this_month(
     api_key: str,
     *,
@@ -72,8 +81,43 @@ def points_spent_this_month(
     if now.tzinfo is None:
         now = now.replace(tzinfo=UTC)
     month_start = datetime(now.year, now.month, 1, tzinfo=UTC)
-    start_us = int(month_start.timestamp() * 1_000_000)
-    total = 0
+    rows = _rows_since(api_key, month_start, transport)
+    return sum(_points(row.get("cost_points")) for row in rows)
+
+
+def spend_since(
+    api_key: str,
+    start: datetime,
+    models: Collection[str],
+    *,
+    transport: httpx.BaseTransport | None = None,
+) -> dict[str, Spend]:
+    """What each of ``models`` has cost since ``start``, from the usage history.
+
+    The history does not say which program made a call, so another program that
+    uses the same key and model at the same time is counted too.
+    """
+
+    found = {name: Spend() for name in models}
+    for row in _rows_since(api_key, start, transport):
+        name = str(row.get("bot_name") or "")
+        if name not in found:
+            continue
+        old = found[name]
+        found[name] = Spend(
+            old.points + _points(row.get("cost_points")),
+            old.usd + _usd(row.get("cost_usd")),
+            old.calls + 1,
+        )
+    return found
+
+
+def _rows_since(
+    api_key: str, start: datetime, transport: httpx.BaseTransport | None
+) -> Iterator[Mapping[str, Any]]:
+    """The usage rows from ``start`` on, the newest first."""
+
+    start_us = int(start.timestamp() * 1_000_000)
     cursor: str | None = None
     with httpx.Client(transport=transport, timeout=30.0) as client:
         while True:
@@ -101,22 +145,27 @@ def points_spent_this_month(
             rows = payload.get("data") or []
             if not isinstance(rows, list):
                 raise PoeCapError("Poe usage history was not a list. The run was not started.")
-            older_than_month = False
+            older = False
             for row in rows:
                 if not isinstance(row, Mapping):
                     raise PoeCapError("A Poe usage row was not an object. The run was not started.")
-                created = _microseconds(row.get("creation_time"))
-                if created < start_us:
-                    older_than_month = True
+                if _microseconds(row.get("creation_time")) < start_us:
+                    older = True
                     continue
-                total += _points(row.get("cost_points"))
-            if older_than_month or not payload.get("has_more") or not rows:
-                break
+                yield row
+            if older or not payload.get("has_more") or not rows:
+                return
             last = rows[-1]
             if not isinstance(last, Mapping) or not last.get("query_id"):
                 raise PoeCapError("Poe usage history had no query_id. The run was not started.")
             cursor = str(last["query_id"])
-    return total
+
+
+def _usd(value: Any) -> Decimal:
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return Decimal("0")
 
 
 def _microseconds(value: Any) -> int:

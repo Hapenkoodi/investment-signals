@@ -69,6 +69,7 @@ The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/
 - [0008. The security register is calculated from records and decisions](docs/adr/0008-security-register.md)
 - [0009. Data checks report and never repair](docs/adr/0009-data-checks.md)
 - [0010. The analytics layer is a separate dbt project](docs/adr/0010-analytics-layer.md)
+- [0011. Checked sources and an evaluation without a judge model](docs/adr/0011-sources-and-evaluation.md)
 
 ## Architecture
 
@@ -549,6 +550,8 @@ uv run investment-signals compare-models --provider fake --out /tmp/model-compar
 ```
 
 `compare-models` defaults to `Claude-Haiku-5.5`, `Claude-Sonnet-5.5`, and `Gemini-3.8-Flash`. Override them with `--models`. With `--provider poe`, each name is assigned to `POE_MODEL` for that run, and the monthly point cap still applies. Do not treat a fake-provider table as a comparison of those models.
+
+`investment-signals evaluate` compares models on 12 made-up tasks and marks the quality, time, and price of each one. In a brief, each paragraph from the model has links to its sources, and one without a source from the list is removed ([docs/evaluation.md](docs/evaluation.md)).
 
 ## Deploy the demo
 

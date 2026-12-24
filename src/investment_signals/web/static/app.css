@@ -672,6 +672,7 @@ button.secondary:hover, .button.secondary:hover { background: var(--surface-2); 
 .brief h2 { font-size: 22px; margin-top: 36px; }
 .brief h3 { font-size: 17px; margin-top: 24px; }
 .brief h2 + h3 { margin-top: 12px; }
+.brief .sources { margin-top: -8px; color: var(--muted); font-size: 13px; }
 .brief table { margin-bottom: 16px; }
 .contents { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
 .contents a {

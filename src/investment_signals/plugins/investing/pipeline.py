@@ -9,13 +9,14 @@ import asyncio
 import logging
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from investment_signals.core.guardrails import accept_or_replace, injection_phrase, strip_figures
+from investment_signals.core.citations import Source, accept_sourced, source_lines
+from investment_signals.core.guardrails import injection_phrase
 from investment_signals.core.interfaces import TextCompleter, VectorStore
 from investment_signals.core.llm import (
     OutputError,
@@ -42,6 +43,16 @@ from investment_signals.plugins.investing.agents import (
     script_library,
 )
 from investment_signals.plugins.investing.brief import render_brief
+from investment_signals.plugins.investing.commentary import (
+    DATA_SOURCES,
+    RISK_SOURCES,
+    SUMMARY_SOURCES,
+    TAX_SOURCES,
+    WATCHLIST,
+    news_prompt,
+    situation_prompt,
+    summary_prompt,
+)
 from investment_signals.plugins.investing.company_feed import (
     CompanyFeed,
     CompanyRelease,
@@ -151,6 +162,7 @@ class _State:
     tax_notes: SectionCommentary | None = None
     coordinator: CoordinatorDraft | None = None
     guardrail_notes: list[str] = field(default_factory=list)
+    sources: dict[str, Source] = field(default_factory=dict)
     skipped_tickers: list[str] = field(default_factory=list)
     watch_rows: list[WatchSnapshot] = field(default_factory=list)
     watch_notes: SectionCommentary | None = None
@@ -429,9 +441,11 @@ def _stages(
                 completer,
                 cost,
                 tracer,
+                state,
                 agent_id="watchlist_reader",
                 system=WATCHLIST_SYSTEM,
                 user=_watch_prompt(state),
+                sources=(WATCHLIST,),
             )
 
     async def _data_agent() -> None:
@@ -440,21 +454,29 @@ def _stages(
                 completer,
                 cost,
                 tracer,
+                state,
                 agent_id="data_analyst",
                 system=DATA_SYSTEM,
                 user=_data_prompt(state),
+                sources=DATA_SOURCES,
             )
 
     async def _news_agent() -> None:
         agent_id = "news_reader" if state.excerpts or _releases(state) else "news_reader:empty"
+        prompt, sources = news_prompt(
+            state.excerpts,
+            [(row.name, f"{row.release.title}. {row.release.summary}") for row in _releases(state)],
+        )
         with tracer.span("agent.news_reader"):
             state.news_notes = await _comment(
                 completer,
                 cost,
                 tracer,
+                state,
                 agent_id=agent_id,
                 system=NEWS_SYSTEM,
-                user=_news_prompt(state),
+                user=prompt,
+                sources=sources,
             )
 
     async def _risk_agent() -> None:
@@ -463,9 +485,11 @@ def _stages(
                 completer,
                 cost,
                 tracer,
+                state,
                 agent_id="risk_analyst",
                 system=RISK_SYSTEM,
                 user=_risk_prompt(state),
+                sources=RISK_SOURCES,
             )
 
     async def _tax_agent() -> None:
@@ -474,9 +498,11 @@ def _stages(
                 completer,
                 cost,
                 tracer,
+                state,
                 agent_id="tax_commentator",
                 system=TAX_SYSTEM,
                 user=_tax_prompt(state),
+                sources=TAX_SOURCES,
             )
 
     async def coordinate() -> None:
@@ -515,6 +541,7 @@ def _stages(
             skipped_tickers=state.skipped_tickers,
             rejected_documents=state.rejected,
             guardrail_notes=state.guardrail_notes,
+            sources=state.sources,
             watchlist=state.watch_rows if state.config.include_watchlist else None,
             watch_notes=state.watch_notes if state.config.include_watchlist else None,
             company_feed=state.company_feed,
@@ -613,10 +640,12 @@ async def _comment(
     completer: TextCompleter,
     cost: CostLog,
     tracer: Tracer,
+    state: _State,
     *,
     agent_id: str,
     system: str,
     user: str,
+    sources: Sequence[Source],
 ) -> SectionCommentary:
     async def produce(instruction: str) -> SectionCommentary:
         try:
@@ -632,11 +661,19 @@ async def _comment(
         cost.add(event)
         return draft
 
-    draft, status = await accept_or_replace(produce, FALLBACK_SECTION)
-    if status == "replaced":
-        with tracer.span("guardrail.digit", agent=agent_id, status=status):
-            logger.warning("replaced %s commentary because it contained a figure", agent_id)
+    known = {item.id: item for item in sources}
+    draft, status = await accept_sourced(produce, FALLBACK_SECTION, known)
+    state.sources.update(known)
+    _note_status(state, tracer, agent_id, status)
     return draft
+
+
+def _note_status(state: _State, tracer: Tracer, agent_id: str, status: str) -> None:
+    if status == "accepted":
+        return
+    state.guardrail_notes.append(f"{agent_id} draft status: {status}.")
+    with tracer.span("guardrail.draft", agent=agent_id, status=status):
+        logger.warning("the draft of %s broke a rule: %s", agent_id, status)
 
 
 async def _coordinate(
@@ -659,54 +696,29 @@ async def _coordinate(
         cost.add(event)
         return draft
 
-    draft, status = await accept_or_replace(produce, FALLBACK_COORDINATOR)
-    if status != "accepted":
-        state.guardrail_notes.append(f"coordinator draft status: {status}.")
-        with tracer.span("guardrail.digit", agent="coordinator", status=status):
-            logger.warning("replaced coordinator draft because it contained a figure")
+    known = {item.id: item for item in SUMMARY_SOURCES}
+    draft, status = await accept_sourced(produce, FALLBACK_COORDINATOR, known)
+    state.sources.update(known)
+    _note_status(state, tracer, "coordinator", status)
     return draft
 
 
 def _data_prompt(state: _State) -> str:
-    portfolio = _require_portfolio(state)
-    risk = _require_risk(state)
-    names = ", ".join(holding.name for holding in portfolio.holdings)
-    lines = [f"Companies: {names}", "Situation:"]
-    lines.extend(situation_notes(risk))
-    lines.append("Write a headline and two short paragraphs.")
-    return "\n".join(lines)
+    names = ", ".join(holding.name for holding in _require_portfolio(state).holdings)
+    notes = situation_notes(_require_risk(state))
+    return f"Companies: {names}\n" + situation_prompt(notes, DATA_SOURCES)
 
 
 def _risk_prompt(state: _State) -> str:
     risk = _require_risk(state)
-    lines = ["Situation:"]
-    lines.extend(situation_notes(risk))
-    lines.append("Alert codes: " + ", ".join(alert.code for alert in risk.alerts))
-    lines.append("Write a headline and two short paragraphs.")
-    return "\n".join(lines)
+    codes = "Alert codes: " + ", ".join(alert.code for alert in risk.alerts)
+    return situation_prompt(situation_notes(risk), RISK_SOURCES, codes)
 
 
 def _tax_prompt(state: _State) -> str:
     if state.tax is None:
         raise BriefError("tax was not computed")
-    lines = ["Situation:"]
-    lines.extend(tax_situation_notes(state.tax))
-    lines.append("Write a headline and two short paragraphs.")
-    return "\n".join(lines)
-
-
-def _news_prompt(state: _State) -> str:
-    releases = _releases(state)
-    if not state.excerpts and not releases:
-        return "DOCUMENT_STATE: empty\nNo source documents were indexed."
-    lines = ["DOCUMENT_STATE: ready", "Sources:"]
-    for source, text in state.excerpts:
-        lines.append(f"- {source}: {strip_figures(text)}")
-    for row in releases:
-        words = strip_figures(f"{row.release.title}. {row.release.summary}")
-        lines.append(f"- Release of {row.name}: {words}")
-    lines.append("Write a headline and two short paragraphs about the background only.")
-    return "\n".join(lines)
+    return situation_prompt(tax_situation_notes(state.tax), TAX_SOURCES)
 
 
 def _releases(state: _State) -> tuple[CompanyRelease, ...]:
@@ -736,31 +748,24 @@ def _watch_items(state: _State) -> list[WatchItem]:
 
 
 def _watch_prompt(state: _State) -> str:
+    listed = "\n".join(source_lines((WATCHLIST,)))
     if not state.watch_rows:
-        return "The watchlist is empty. Write a headline and two short paragraphs."
+        return f"The watchlist is empty. Write a headline and two short paragraphs.\n{listed}"
     names = ", ".join(row.ticker for row in state.watch_rows)
     return (
         "The watchlist table was computed in code for these tickers: "
         f"{names}. Do not restate any figure. "
-        "Write a headline and two short paragraphs."
+        f"Write a headline and two short paragraphs.\n{listed}"
     )
 
 
 def _coordinator_prompt(state: _State) -> str:
     risk = _require_risk(state)
-    notes = [
-        state.data_notes.headline if state.data_notes else "",
-        state.risk_notes.headline if state.risk_notes else "",
-        state.news_notes.headline if state.news_notes else "",
-        state.tax_notes.headline if state.tax_notes else "",
-    ]
+    notes = (state.data_notes, state.risk_notes, state.news_notes, state.tax_notes)
     alerts = ", ".join(f"{alert.severity} {alert.code}" for alert in risk.alerts) or "none"
-    lines = ["Agent headlines:"]
-    lines.extend(f"- {note}" for note in notes if note)
-    lines.append(f"Alert codes: {alerts}")
-    lines.extend(situation_notes(risk))
-    lines.append("Write a headline, a short summary, and a reading order.")
-    return "\n".join(lines)
+    return summary_prompt(
+        [note.headline for note in notes if note is not None], alerts, situation_notes(risk)
+    )
 
 
 def _holding_warnings(portfolio: Portfolio | None) -> list[str]:

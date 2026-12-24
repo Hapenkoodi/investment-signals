@@ -370,6 +370,66 @@ def compare_models_command(
     typer.echo(f"wrote {out}")
 
 
+@app.command("evaluate")
+def evaluate_command(
+    provider: Annotated[str, typer.Option(help="fake or poe. Only poe costs points.")] = "fake",
+    models: Annotated[
+        str, typer.Option(help="Comma-separated Poe bot names.")
+    ] = "Claude-Haiku-5.5,Claude-Sonnet-5.5,Gemini-3.8-Flash",
+    repeats: Annotated[int, typer.Option(min=1, max=10, help="Rounds of the same tasks.")] = 1,
+    max_points: Annotated[
+        int | None, typer.Option(help="Stop at this many Poe points. Needed with poe.")
+    ] = None,
+    out: Annotated[
+        Path, typer.Option(help="Where the answers are saved. The report goes next to it.")
+    ] = Path("model-evaluation.json"),
+    from_file: Annotated[
+        Path | None,
+        typer.Option("--from", help="Write the report again from saved answers. Calls no model."),
+    ] = None,
+) -> None:
+    """Give the same made-up tasks to several models, and write a report."""
+
+    from investment_signals.model_eval import (
+        EvalError,
+        evaluate,
+        load_run,
+        render_report,
+        save_run,
+    )
+    from investment_signals.settings import try_stored
+    from investment_signals.web.paths import default_paths
+
+    try:
+        if from_file is not None:
+            run, report = load_run(from_file), from_file.with_suffix(".md")
+        else:
+            _load_env_file()
+            limit = None
+            if provider == "poe":
+                stored, _error = try_stored(default_paths().settings_path)
+                limit = stored.monthly_point_limit
+            run = evaluate(
+                [part.strip() for part in models.split(",") if part.strip()],
+                provider=provider,
+                repeats=repeats,
+                max_points=max_points,
+                monthly_limit=limit,
+                say=typer.echo,
+            )
+            report = out.with_suffix(".md")
+            save_run(run, out)
+            typer.echo(f"wrote {out}")
+    except (EvalError, FileNotFoundError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    report.write_text(render_report(run), encoding="utf-8")
+    typer.echo(f"wrote {report}")
+    if run.stopped:
+        typer.echo(run.stopped, err=True)
+        raise typer.Exit(code=2)
+
+
 @app.command()
 def web(
     port: Annotated[int, typer.Option(help="Port.")] = 8000,

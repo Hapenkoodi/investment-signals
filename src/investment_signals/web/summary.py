@@ -7,6 +7,8 @@ from investment_signals.core.guardrails import figures
 from investment_signals.core.storage import SpanRecord
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# The start of the line that code writes under a paragraph.
+SOURCES = "Sources: ["
 _NOTE = re.compile(r"^### .*(notes|Notes)\s*$")
 
 
@@ -54,7 +56,7 @@ def _summary(markdown: str) -> tuple[str, list[str]]:
             headline = line[4:].strip()
         elif line.startswith("Reading order") or line.startswith("- "):
             continue
-        elif line.strip():
+        elif line.strip() and not line.startswith(SOURCES):
             prose.append(line.strip())
     sentences: list[str] = []
     for paragraph in prose:
@@ -89,6 +91,7 @@ def _model_lines(markdown: str) -> list[str]:
         and not line.startswith(">")
         and not line.startswith("- ")
         and not line.startswith("Reading order")
+        and not line.startswith(SOURCES)
     ]
 
 
