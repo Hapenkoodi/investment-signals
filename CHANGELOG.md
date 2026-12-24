@@ -13,6 +13,7 @@ Tags and GitHub releases are not published by this file. The commit named under 
 
 - Each paragraph that the model writes in a brief has links to its sources: a section of the brief, a document, or a company release. Code gives the model a list of sources and checks the answer. A paragraph without a source from the list is asked again once and then removed.
 - `investment-signals evaluate` gives 12 made-up tasks to several models, saves the answers, and writes a report with the quality, time, and price of each model and every failed task ([docs/evaluation.md](docs/evaluation.md)). A live run needs `--max-points` and stops there.
+- The results of the first live run with three models, with every answer and the mistakes that the automatic marks missed ([report](docs/metrics/model-eval-2026-12-24.md)).
 
 ### Changed
 

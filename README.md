@@ -42,16 +42,17 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **164** tests: **157** under `tests/` and **7** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **814** tests: **804** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 164 (157 in `tests/`, 7 in `evals/`) |
-| Line coverage of `investment_signals` and `fi_tax` | 85%, from `pytest tests --cov` then `pytest evals --cov-append` |
+| Tests collected by `uv run pytest` | 814 (804 in `tests/`, 10 in `evals/`) |
+| Line coverage of `investment_signals` and `fi_tax` | 91%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
 | Guardrails with a real model | Haiku, Sonnet, and Gemini Flash each kept the figure rule on the first draft, and the planted injection was dropped. One run per model. |
 | Model comparison | Haiku about 0.002 USD, Gemini 3.8 Flash 0.004 USD, Sonnet 5.5 0.021 USD per brief, from Poe's usage history. |
+| Model evaluation | On 12 made-up tasks, three times each: Haiku 36/36, Sonnet 36/36, Gemini Flash 34/36. The marks look for words and missed some mistakes. See [docs/evaluation.md](docs/evaluation.md#the-first-live-run). |
 
 The fake provider used in CI is priced at zero in code. Poe amounts in the run log are estimates from `POE_INPUT_USD_PER_MILLION` and `POE_OUTPUT_USD_PER_MILLION`. The live figures above come from Poe's usage history.
 
@@ -497,8 +498,9 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.2. Done.** Data quality and lineage: checks of the data, and the inputs behind each key figure.
 - **v1.3. Done.** An analytics layer: a star schema built and tested with dbt and DuckDB.
 - **v1.4. Done.** Portfolio analytics: what the return and the risk are made of, and what-if scenarios.
-- **v1.5.** Evaluation of the AI output.
-- **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
+- **v1.5. Done.** Visualisations: gauges, heat tables, and a world map.
+- **v1.6. Done.** Evaluation of the AI output, and links from the commentary to its sources.
+- **v1.7.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
 ## Broker CSV import
