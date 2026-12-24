@@ -7,6 +7,21 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.7.0] - 2026-12-24
+
+### Added
+
+- A Forest page for forest properties for sale ([docs/forest.md](docs/forest.md)). Code calculates the price per hectare and per cubic metre of timber, and compares it with past sales in the same area and size class.
+- The prices of past sales come from the open statistics service of the National Land Survey of Finland. Nothing is fetched from a listing site.
+- Numbers are read from a pasted listing. When the text has more than one candidate, the page asks.
+- A note in which the model reads the texts and brochures and says what to ask from the seller. It sees no figures and gives none.
+- Notices for a price at or below your limit, far below past sales, or lower than before. `investment-signals alerts` tells each one once, without figures.
+- `investment-signals forest` with `list`, `add`, `statistics`, and `note`.
+
+### Changed
+
+- The forest plugin is ready. The core did not change for it.
+
 ## [1.6.1] - 2026-12-24
 
 ### Fixed

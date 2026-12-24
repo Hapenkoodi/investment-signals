@@ -1,1 +1,1 @@
-"""Domain plugins. v0.1 registers investing. Forest property is reserved."""
+"""Domain plugins: investing and forest property."""

@@ -124,6 +124,23 @@ def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_
         browser.close()
 
 
+def test_the_navigation_fits_a_phone_with_a_wide_font(app_url: str) -> None:
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for width in (390, 360, 320):
+            page = browser.new_page(viewport={"width": width, "height": 700})
+            page.goto(app_url + "/watchlist")
+            # Letter spacing makes the text wide whatever fonts the machine has.
+            page.add_style_tag(content=".nav a { letter-spacing: 1px; }")
+            nav = page.evaluate(
+                "() => { const n = document.querySelector('.nav');"
+                " return [n.scrollWidth, n.clientWidth]; }"
+            )
+            assert nav[0] <= nav[1] + 1
+            page.close()
+        browser.close()
+
+
 def test_the_chart_tip_shows_the_day_under_the_pointer(app_url: str) -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()

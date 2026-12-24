@@ -30,6 +30,7 @@ PAGES = (
     "/calendar",
     "/tax",
     "/watchlist",
+    "/forest",
     "/runs",
     "/settings",
     "/stocks/PTEL.EX",

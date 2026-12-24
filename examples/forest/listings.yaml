@@ -1,0 +1,36 @@
+# Made-up forest properties in made-up places.
+listings:
+- id: honkakorpi
+  name: Honkakorpi
+  municipality: Esimerkkilä
+  area_ha: '24.5'
+  prices:
+  - day: '2026-10-05'
+    eur: '98000'
+  - day: '2026-12-01'
+    eur: '88000'
+  timber_m3: '2700'
+  limit_per_ha: '3600'
+  text: |-
+    Metsätila, jossa on varttunutta männikköä ja kuusikkoa. Harvennus on tehty viime vuosina.
+
+    Tielle on rasiteoikeus. Metsäsuunnitelma on voimassa.
+- id: koivuranta
+  name: Koivuranta
+  municipality: Mallila
+  area_ha: '12'
+  prices:
+  - day: '2026-11-20'
+    eur: '66000'
+  timber_m3: '1650'
+  text: |-
+    Forest property by a small lake. Mostly birch and spruce ready for a final felling.
+- id: suopelto
+  name: Suopelto
+  municipality: Esimerkkilä
+  area_ha: '8.2'
+  prices:
+  - day: '2026-12-10'
+    eur: '15500'
+  text: |-
+    Taimikkoa ja ojitettua suota. Ei tietä perille.

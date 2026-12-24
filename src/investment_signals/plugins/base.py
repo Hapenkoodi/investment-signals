@@ -2,10 +2,9 @@
 
 A plugin does not own the model, the tracer, or the database. It contributes
 tools and a list of orchestrator stages. The investing plugin is the reference.
-The forest-property plugin planned for v0.5 would contribute listing tools, a
-retrieval stage over brochure PDFs, a deterministic price-per-hectare stage,
-and a coordinator that writes a monitoring note. It would not add a second
-orchestrator.
+The forest plugin is the second domain. It contributes listing tools, retrieval
+over brochures, a price-per-hectare stage in code, and a monitoring note. It has
+no orchestrator of its own.
 """
 
 from typing import Protocol

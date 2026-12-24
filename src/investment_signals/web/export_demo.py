@@ -17,6 +17,7 @@ from pathlib import Path
 
 from investment_signals import __version__
 from investment_signals.core.storage import RunStore
+from investment_signals.plugins.forest.note import NoteConfig, write_note
 from investment_signals.plugins.investing.benchmarks import BENCHMARKS
 from investment_signals.plugins.investing.pipeline import BriefConfig, run_brief
 from investment_signals.recorded_run import load_recorded_run
@@ -24,6 +25,7 @@ from investment_signals.settings import StoredSettings
 from investment_signals.web import periods
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
+from investment_signals.web.forest_page import ForestFiles, load_forest_page
 from investment_signals.web.links import stock_href
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.performance import load_performance
@@ -143,7 +145,29 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
             for ticker, view in views.items()
         }
 
+        # A copy, because the note is saved next to the listings.
+        forest = ForestFiles(root / "forest")
+        shutil.copytree(examples / "forest", forest.folder)
+        asyncio.run(
+            write_note(
+                NoteConfig(
+                    listings_path=forest.listings,
+                    statistics_path=forest.statistics,
+                    brochures_dir=forest.folder / "brochures",
+                    db_path=forest.runs,
+                    today=demo_day,
+                )
+            )
+        )
+
         written = {
+            "forest.html": render(
+                "forest.html",
+                title="Forest",
+                nav="forest",
+                view=load_forest_page(forest),
+                error="",
+            ),
             "index.html": render(
                 "dashboard.html",
                 title="Portfolio",

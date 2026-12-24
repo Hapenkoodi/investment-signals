@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![version](https://img.shields.io/badge/version-0.6.12-informational)](https://github.com/Hapenkoodi/investment-signals)
 
-A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A later plugin can watch Finnish forest-property listings without replacing the orchestrator.
+A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A second plugin follows Finnish forest-property listings on the same core.
 
 **Not financial advice.** Nothing in this repository is a recommendation to buy, sell, or hold any security. **Not tax advice.** `fi_tax` is a deterministic sketch of selected Finnish rules for tests and personal bookkeeping. Confirm every figure with [vero.fi](https://www.vero.fi) or a tax advisor before you file.
 
@@ -30,7 +30,7 @@ The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, 
 | Cost tracking | [`core/observability.py`](src/investment_signals/core/observability.py) records tokens and a USD cost on each run. [`core/storage.py`](src/investment_signals/core/storage.py) keeps the spans and the usage rows in SQLite. The dashboard lists them. The fake provider is priced at zero. Poe prices in the log are planning estimates, not an invoice. |
 | Data modelling (dbt, DuckDB) | [`analytics/`](analytics/) builds a star schema from the app's data, and a dbt test compares its figures with the app's. See [docs/analytics.md](docs/analytics.md) and the [published model documentation](https://hapenkoodi.github.io/investment-signals/data-model/). |
 | Testing and CI (unit, golden, end to end) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, format, mypy, `pytest tests`, `pytest evals`, the eval report, and the example brief. [`tests/test_web_api.py`](tests/test_web_api.py) covers the dashboard API. [`tests/test_web_ui.py`](tests/test_web_ui.py) is the Playwright walk-through with the fake provider, added in [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
-| Plugin architecture | [`plugins/base.py`](src/investment_signals/plugins/base.py) is the port. [`plugins/registry.py`](src/investment_signals/plugins/registry.py) lists `investing` as ready and `forest` as planned. The CLI command `investment-signals plugins` prints that list. |
+| Plugin architecture | [`plugins/base.py`](src/investment_signals/plugins/base.py) is the port. [`plugins/registry.py`](src/investment_signals/plugins/registry.py) lists `investing` and `forest`. The CLI command `investment-signals plugins` prints that list. |
 | Deterministic Finnish tax logic | [`src/fi_tax/`](src/fi_tax/) does not call a model. [`tests/test_fi_tax.py`](tests/test_fi_tax.py) and [`evals/test_vero_examples.py`](evals/test_vero_examples.py) cover FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, and equity-savings closure. Wired into the brief in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
 | Local-first privacy | `data/private/` is gitignored. The example files are fiction. `investment-signals web` binds to `127.0.0.1` by default, and any other address needs a password. See [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md) and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
 
@@ -42,11 +42,11 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **819** tests: **809** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **856** tests: **846** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 819 (809 in `tests/`, 10 in `evals/`) |
+| Tests collected by `uv run pytest` | 856 (846 in `tests/`, 10 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 91%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -71,6 +71,7 @@ The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/
 - [0009. Data checks report and never repair](docs/adr/0009-data-checks.md)
 - [0010. The analytics layer is a separate dbt project](docs/adr/0010-analytics-layer.md)
 - [0011. Checked sources and an evaluation without a judge model](docs/adr/0011-sources-and-evaluation.md)
+- [0012. Forest listings without scraping](docs/adr/0012-forest-listings-without-scraping.md)
 
 ## Architecture
 
@@ -114,7 +115,7 @@ flowchart LR
     FAKE[Fake provider]
   end
 
-  FOREST[Forest listings] -. "after 1.0" .-> ORCH
+  FOREST[Forest listings] --> ORCH
 ```
 
 PydanticAI is the default agent runtime. The pipeline only depends on a text-completion port, so tests run the same agents against a scripted `FunctionModel`. OpenAI, Anthropic, and Ollama are constructed in `build_model` and are not required for this version.
@@ -169,7 +170,7 @@ uv run investment-signals tax-estimate --transactions examples/transactions.csv
 uv run investment-signals plugins
 ```
 
-`plugins` lists `investing` as ready and `forest` as planned.
+`plugins` lists `investing` and `forest`. The Forest page compares forest properties for sale with past sales ([docs/forest.md](docs/forest.md)).
 
 ## Local dashboard
 
@@ -500,7 +501,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.4. Done.** Portfolio analytics: what the return and the risk are made of, and what-if scenarios.
 - **v1.5. Done.** Visualisations: gauges, heat tables, and a world map.
 - **v1.6. Done.** Evaluation of the AI output, and links from the commentary to its sources.
-- **v1.7.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
+- **v1.7. Done.** A forest-property plugin: listings, brochure retrieval, euros per hectare compared with past sales, and a monitoring note.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
 ## Broker CSV import
