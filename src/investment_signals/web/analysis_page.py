@@ -6,10 +6,13 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from markupsafe import Markup
+
 from investment_signals.plugins.investing.attribution import Attribution, attribute
 from investment_signals.plugins.investing.lookthrough import portfolio_exposure
 from investment_signals.plugins.investing.market import MarketData, MarketDataError
 from investment_signals.plugins.investing.models import FxBar, Portfolio
+from investment_signals.plugins.investing.monthly import monthly_returns
 from investment_signals.plugins.investing.portfolio import PortfolioError
 from investment_signals.plugins.investing.risk import RiskError
 from investment_signals.plugins.investing.risk_shares import (
@@ -20,10 +23,18 @@ from investment_signals.plugins.investing.risk_shares import (
     scenarios,
 )
 from investment_signals.plugins.investing.total_return import total_return
-from investment_signals.web import periods
+from investment_signals.web import periods, world_map
+from investment_signals.web.charts import country_bars
 from investment_signals.web.format import money, percent
+from investment_signals.web.heatmaps import (
+    MONTHS,
+    CorrelationTable,
+    YearRow,
+    correlation_table,
+    month_rows,
+)
 from investment_signals.web.paths import WebPaths
-from investment_signals.web.performance import return_inputs
+from investment_signals.web.performance import ReturnInputs, return_inputs
 from investment_signals.web.snapshot import marked_holdings, open_market, view_portfolio
 
 _SHOWN_PAIRS = 5
@@ -93,6 +104,9 @@ class AnalysisPage:
     parts_total: PartRow | None = None
     currencies: tuple[CurrencyRow, ...] = ()
     return_gaps: tuple[str, ...] = ()
+    months: tuple[YearRow, ...] = ()
+    month_names: tuple[str, ...] = MONTHS
+    month_gaps: tuple[str, ...] = ()
     risk_problem: str = ""
     risk_span: str = ""
     volatility: str = ""
@@ -100,6 +114,10 @@ class AnalysisPage:
     alike: tuple[PairRow, ...] = ()
     unlike: tuple[PairRow, ...] = ()
     average: str = ""
+    correlations: CorrelationTable | None = None
+    world: Markup = Markup("")
+    countries: Markup = Markup("")
+    not_drawn: tuple[str, ...] = ()
     risk_left_out: tuple[str, ...] = ()
     scenarios: tuple[ScenarioRow, ...] = ()
     unpriced: tuple[str, ...] = ()
@@ -122,6 +140,7 @@ def _returns(
     found = return_inputs(paths, portfolio, market)
     if found is None:
         return replace(page, return_problem="No prices with dividends are saved yet.")
+    page = _months(page, found)
     start = periods.start_of(page.period, found.latest)
     whole = total_return(found.units, found.histories, found.rates, start, trades=found.trades)
     split = attribute(found.units, found.histories, found.rates, start, found.trades)
@@ -161,6 +180,19 @@ def _returns(
         currencies=_currency_rows(split),
         return_gaps=tuple(gaps),
     )
+
+
+def _months(page: AnalysisPage, found: ReturnInputs) -> AnalysisPage:
+    """Each month of the saved prices. The chosen period does not change them."""
+
+    start = min(history.closes[0].date for history in found.histories.values() if history.closes)
+    whole = total_return(found.units, found.histories, found.rates, start, trades=found.trades)
+    gaps = []
+    if whole.left_out:
+        gaps.append(f"Left out, because they have no price history: {_names(whole.left_out)}.")
+    if whole.joined_late:
+        gaps.append(f"Counted only from the first saved price: {_names(whole.joined_late)}.")
+    return replace(page, months=month_rows(monthly_returns(whole.points)), month_gaps=tuple(gaps))
 
 
 def _part_rows(split: Attribution) -> tuple[PartRow, ...]:
@@ -231,9 +263,13 @@ def _risk(page: AnalysisPage, paths: WebPaths, market: MarketData) -> AnalysisPa
         {item.ticker: item.sector for item in report.holdings},
         market,
     )
+    drawn = world_map.draw(exposure.countries)
     page = replace(
         page,
         unpriced=tuple(unpriced),
+        world=drawn.svg,
+        countries=country_bars(exposure.countries),
+        not_drawn=drawn.not_drawn,
         scenarios=tuple(
             ScenarioRow(
                 row.title,
@@ -266,6 +302,9 @@ def _risk(page: AnalysisPage, paths: WebPaths, market: MarketData) -> AnalysisPa
         # With few pairs, the two lists do not repeat each other.
         unlike=_pair_rows(pairs[_SHOWN_PAIRS:][::-1][:_SHOWN_PAIRS]),
         average="" if picture.average is None else _two(picture.average),
+        correlations=correlation_table(
+            [(item.ticker, item.name) for item in sorted(positions, key=lambda p: -p.value)], pairs
+        ),
         risk_left_out=picture.left_out,
     )
 

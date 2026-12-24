@@ -70,6 +70,8 @@ The Prices page sorts every holding by its price: needs one, manual, or exchange
 
 The Analysis page answers three questions in this order: where the return came from, who brings the risk, and what would happen if. The periods change only the first part, so they stand next to its title. A table that splits a whole ends with the whole. Only a holding with clearly more risk than weight gets a mark. A scenario has its assumption under its name, so the sum is never read alone. The formulas are in [portfolio-analytics.md](portfolio-analytics.md). The public demo has no Analysis page.
 
+Blue is a gain and red is a loss in the heat tables, because red and green look the same to many people. Every coloured cell has its figure. A gauge needs an end for its scale, so only a figure with a limit has one, and the limit is at the same place on each gauge. Shapes that need width, such as the map, give way to a list on a phone.
+
 ## Security register
 
 The Securities page starts with what needs a decision, because nothing else on it needs action. A question shows the two records side by side with every code and name, and says why it is asked. The answers have the same size, and either can be undone from the same page. A security has its own page: the chosen values first, then what each source says, and the history last. Sources that disagree are named, not hidden. The rules are in [securities.md](securities.md). The public demo has no Securities page.

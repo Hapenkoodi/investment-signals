@@ -61,7 +61,12 @@ from investment_signals.settings import (
     save_stored,
     try_stored,
 )
-from investment_signals.web.alerts import crossed_count, load_alerts_page, save_alert_form
+from investment_signals.web.alerts import (
+    WHOLE_LIMITS,
+    crossed_count,
+    load_alerts_page,
+    save_alert_form,
+)
 from investment_signals.web.analysis_page import load_analysis
 from investment_signals.web.calendar_page import (
     load_calendar_page,
@@ -80,6 +85,7 @@ from investment_signals.web.format import (
     money,
     share_count,
 )
+from investment_signals.web.gauges import load_gauges
 from investment_signals.web.jobs import JobBook
 from investment_signals.web.ledger import (
     FormError,
@@ -359,6 +365,7 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
             ),
             mention_marks=cached_marks(paths),
             crossed_limits=crossed_count(paths),
+            gauges=load_gauges(paths),
             data_findings=open_count(paths),
         )
 
@@ -862,16 +869,21 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
         )
         if not len(keys) == len(weights) == len(drops) or len(watched) != len(prices):
             return alerts_page(request, "The form was incomplete. Nothing was saved.")
+        # A form without these fields leaves the saved limits as they are.
+        whole = {key: str(form.get(f"whole_{key}", "")) for key, _title in WHOLE_LIMITS}
+        sent = any(f"whole_{key}" in form for key in whole)
         try:
             save_alert_form(
                 paths,
                 list(zip(keys, weights, drops, strict=True)),
                 list(zip(watched, prices, strict=True)),
+                whole if sent else None,
             )
         except (AlertError, WatchlistError) as exc:
             typed = {("weight", key): text for key, text in zip(keys, weights, strict=True)}
             typed |= {("drop", key): text for key, text in zip(keys, drops, strict=True)}
             typed |= {("target", key): text for key, text in zip(watched, prices, strict=True)}
+            typed |= {("whole", key): text for key, text in whole.items()}
             return alerts_page(request, str(exc), typed)
         return RedirectResponse("/alerts?done=saved", status_code=303)
 

@@ -47,3 +47,7 @@ openclaw automations create "0 19 * * 1-5" \
 Keep `2>data/private/alerts.log`. OpenClaw sends the error stream when there is no other output, and on most days there is none. The file has the reason when a check fails.
 
 [docs/weekly.md](weekly.md) shows how to list, try, and remove a job.
+
+## Limits of the whole portfolio
+
+The Alerts page also has limits for the largest holding, country, and sector. They are saved under `portfolio` in `alerts.yaml` and become gauges on the Portfolio page. The command does not check them, so no message tells about them. A gauge says that it is not certain when a holding has no price, or when the part without a country or sector is large enough to cross the limit.

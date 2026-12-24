@@ -99,7 +99,7 @@ def load_charts(
         value=_value_chart(series),
         weights=_bar_chart(weight_rows, cash=("Cash", cash_weight)),
         sectors=_bar_chart([(name, weight, "") for name, weight in risk.sector_weights]),
-        countries=_bar_chart([(name, weight, "") for name, weight in risk.country_weights]),
+        countries=country_bars(risk.country_weights),
         error=None,
     )
 
@@ -167,6 +167,10 @@ def _value_chart(series: Sequence[tuple[date, float]]) -> Markup:
         f'<div class="x-axis"><span>{start}</span><span>{end}</span></div>'
         f"</div></figure>"
     )
+
+
+def country_bars(countries: Sequence[tuple[str, float]]) -> Markup:
+    return _bar_chart([(name, weight, "") for name, weight in countries])
 
 
 def _short(name: str, limit: int = 32) -> str:
