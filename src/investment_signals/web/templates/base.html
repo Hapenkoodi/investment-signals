@@ -65,6 +65,7 @@
     {% if nav == "portfolio" and not static_mode %}
     <nav class="subnav" aria-label="Portfolio">
       <a href="/" {% if sub == "overview" %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/analysis" {% if sub == "analysis" %}aria-current="page"{% endif %}>Analysis</a>
       <a href="/holdings" {% if sub == "holdings" %}aria-current="page"{% endif %}>Holdings</a>
       <a href="/transactions" {% if sub == "transactions" %}aria-current="page"{% endif %}>Transactions</a>
       <a href="/prices" {% if sub == "prices" %}aria-current="page"{% endif %}>Prices</a>

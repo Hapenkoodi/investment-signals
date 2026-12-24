@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% macro num(cell, label) %}<td class="num {{ cell.tone }}" data-label="{{ label }}">{{ cell.text }}</td>{% endmacro %}
+{% macro part(row, strong=false) %}
+<tr>
+  <td data-label="">{% if strong %}<strong>{{ row.name }}</strong>{% else %}{{ stock_link(row.ticker, row.name) }}{% endif %}</td>
+  {{ num(row.total, "Part of the return") }}{{ num(row.price, "Price") }}{{ num(row.fx, "Currency") }}{{ num(row.dividends, "Dividends") }}{{ num(row.euros, "Euros") }}
+</tr>
+{% endmacro %}
+{% macro pairs(title, rows) %}
+<div>
+  <h3>{{ title }}</h3>
+  <ul class="pairs">{% for row in rows %}<li><span>{{ row.left }} and {{ row.right }}</span><strong>{{ row.correlation }}</strong></li>{% endfor %}</ul>
+</div>
+{% endmacro %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Analysis</h1>
+      <p class="lede">What your return and your risk are made of. The figures describe the past and are not investment advice.</p>
+    </div>
+  </div>
+  {% if view.error %}<p class="error" role="alert">{{ view.error }}</p>{% else %}
+  {% if view.unpriced %}<p class="note">Without a price, so not in these figures: {{ view.unpriced | join(", ") }}. <a href="/prices">Give a price</a></p>{% endif %}
+
+  <section class="group" id="return" aria-labelledby="return-title">
+    <div class="group-head">
+      <h2 id="return-title">Return, {{ view.period.long }}</h2>
+      <nav class="periods" aria-label="Period">
+        {% for item in periods %}<a href="?period={{ item.code }}#return" title="{{ item.long }}"{% if item.code == view.period.code %} aria-current="true"{% endif %}>{{ item.short }}</a>{% endfor %}
+      </nav>
+    </div>
+    <article class="panel">
+      {% if view.return_problem %}<p class="empty">{{ view.return_problem }}</p>{% else %}
+      <dl class="return-figures">
+        <div><dt>Time-weighted</dt><dd class="{{ view.time_weighted.tone }}">{{ view.time_weighted.text }}</dd></div>
+        <div><dt>Money-weighted</dt><dd class="{{ view.money_weighted.tone }}">{{ view.money_weighted.text }}</dd></div>
+        <div><dt>In euros</dt><dd class="{{ view.euros.tone }}">{{ view.euros.text }}</dd></div>
+      </dl>
+      <p>Time-weighted tells how the holdings did, whenever you added money. Money-weighted tells how your money did: it is lower when you bought more before a fall. Both are for the whole period, not for a year.</p>
+      {% for gap in view.return_gaps %}<p class="note">{{ gap }}</p>{% endfor %}
+      <p class="note">{{ view.span }}, in euros, with dividends before tax. Cash is not included. Trading fees are in the euros and in the money-weighted return only.</p>
+      {% endif %}
+    </article>
+    {% if view.parts %}
+    <article class="panel" id="parts">
+      <h3>Where the return came from</h3>
+      <p class="meta">In percentage points. The rows add up to the time-weighted return.</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead><tr><th>Holding</th><th class="num">Part of the return</th><th class="num">Price</th><th class="num">Currency</th><th class="num">Dividends</th><th class="num">Euros</th></tr></thead>
+          <tbody>{% for row in view.parts %}{{ part(row) }}{% endfor %}{{ part(view.parts_total, true) }}</tbody>
+        </table>
+      </div>
+      <p class="note">Euros are the value at the end, less the value at the start and purchases, plus sales and dividends. A holding bought at a good moment can have a gain in euros and a loss in percentage points, or the other way round.</p>
+    </article>
+    {% endif %}
+    {% if view.currencies %}
+    <article class="panel" id="by-currency">
+      <h3>By currency</h3>
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead><tr><th>Currency</th><th class="num">From the rate</th><th class="num">All of its holdings</th></tr></thead>
+          <tbody>{% for row in view.currencies %}<tr><td data-label="">{% if loop.last %}<strong>{{ row.currency }}</strong>{% else %}{{ row.currency }}{% endif %}</td>{{ num(row.fx, "From the rate") }}{{ num(row.total, "All of its holdings") }}</tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="note">In percentage points. A fund counts in the currency it is priced in, not in the currencies of the companies it owns.</p>
+    </article>
+    {% endif %}
+  </section>
+
+  <section class="group" id="risk" aria-labelledby="risk-title">
+    <div class="group-head"><h2 id="risk-title">Risk</h2></div>
+    {% if view.risk_problem %}<p class="empty">{{ view.risk_problem }}</p>{% endif %}
+    {% if view.shares %}
+    <article class="panel">
+      <h3>Who brings the risk</h3>
+      <p>The value of the portfolio has moved by about {{ view.volatility }} a year. The share tells how much of that comes from each holding. A share above the weight means that the holding swings more than the others, or moves with them.</p>
+      <div class="table-wrap">
+        <table class="cards-on-narrow">
+          <thead><tr><th>Holding</th><th class="num">Share of the risk</th><th class="num">Weight</th><th class="num">Own movement in a year</th></tr></thead>
+          <tbody>{% for row in view.shares %}<tr><td data-label="">{{ stock_link(row.ticker, row.name) }}{% if row.more %}<br><small class="marker">More risk than weight</small>{% endif %}</td><td class="num" data-label="Share of the risk">{{ row.share }}</td><td class="num" data-label="Weight">{{ row.weight }}</td><td class="num" data-label="Own movement in a year">{{ row.volatility }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% if view.risk_left_out %}<p class="note">Without a year of prices, so left out: {{ view.risk_left_out | join(", ") }}.</p>{% endif %}
+      <p class="note">{{ view.risk_span }}. Weekly changes in euros, with today's weights. The weight is of the whole portfolio, cash included.</p>
+    </article>
+    {% endif %}
+    {% if view.alike %}
+    <article class="panel" id="correlations">
+      <h3>Which holdings move together</h3>
+      <p>1.00 means always in step, 0.00 means no connection, and a minus means opposite ways. The average of all pairs is {{ view.average }}.</p>
+      <div class="sides">{{ pairs("Most alike", view.alike) }}{% if view.unlike %}{{ pairs("Least alike", view.unlike) }}{% endif %}</div>
+      <p class="note">Correlation of the weekly changes, {{ view.risk_span }}. It can change quickly, and in a crisis holdings often move together more than before.</p>
+    </article>
+    {% endif %}
+  </section>
+
+  {% if view.scenarios %}
+  <section class="panel" id="scenarios">
+    <h2>What if</h2>
+    <p class="meta">Each row multiplies today's values by the assumption next to it. It does not tell how likely it is, and it is not a forecast.</p>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Scenario</th><th class="num">Change</th><th class="num">Of the portfolio</th></tr></thead>
+        <tbody>{% for row in view.scenarios %}<tr><td data-label=""><strong>{{ row.title }}</strong><br><small>{{ row.assumption }}</small></td><td class="num" data-label="Change">{{ row.euros }}</td><td class="num" data-label="Of the portfolio">{{ row.share }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+{% endblock %}

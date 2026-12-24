@@ -20,6 +20,7 @@ PAGES = (
     "/prices",
     "/securities",
     "/data",
+    "/analysis",
     "/figures/total",
     "/figures/change",
     "/figures/gain",

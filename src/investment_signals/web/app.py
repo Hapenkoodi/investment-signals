@@ -62,6 +62,7 @@ from investment_signals.settings import (
     try_stored,
 )
 from investment_signals.web.alerts import crossed_count, load_alerts_page, save_alert_form
+from investment_signals.web.analysis_page import load_analysis
 from investment_signals.web.calendar_page import (
     load_calendar_page,
     refresh_company_feeds,
@@ -706,6 +707,18 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
         except RegisterError as exc:
             return securities_page(request, str(exc), 400)
         return RedirectResponse("/securities?done=undone", status_code=303)
+
+    @app.get("/analysis", response_class=HTMLResponse)
+    def analysis(request: Request) -> HTMLResponse:
+        return page(
+            request,
+            "analysis.html",
+            title="Analysis",
+            nav="portfolio",
+            sub="analysis",
+            view=load_analysis(paths, request.query_params.get("period", "")),
+            periods=PERIODS,
+        )
 
     def data_page(request: Request, error: str = "", status: int = 200) -> HTMLResponse:
         return page(

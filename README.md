@@ -252,6 +252,10 @@ The page also suggests up to four new names a day, picked by rules in code from 
 
 "Total return" on the portfolio page shows how the holdings have done with dividends included, next to one index over the same period. The return is time-weighted, so money you add or take out does not count as a return. Trading fees, taxes, and cash are left out. Choose the index in Settings: MSCI World (the default, followed through an accumulating ETF), S&P 500, OMX Helsinki, OMX Helsinki 25, or none. OMX Helsinki 25 is available only without dividends, and the page says so. A holding with no saved prices, or a received dividend that the price source does not have, marks the figure as Incomplete and is named. Nothing is filled in by guessing ([docs/design.md](docs/design.md#total-return-and-the-comparison-index)). The comparison is not investment advice.
 
+The Analysis page under Portfolio shows which holdings, currencies, and dividends the return came from, and how your own money did next to how the holdings did. It also shows which holdings bring the risk, which ones move together, and what today's holdings would lose in six scenarios. Each figure has its formula and its period ([docs/portfolio-analytics.md](docs/portfolio-analytics.md)).
+
+![The Analysis page with the parts of the return](docs/screenshots/analysis.png)
+
 The Prices page under Portfolio shows where each price comes from, and lists first the holdings that have none. Nordnet exports have ISINs but no tickers, so an unmapped security ends up there. Link it to its Yahoo Finance ticker, or enter a euro price and its date. Linking moves the holding and its trades to the ticker together and keeps the ISIN for the next import. An ISIN is never sent to Yahoo ([docs/design.md](docs/design.md#prices-and-isins)).
 
 The Securities page under Portfolio has one record for each security. It joins what your files, broker exports, and the price source say, and shows the source, the day, and the rule behind each value. When two records only look alike, it asks you, and every answer can be undone. It does not change your holdings or trades ([docs/securities.md](docs/securities.md)).
@@ -491,7 +495,8 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.1. Done.** A security register: one record per security, with the source of each value.
 - **v1.2. Done.** Data quality and lineage: checks of the data, and the inputs behind each key figure.
 - **v1.3. Done.** An analytics layer: a star schema built and tested with dbt and DuckDB.
-- **v1.4–v1.5.** In order: portfolio analytics, and evaluation of the AI output.
+- **v1.4. Done.** Portfolio analytics: what the return and the risk are made of, and what-if scenarios.
+- **v1.5.** Evaluation of the AI output.
 - **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
