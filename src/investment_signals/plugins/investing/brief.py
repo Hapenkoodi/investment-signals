@@ -9,6 +9,7 @@ import re
 from decimal import Decimal
 
 from investment_signals import __version__
+from investment_signals.core.citations import Claim, Source, markdown_line
 from investment_signals.plugins.investing.company_dates import event_day, event_label
 from investment_signals.plugins.investing.company_feed import (
     AHEAD_DAYS,
@@ -51,6 +52,7 @@ def render_brief(
     excerpts: list[tuple[str, str]],
     rejected_documents: list[str],
     guardrail_notes: list[str],
+    sources: dict[str, Source],
     skipped_tickers: list[str] | None = None,
     watchlist: list[WatchSnapshot] | None = None,
     watch_notes: SectionCommentary | None = None,
@@ -72,7 +74,7 @@ def render_brief(
         f"### {coordinator.headline}",
         "",
     ]
-    lines.extend(_paragraphs(coordinator.summary))
+    lines.extend(_claims(coordinator.summary, sources))
     lines.extend(["Reading order:", ""])
     lines.extend(f"- {item}" for item in coordinator.actions)
     lines.extend(["", "## Alerts", ""])
@@ -86,7 +88,7 @@ def render_brief(
     lines.extend(["", "## Performance", ""])
     lines.extend(_performance(risk, policy))
     lines.extend(["", "### Data notes", "", f"**{data_notes.headline}**", ""])
-    lines.extend(_paragraphs(data_notes.paragraphs))
+    lines.extend(_claims(data_notes.paragraphs, sources))
     lines.extend(["", "### Fundamentals", ""])
     lines.extend(_fundamentals_table(fundamentals, market_source))
     lines.extend(["", "## Risk", ""])
@@ -96,17 +98,17 @@ def render_brief(
     lines.extend(["", "### Country weights", ""])
     lines.extend(_country_table(risk))
     lines.extend(["", "### Risk notes", "", f"**{risk_notes.headline}**", ""])
-    lines.extend(_paragraphs(risk_notes.paragraphs))
+    lines.extend(_claims(risk_notes.paragraphs, sources))
     lines.extend(["", "## Tax", ""])
-    lines.extend(_tax_section(tax, tax_notes))
+    lines.extend(_tax_section(tax, tax_notes, sources))
     if company_feed is not None:
         lines.extend(["", "## Calendar and releases", ""])
         lines.extend(_company_feed(company_feed))
     lines.extend(["", "## News", ""])
-    lines.extend(_news(excerpts, rejected_documents, news_notes))
+    lines.extend(_news(excerpts, rejected_documents, news_notes, sources))
     if watch_notes is not None:
         lines.extend(["", "## Watchlist", ""])
-        lines.extend(_watchlist_section(watchlist or [], watch_notes))
+        lines.extend(_watchlist_section(watchlist or [], watch_notes, sources))
     lines.extend(["", "## Method", ""])
     lines.extend(_method(risk, market_source, guardrail_notes, skipped_tickers or []))
     if watch_notes is not None:
@@ -283,7 +285,7 @@ def _fundamentals_table(fundamentals: list[Fundamentals], market_source: str) ->
     return lines
 
 
-def _tax_section(tax: TaxView, notes: SectionCommentary) -> list[str]:
+def _tax_section(tax: TaxView, notes: SectionCommentary, sources: dict[str, Source]) -> list[str]:
     lines = [
         f"Tax year {tax.year}. {tax.disclaimer}",
         "",
@@ -390,14 +392,16 @@ def _tax_section(tax: TaxView, notes: SectionCommentary) -> list[str]:
     else:
         lines.append("No position is below its cost basis.")
     lines.extend(["", "### Tax notes", "", f"**{notes.headline}**", ""])
-    lines.extend(_paragraphs(notes.paragraphs))
+    lines.extend(_claims(notes.paragraphs, sources))
     lines.append("### What this section does not settle")
     lines.append("")
     lines.extend(f"- {item}" for item in tax.limitations)
     return lines
 
 
-def _watchlist_section(rows: list[WatchSnapshot], notes: SectionCommentary) -> list[str]:
+def _watchlist_section(
+    rows: list[WatchSnapshot], notes: SectionCommentary, sources: dict[str, Source]
+) -> list[str]:
     lines: list[str] = []
     if not rows:
         lines.extend(["The watchlist is empty.", ""])
@@ -430,7 +434,7 @@ def _watchlist_section(rows: list[WatchSnapshot], notes: SectionCommentary) -> l
             )
         lines.append("")
     lines.extend([f"**{notes.headline}**", ""])
-    lines.extend(_paragraphs(notes.paragraphs))
+    lines.extend(_claims(notes.paragraphs, sources))
     return lines
 
 
@@ -487,6 +491,7 @@ def _news(
     excerpts: list[tuple[str, str]],
     rejected: list[str],
     notes: SectionCommentary,
+    sources: dict[str, Source],
 ) -> list[str]:
     lines: list[str] = []
     if excerpts:
@@ -505,7 +510,7 @@ def _news(
         lines.append(f"Dropped for an instruction-override phrase: {names}.")
         lines.append("")
     lines.extend([f"**{notes.headline}**", ""])
-    lines.extend(_paragraphs(notes.paragraphs))
+    lines.extend(_claims(notes.paragraphs, sources))
     return lines
 
 
@@ -529,7 +534,8 @@ def _method(
         "An ETF or fund on an equity savings account is not a permitted holding.",
         "A sale or distribution there is still an internal account event.",
         "The library does not model the provider closing that account.",
-        "Commentary was drafted by the model and kept only when it contained no figures.",
+        "Commentary was drafted by the model and kept only when it contained no figures",
+        "and each paragraph had a source from this brief. Code made the links.",
         "Volatility uses only days on which every price and FX series traded.",
         f"Market data source: {market_source}.",
         f"Generated by investment-signals {__version__}.",
@@ -574,10 +580,17 @@ def _json_money(value: Decimal) -> float:
     return float(f"{value:.2f}")
 
 
-def _paragraphs(items: list[str]) -> list[str]:
+def _claims(claims: list[Claim], sources: dict[str, Source]) -> list[str]:
+    """Each paragraph on one line, and under it the links that code made from its sources."""
+
     lines: list[str] = []
-    for item in items:
-        lines.extend([item, ""])
+    for claim in claims:
+        # The model cannot write a link, or a line that looks like the one from code.
+        text = " ".join(claim.text.split()).replace("[", "(").replace("]", ")")
+        lines.extend([text, ""])
+        line = markdown_line(claim, sources)
+        if line:
+            lines.extend([line, ""])
     return lines
 
 

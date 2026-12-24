@@ -27,6 +27,7 @@ _LABELS = {
     "tool.fetch_feeds": "Company feeds",
     "guardrail.injection": "Rejected input",
     "guardrail.digit": "Figure rule",
+    "guardrail.draft": "Draft rules",
     "memory.index": "Index",
     "storage.save": "Saved",
 }
@@ -179,7 +180,7 @@ def _kind(name: str) -> str:
 def _detail(record: SpanRecord) -> str:
     if record.name == "guardrail.injection":
         return record.attributes.get("document", "")
-    if record.name == "guardrail.digit":
+    if record.name in {"guardrail.digit", "guardrail.draft"}:
         return record.attributes.get("agent", "")
     if record.name.startswith("tool."):
         for key in ("ticker", "currency", "query"):

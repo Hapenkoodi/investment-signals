@@ -7,6 +7,17 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.6.0] - 2026-12-24
+
+### Added
+
+- Each paragraph that the model writes in a brief has links to its sources: a section of the brief, a document, or a company release. Code gives the model a list of sources and checks the answer. A paragraph without a source from the list is asked again once and then removed.
+- `investment-signals evaluate` gives 12 made-up tasks to several models, saves the answers, and writes a report with the quality, time, and price of each model and every failed task ([docs/evaluation.md](docs/evaluation.md)). A live run needs `--max-points` and stops there.
+
+### Changed
+
+- The Method section of a brief tells about every draft that was corrected, shortened, or replaced, and not only about the summary.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added

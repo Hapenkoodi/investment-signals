@@ -3,41 +3,67 @@
 from datetime import date
 from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from investment_signals.core.citations import Claim
+
+
+def _as_claims(value: object) -> object:
+    """A plain text is a claim without a source, so the source check decides about it."""
+
+    if not isinstance(value, list):
+        return value
+    return [{"text": item} if isinstance(item, str) else item for item in value]
 
 
 class SectionCommentary(BaseModel):
-    """Qualitative prose. Digits are rejected by the guardrail."""
+    """Qualitative prose with sources. Figures are rejected by the guardrail."""
 
     headline: str
-    paragraphs: list[str] = Field(min_length=1)
+    paragraphs: list[Claim] = Field(min_length=1)
+
+    _read_text = field_validator("paragraphs", mode="before")(_as_claims)
 
     @model_validator(mode="after")
     def _not_blank(self) -> Self:
-        if not self.headline.strip() or any(not item.strip() for item in self.paragraphs):
+        if not self.headline.strip() or any(not item.text.strip() for item in self.paragraphs):
             raise ValueError("commentary text is empty")
         return self
 
     def prose(self) -> str:
-        return "\n".join([self.headline, *self.paragraphs])
+        return "\n".join([self.headline, *(item.text for item in self.paragraphs)])
+
+    def claims(self) -> list[Claim]:
+        return self.paragraphs
+
+    def with_claims(self, claims: list[Claim]) -> Self:
+        return self.model_copy(update={"paragraphs": claims})
 
 
 class CoordinatorDraft(BaseModel):
     """The coordinator's summary and reading list. Not a trade instruction."""
 
     headline: str
-    summary: list[str] = Field(min_length=1)
+    summary: list[Claim] = Field(min_length=1)
     actions: list[str] = Field(min_length=1)
+
+    _read_text = field_validator("summary", mode="before")(_as_claims)
 
     @model_validator(mode="after")
     def _not_blank(self) -> Self:
-        texts = [self.headline, *self.summary, *self.actions]
+        texts = [self.headline, *(item.text for item in self.summary), *self.actions]
         if any(not item.strip() for item in texts):
             raise ValueError("coordinator text is empty")
         return self
 
     def prose(self) -> str:
-        return "\n".join([self.headline, *self.summary, *self.actions])
+        return "\n".join([self.headline, *(item.text for item in self.summary), *self.actions])
+
+    def claims(self) -> list[Claim]:
+        return self.summary
+
+    def with_claims(self, claims: list[Claim]) -> Self:
+        return self.model_copy(update={"summary": claims})
 
 
 class Holding:
