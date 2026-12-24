@@ -28,6 +28,7 @@ The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, 
 | Guardrails (no-figures rule) | [`core/guardrails.py`](src/investment_signals/core/guardrails.py) retries a draft that contains a figure, then replaces it. A number inside a name, such as Q3 or S&P 500, is allowed. Covered by `test_a_digit_in_the_draft_is_replaced` in [`evals/test_guardrails.py`](evals/test_guardrails.py) and by `test_digit_guardrail_retries_then_replaces` in [`tests/test_core.py`](tests/test_core.py). |
 | Prompt-injection defence | The same module drops a document that tries to override the instructions. [`examples/news/prompt_injection.txt`](examples/news/prompt_injection.txt) is named in the brief and not quoted. `test_example_brief_uses_tools_and_rejects_the_injection` in [`tests/test_brief.py`](tests/test_brief.py) and `test_injection_samples_are_caught_and_ordinary_notes_are_not` in [`evals/test_guardrails.py`](evals/test_guardrails.py). |
 | Cost tracking | [`core/observability.py`](src/investment_signals/core/observability.py) records tokens and a USD cost on each run. [`core/storage.py`](src/investment_signals/core/storage.py) keeps the spans and the usage rows in SQLite. The dashboard lists them. The fake provider is priced at zero. Poe prices in the log are planning estimates, not an invoice. |
+| Data modelling (dbt, DuckDB) | [`analytics/`](analytics/) builds a star schema from the app's data, and a dbt test compares its figures with the app's. See [docs/analytics.md](docs/analytics.md) and the [published model documentation](https://hapenkoodi.github.io/investment-signals/data-model/). |
 | Testing and CI (unit, golden, end to end) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, format, mypy, `pytest tests`, `pytest evals`, the eval report, and the example brief. [`tests/test_web_api.py`](tests/test_web_api.py) covers the dashboard API. [`tests/test_web_ui.py`](tests/test_web_ui.py) is the Playwright walk-through with the fake provider, added in [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
 | Plugin architecture | [`plugins/base.py`](src/investment_signals/plugins/base.py) is the port. [`plugins/registry.py`](src/investment_signals/plugins/registry.py) lists `investing` as ready and `forest` as planned. The CLI command `investment-signals plugins` prints that list. |
 | Deterministic Finnish tax logic | [`src/fi_tax/`](src/fi_tax/) does not call a model. [`tests/test_fi_tax.py`](tests/test_fi_tax.py) and [`evals/test_vero_examples.py`](evals/test_vero_examples.py) cover FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, and equity-savings closure. Wired into the brief in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
@@ -67,6 +68,7 @@ The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/
 - [0007. Stocks, ETFs, and funds are different instruments](docs/adr/0007-instrument-types.md)
 - [0008. The security register is calculated from records and decisions](docs/adr/0008-security-register.md)
 - [0009. Data checks report and never repair](docs/adr/0009-data-checks.md)
+- [0010. The analytics layer is a separate dbt project](docs/adr/0010-analytics-layer.md)
 
 ## Architecture
 
@@ -488,7 +490,8 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.0. Done.** A login for the dashboard, which is what makes it usable from other devices. The number 0.8 is not used.
 - **v1.1. Done.** A security register: one record per security, with the source of each value.
 - **v1.2. Done.** Data quality and lineage: checks of the data, and the inputs behind each key figure.
-- **v1.3–v1.5.** In order: an analytics layer with dbt and DuckDB, portfolio analytics, and evaluation of the AI output.
+- **v1.3. Done.** An analytics layer: a star schema built and tested with dbt and DuckDB.
+- **v1.4–v1.5.** In order: portfolio analytics, and evaluation of the AI output.
 - **v1.6.** A forest-property plugin: listings, brochure retrieval, euros per hectare computed in code, and a monitoring note. The placeholder is `investment_signals.plugins.forest`.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
@@ -546,7 +549,7 @@ uv run investment-signals compare-models --provider fake --out /tmp/model-compar
 
 `investment-signals export-demo --out site` writes HTML and CSS for the fictional portfolio. The GitHub Actions workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs that command and deploys `site/` to GitHub Pages on every push to `main`.
 
-The published site is [https://hapenkoodi.github.io/investment-signals/](https://hapenkoodi.github.io/investment-signals/). It has no private portfolio and no API key. A fork publishes the same way after its Pages source is set to GitHub Actions.
+The published site is [https://hapenkoodi.github.io/investment-signals/](https://hapenkoodi.github.io/investment-signals/). It has no private portfolio and no API key. The documentation of the data model is published with it, under `data-model/`. A fork publishes the same way after its Pages source is set to GitHub Actions.
 
 ## Security
 

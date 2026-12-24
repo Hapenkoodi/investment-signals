@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: Transactions with types, and tickers, accounts, and currencies written one way.
+    columns:
+      - name: source_row
+        data_tests: [unique, not_null]
+      - name: action
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [buy, sell, dividend, osa_withdrawal, osa_closure]
+      - name: eur_per_unit
+        data_tests: [not_null]
+  - name: stg_holdings
+    description: What is held now, one row for each row of the holdings.
+    columns:
+      - name: holding_no
+        data_tests: [unique, not_null]
+      - name: units
+        data_tests: [not_null]
+  - name: stg_prices
+    description: Daily closes, adjusted for splits and not for dividends.
+    columns:
+      - name: close
+        data_tests: [not_null]
+  - name: stg_adjusted_prices
+    description: Daily closes adjusted for splits and dividends, which value the current holdings.
+    columns:
+      - name: close
+        data_tests: [not_null]
+  - name: stg_corporate_actions
+    description: Dividends for one unit, and splits as new units for one old unit.
+    columns:
+      - name: kind
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [dividend, split]
+  - name: stg_fx_rates
+    description: Euros for one unit of a currency.
+    columns:
+      - name: eur_per_unit
+        data_tests: [not_null]
+  - name: stg_security_facts
+    description: Name, sector, and country from the price source.
+    columns:
+      - name: ticker
+        data_tests: [unique, not_null]
+
+seeds:
+  - name: periods
+    description: The periods of the app. Year to date has no number of days.
+    columns:
+      - name: period
+        data_tests: [unique, not_null]

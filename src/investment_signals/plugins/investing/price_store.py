@@ -555,6 +555,31 @@ class DiskMarket:
         return PolicyRate(name="Policy rate", rate=None, as_of=None, source=self.source)
 
 
+class ReadOnceMarket(DiskMarket):
+    """Reads each series once, so a refresh in between cannot mix two versions of it."""
+
+    def __init__(self, store: PriceStore) -> None:
+        super().__init__(store)
+        self._closes: dict[str, list[Bar]] = {}
+        self._totals: dict[str, PriceHistory] = {}
+        self._rates: dict[str, list[FxBar]] = {}
+
+    def history(self, ticker: str) -> list[Bar]:
+        if ticker not in self._closes:
+            self._closes[ticker] = super().history(ticker)
+        return list(self._closes[ticker])
+
+    def total_history(self, ticker: str) -> PriceHistory:
+        if ticker not in self._totals:
+            self._totals[ticker] = super().total_history(ticker)
+        return self._totals[ticker]
+
+    def fx(self, currency: str) -> list[FxBar]:
+        if currency not in self._rates:
+            self._rates[currency] = super().fx(currency)
+        return list(self._rates[currency])
+
+
 def refresh_store(
     store: PriceStore,
     tickers: Sequence[str],

@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: int_unit_changes
+    description: Each buy and sell as a change of units, also counted in today's units.
+  - name: int_price_days
+    description: Each priced security on each day with prices, in euros.
+  - name: int_valued_series
+    description: The prices and rates that value the current holdings.
+
+unit_tests:
+  - name: a_split_changes_only_earlier_trades
+    model: int_unit_changes
+    given:
+      - input: ref('stg_transactions')
+        rows:
+          - {source_row: 1, ticker: DEMO, trade_day: 2026-01-10, action: buy, units: 10}
+          - {source_row: 2, ticker: DEMO, trade_day: 2026-02-10, action: sell, units: 2}
+          - {source_row: 3, ticker: DEMO, trade_day: 2026-04-10, action: buy, units: 5}
+          - {source_row: 4, ticker: OTHER, trade_day: 2026-01-10, action: buy, units: 7}
+      - input: ref('stg_corporate_actions')
+        rows:
+          - {ticker: DEMO, day: 2026-02-10, kind: split, amount: 2}
+          - {ticker: DEMO, day: 2026-03-01, kind: split, amount: 4}
+          - {ticker: DEMO, day: 2026-03-02, kind: dividend, amount: 9}
+    expect:
+      rows:
+        - {source_row: 1, units_changed: 10, units_changed_today: 80}
+        - {source_row: 2, units_changed: -2, units_changed_today: -8}
+        - {source_row: 3, units_changed: 5, units_changed_today: 5}
+        - {source_row: 4, units_changed: 7, units_changed_today: 7}

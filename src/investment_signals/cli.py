@@ -495,6 +495,45 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         raise typer.Exit(code=3)
 
 
+@app.command("analytics")
+def analytics_command(
+    example: Annotated[
+        bool, typer.Option("--example", help="Use the fictional example files.")
+    ] = False,
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Where the database goes. Your own data defaults to data/private/."),
+    ] = None,
+    docs: Annotated[
+        Path | None, typer.Option(help="Also write the documentation of the models here.")
+    ] = None,
+) -> None:
+    """Build and test the dbt models. dbt runs in an environment of its own."""
+
+    import tempfile
+
+    from investment_signals.plugins.investing.portfolio import PortfolioError
+    from investment_signals.web.analytics import AnalyticsError, build
+    from investment_signals.web.paths import default_paths, demo_root, ensure_demo_files
+
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            if example:
+                root = Path(folder)
+                (root / "examples").symlink_to(demo_root())
+                paths = default_paths(root)
+                out = out or Path("build") / "analytics"
+            else:
+                paths = default_paths()
+                out = out or paths.portfolio_path.parent / "analytics"
+            ensure_demo_files(paths)
+            build(paths, out, docs=docs)
+        except (AnalyticsError, PortfolioError, ValueError, OSError) as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(code=1) from exc
+    typer.echo(f"Built and tested: {out / 'analytics.duckdb'}")
+
+
 @app.command("check-data")
 def check_data() -> None:
     """Check the saved prices, rates, dividends, and trades. No network call.

@@ -19,6 +19,7 @@ from investment_signals.plugins.investing.manual_prices import (
     manual_prices_path,
     mark_portfolio,
 )
+from investment_signals.plugins.investing.market import MarketData
 from investment_signals.plugins.investing.models import Portfolio
 from investment_signals.plugins.investing.risk import compute_risk
 from investment_signals.plugins.investing.tax_view import build_tax_view
@@ -57,7 +58,7 @@ class FigurePage:
 
 
 @dataclass(frozen=True)
-class _Input:
+class ValuedHolding:
     """One holding on the first and the last day, read from the series again."""
 
     ticker: str
@@ -72,8 +73,8 @@ class _Input:
 
 
 @dataclass(frozen=True)
-class _Valuation:
-    inputs: tuple[_Input, ...]
+class Valuation:
+    inputs: tuple[ValuedHolding, ...]
     cash: float
     start_day: date
     end_day: date
@@ -89,7 +90,7 @@ def load_figure(paths: WebPaths, name: str, period: str = periods.DEFAULT) -> Fi
 
     if name == "tax":
         return _tax(paths)
-    found = _value(paths, period)
+    found = value_portfolio(paths, period)
     page = {"total": _total, "change": _change, "gain": _gain}[name](found)
     notes = []
     if found.unpriced:
@@ -97,11 +98,13 @@ def load_figure(paths: WebPaths, name: str, period: str = periods.DEFAULT) -> Fi
     return replace(page, sources=_sources(paths), notes=(*page.notes, *notes))
 
 
-def _value(paths: WebPaths, code: str) -> _Valuation:
+def value_portfolio(paths: WebPaths, code: str, market: MarketData | None = None) -> Valuation:
+    """The value on the first and the last day of a period, holding by holding."""
+
     portfolio = view_portfolio(paths)
     book = load_manual_prices(manual_prices_path(paths.portfolio_path))
     priced, prices, fx, sectors, marks, mark_as_of, unpriced = mark_portfolio(
-        portfolio, open_market(paths), book
+        portfolio, market or open_market(paths), book
     )
     period = periods.parse(code)
     start = periods.start_of(period, periods.latest_day(prices, date.today()))
@@ -119,7 +122,7 @@ def _value(paths: WebPaths, code: str) -> _Valuation:
             manual = euro_mark(item, book)
             value = item.shares * marks[item.ticker]
             inputs.append(
-                _Input(
+                ValuedHolding(
                     ticker=item.ticker,
                     units=item.shares,
                     cost=item.cost_basis_eur,
@@ -141,7 +144,7 @@ def _value(paths: WebPaths, code: str) -> _Valuation:
             series = [(bar.date, bar.eur_per_unit) for bar in fx[item.currency]]
             rate_first, rate_last = _last(series, risk.window_start), _last(series, risk.as_of)
         inputs.append(
-            _Input(
+            ValuedHolding(
                 ticker=item.ticker,
                 units=item.shares,
                 cost=item.cost_basis_eur,
@@ -153,7 +156,7 @@ def _value(paths: WebPaths, code: str) -> _Valuation:
                 end=item.shares * last[1] * rate_last[1],
             )
         )
-    return _Valuation(
+    return Valuation(
         inputs=tuple(inputs),
         cash=portfolio.cash_eur,
         start_day=risk.window_start,
@@ -170,7 +173,7 @@ def _last(points: Sequence[tuple[date, float]], day: date) -> tuple[date, float]
     return max(point for point in points if point[0] <= day)
 
 
-def _total(found: _Valuation) -> FigurePage:
+def _total(found: Valuation) -> FigurePage:
     added = sum(item.end for item in found.inputs) + found.cash
     return _page(
         "total",
@@ -197,7 +200,7 @@ def _total(found: _Valuation) -> FigurePage:
     )
 
 
-def _change(found: _Valuation) -> FigurePage:
+def _change(found: Valuation) -> FigurePage:
     start = sum(item.start for item in found.inputs) + found.cash
     end = sum(item.end for item in found.inputs) + found.cash
     counted = end / start - 1 if start else 0.0
@@ -232,7 +235,7 @@ def _change(found: _Valuation) -> FigurePage:
     )
 
 
-def _gain(found: _Valuation) -> FigurePage:
+def _gain(found: Valuation) -> FigurePage:
     added = sum(item.end - item.cost for item in found.inputs)
     value, cost = (
         sum(item.end for item in found.inputs),
@@ -262,7 +265,7 @@ def _gain(found: _Valuation) -> FigurePage:
 def _page(
     name: str,
     value: str,
-    found: _Valuation,
+    found: Valuation,
     rule: str,
     columns: tuple[str, ...],
     rows: Sequence[tuple[str, ...]],
@@ -289,7 +292,7 @@ def _tax(paths: WebPaths) -> FigurePage:
         raise TaxInputError("There is no transaction file, so tax is not calculated.")
     report = calculate_taxes(load_transactions(paths.transactions_path))
     try:
-        as_of = _value(paths, periods.DEFAULT).end_day
+        as_of = value_portfolio(paths, periods.DEFAULT).end_day
     except (ValueError, RuntimeError):
         as_of = date.today()
     tax = build_tax_view(as_of=as_of, holdings=[], report=report)

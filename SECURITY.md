@@ -11,6 +11,7 @@ Use **Report a vulnerability** on the repository's Security tab, which opens a p
 | Data | Class | Where it lives |
 | --- | --- | --- |
 | Your portfolio, transactions, and tax figures | Confidential | `data/private/` on your machine. Git ignores it, and `tests/test_private_files.py` checks that only `.gitkeep` is tracked there. |
+| The analytics database, when you build it | Confidential | `data/private/analytics/`, in a folder that only your user can open. dbt's usage statistics are turned off. |
 | The dashboard password | Secret | Only a salted scrypt hash, in `data/private/password-hash`, which only your user can read. |
 | API keys (`POE_API_KEY` and others) | Secret | Environment variables or a local `.env`. `.env.example` has empty values. The settings page shows only whether a key is set. |
 | Code, fictional examples, and the public demo | Public | This repository and GitHub Pages. |

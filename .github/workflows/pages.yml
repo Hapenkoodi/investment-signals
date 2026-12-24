@@ -32,6 +32,9 @@ jobs:
       - name: Export the fictional demo
         run: uv run investment-signals export-demo --out site
 
+      - name: Document the data model of the fictional portfolio
+        run: uv run investment-signals analytics --example --docs site/data-model
+
       - name: Upload the demo
         uses: actions/upload-pages-artifact@v5
         with:

@@ -1,0 +1,7 @@
+investment_signals:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('ANALYTICS_DB') }}"
+      threads: 4

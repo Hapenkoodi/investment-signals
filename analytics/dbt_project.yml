@@ -1,0 +1,24 @@
+name: investment_signals
+version: "1.0"
+config-version: 2
+profile: investment_signals
+
+flags:
+  # Nothing about the owner's use leaves the machine.
+  send_anonymous_usage_stats: false
+
+models:
+  investment_signals:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  investment_signals:
+    +schema: staging

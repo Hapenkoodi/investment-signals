@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: raw
+    description: CSV files that the app exports. Every column is read as text.
+    config:
+      external_location: "read_csv('{{ env_var('ANALYTICS_RAW') }}/{name}.csv', header = true, all_varchar = true)"
+    tables:
+      - name: transactions
+        description: The rows of the transactions file, in its order.
+      - name: holdings
+        description: What is held now, as the app counts it, with a manual price if there is one.
+      - name: cash
+        description: Cash in euros.
+      - name: prices
+        description: Daily closes, adjusted for splits and not for dividends.
+      - name: adjusted_prices
+        description: Daily closes of what is held, adjusted for splits and dividends.
+      - name: corporate_actions
+        description: Dividends and splits by the ex-dividend or split day.
+      - name: fx_rates
+        description: Euros for one unit of a currency, by day.
+      - name: security_facts
+        description: Name, sector, and country from the price source.
+      - name: app_figures
+        description: The app's own figures. Only a test reads them.
