@@ -42,11 +42,11 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **855** tests: **845** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **856** tests: **846** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 855 (845 in `tests/`, 10 in `evals/`) |
+| Tests collected by `uv run pytest` | 856 (846 in `tests/`, 10 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 91%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |

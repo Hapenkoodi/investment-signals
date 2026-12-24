@@ -955,8 +955,10 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .brand { display: flex; align-items: center; min-height: 52px; }
   .brand small { display: none; }
   .theme { order: 1; width: 44px; height: 44px; }
-  .nav { order: 2; flex: 1 0 100%; justify-content: space-between; margin: 0 -8px; }
+  .nav { order: 2; flex: 1 0 100%; flex-wrap: wrap; gap: 0; justify-content: space-between; margin: 0 -4px; }
   .nav a, .subnav a { min-height: 44px; padding: 8px; }
+  /* Five links fit on one row also when the font of the phone is wide. */
+  .nav a { padding: 8px 4px; }
   .subnav { margin: 0 -8px 12px; gap: 0 4px; }
   .page-head { flex-direction: column; align-items: flex-start; }
   .group { margin: 24px 0; }
