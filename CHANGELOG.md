@@ -7,6 +7,17 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.6.1] - 2026-12-24
+
+### Fixed
+
+- The model is now told why small share sales have no deductible losses: the selling prices and the acquisition costs of the year are both small. Before, it was given only the name of the rule, and in the first live evaluation one model made up a wrong reason. The tax figures were not affected, because code computes them.
+- The model is no longer told about blocked losses when the transaction file has no losses.
+
+### Changed
+
+- The evaluation marks a made-up reason for this rule as wrong. The task changed, so a new report is not comparable with the first one.
+
 ## [1.6.0] - 2026-12-24
 
 ### Added

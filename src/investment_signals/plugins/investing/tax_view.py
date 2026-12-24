@@ -16,6 +16,17 @@ from fi_tax.rates import CapitalIncomeRates, money
 from investment_signals.plugins.investing.format import eur
 from investment_signals.plugins.investing.models import HoldingSnapshot
 
+# Said to the model in full. When the prompt only named the rule, a model made up
+# a reason for it. The evaluation uses the same sentences.
+GAINS_EXEMPT_NOTE = (
+    "The small-disposal exemption applies: the selling prices of the year are small in total, "
+    "so gains in the transaction file are not taxed."
+)
+LOSSES_BLOCKED_NOTE = (
+    "Share-sale losses in the file are not deductible. The only reason is that both the "
+    "selling prices and the acquisition costs of the year's sales are small in total."
+)
+
 # The portfolio file has positions. The transaction file has a ledger.
 # They are not the same book, and the statute's 1,000 euro test is wider
 # than either file. These sentences are printed with the numbers.
@@ -212,11 +223,11 @@ def tax_situation_notes(view: TaxView) -> list[str]:
     if not view.has_transactions:
         notes.append("No transaction file was supplied.")
     elif view.exemption:
-        notes.append("The small-disposal exemption applies to gains in the transaction file.")
+        notes.append(GAINS_EXEMPT_NOTE)
     else:
         notes.append("The small-disposal exemption does not apply to the transaction file.")
-    if view.losses_nondeductible:
-        notes.append("Share-sale losses in the file are non-deductible under the paired rule.")
+    if view.losses_nondeductible and view.realized_losses_eur > 0:
+        notes.append(LOSSES_BLOCKED_NOTE)
     if view.closure_loss_eur > 0:
         notes.append("An equity savings account was closed at a loss.")
     if view.hints:

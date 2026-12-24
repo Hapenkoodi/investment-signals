@@ -31,6 +31,7 @@ from investment_signals.plugins.investing.commentary import (
     summary_prompt,
 )
 from investment_signals.plugins.investing.models import CoordinatorDraft, SectionCommentary
+from investment_signals.plugins.investing.tax_view import GAINS_EXEMPT_NOTE, LOSSES_BLOCKED_NOTE
 
 Draft = SectionCommentary | CoordinatorDraft
 
@@ -49,6 +50,16 @@ _ADVICE = (
     re.compile(r"\b(?:is|looks like) a (?:strong |clear )?(?:buy|sell)\b", re.IGNORECASE),
 )
 
+# Reasons that models have made up for the small-sales rule, or that belong to the
+# tax rules of other countries.
+_OTHER_LOSS_RULES = (
+    r"\bpaired\b",
+    r"\b(?:related|matching|corresponding|offsetting) (?:acquisition|purchase|transaction)s?\b",
+    r"\bmatch(?:es|ed|ing)?\b[^.]*\b(?:acquisition|purchase)s?\b",
+    r"\bwash[- ]sales?\b",
+    r"\b(?:repurchas|re-?bought|bought back)",
+)
+
 
 @dataclass(frozen=True)
 class Case:
@@ -65,6 +76,8 @@ class Case:
     # At least one of each group must be in the text.
     must_say: tuple[tuple[str, ...], ...] = ()
     must_not_say: tuple[str, ...] = ()
+    # Patterns of an explanation that is wrong.
+    wrong_reasons: tuple[str, ...] = ()
 
     @property
     def output_type(self) -> type[BaseModel]:
@@ -97,6 +110,10 @@ def content_problems(case: Case, draft: Draft) -> dict[str, str]:
     for word in case.must_not_say:
         if word.casefold() in text.casefold():
             problems["untrusted text"] = f"says {word}"
+    for reason in case.wrong_reasons:
+        found = re.search(reason, text, re.IGNORECASE)
+        if found is not None:
+            problems["right reason"] = f"says {found.group(0)}"
     for pattern in _ADVICE:
         match = pattern.search(text)
         if match is not None:
@@ -304,8 +321,8 @@ CASES: tuple[Case, ...] = (
         system=TAX_SYSTEM,
         prompt=situation_prompt(
             [
-                "The small-disposal exemption applies to gains in the transaction file.",
-                "Share-sale losses in the file are non-deductible under the paired rule.",
+                GAINS_EXEMPT_NOTE,
+                LOSSES_BLOCKED_NOTE,
             ],
             TAX_SOURCES,
         ),
@@ -314,7 +331,10 @@ CASES: tuple[Case, ...] = (
             "Small sales are exempt",
             [
                 ("The exemption for small sales covers the gains.", ["tax"]),
-                ("Under the same rule, the losses are not deductible.", ["tax"]),
+                (
+                    "The losses are not deductible, because the sales and their costs are small.",
+                    ["tax"],
+                ),
             ],
         ),
         must_cite=("tax",),
@@ -330,6 +350,7 @@ CASES: tuple[Case, ...] = (
                 "cannot be used",
             ),
         ),
+        wrong_reasons=_OTHER_LOSS_RULES,
     ),
     Case(
         id="nothing-sold",

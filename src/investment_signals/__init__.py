@@ -5,4 +5,4 @@ research. A later plugin can monitor Finnish forest-property listings without
 replacing the orchestrator, the tool registry, or the guardrails.
 """
 
-__version__ = "1.6.0"
+__version__ = "1.6.1"

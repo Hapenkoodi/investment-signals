@@ -79,6 +79,19 @@ def test_the_ids_are_unique_and_name_real_sources() -> None:
             [("Gains are exempt and losses are deductible.", ["tax"])],
             "content",
         ),
+        (
+            "loss-not-deductible",
+            [
+                ("Gains are exempt.", ["tax"]),
+                # From a real answer of the first live run, which passed then.
+                (
+                    "Losses cannot be deducted, because the rule matches them against related "
+                    "acquisitions and removes the deduction.",
+                    ["tax"],
+                ),
+            ],
+            "right reason",
+        ),
     ],
 )
 async def test_a_bad_answer_is_marked(
