@@ -34,7 +34,7 @@ SECTOR_FALL = 0.30
 HOLDING_FALL = 0.50
 _REPLAY_WEEKS = 4
 # Groups that are not a sector, so a fall of "the sector" would mean nothing.
-_NO_SECTOR = {"", "Unknown", "ETF", "Fund"}
+NO_SECTOR = {"", "Unknown", "ETF", "Fund"}
 
 
 @dataclass(frozen=True)
@@ -59,6 +59,7 @@ class Pair:
     left: str
     right: str
     correlation: float
+    tickers: tuple[str, str] = ("", "")
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,7 @@ def risk_picture(
             one.name,
             other.name,
             statistics.correlation(changes[one.ticker], changes[other.ticker]),
+            (one.ticker, other.ticker),
         )
         for one, other in combinations(moving, 2)
     ]
@@ -223,7 +225,7 @@ def scenarios(
         )
         both = invested * MARKET_FALL + foreign * (1 - MARKET_FALL) * CURRENCY_FALL
         rows.append(Scenario("Both at once", "The two above on the same day.", -both))
-    named = [(name, weight) for name, weight in sectors if name not in _NO_SECTOR]
+    named = [(name, weight) for name, weight in sectors if name not in NO_SECTOR]
     if named:
         name, weight = max(named, key=lambda item: item[1])
         rows.append(

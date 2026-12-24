@@ -7,6 +7,9 @@ twelve months, both in percent and saved in ``alerts.yaml``. The model is not as
 A crossed limit is told once. It can be told again after the figure has moved
 clearly back, or when the limit itself is changed. A figure that is missing or
 old crosses nothing: it is a gap, and a gap is told once too.
+
+The largest holding, country, and sector can have a limit too. Those are only
+shown as gauges on the Portfolio page, and no message tells about them.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from investment_signals.plugins.investing.targets import TargetError, read_perce
 TARGET = "target"
 WEIGHT = "weight"
 DROP = "drop"
+_WHOLE = ("holding", "country", "sector")
 
 HIGH_DAYS = 365
 # Long enough for Christmas and Easter, when an exchange can be closed for five days.
@@ -48,6 +52,19 @@ class HoldingLimits:
 
     weight: Decimal | None = None
     drop: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class PortfolioLimits:
+    """Percents for the largest holding, country, and sector. None means there is no limit."""
+
+    holding: Decimal | None = None
+    country: Decimal | None = None
+    sector: Decimal | None = None
+
+    @property
+    def any(self) -> bool:
+        return any(item is not None for item in (self.holding, self.country, self.sector))
 
 
 @dataclass(frozen=True)
@@ -159,28 +176,56 @@ def read_limit(text: str) -> Decimal | None:
 def load_limits(path: Path) -> dict[str, HoldingLimits]:
     """The saved limits by ticker. A missing file has none."""
 
+    return _load(path)[0]
+
+
+def load_portfolio_limits(path: Path) -> PortfolioLimits:
+    """The limits of the whole portfolio. A missing file has none."""
+
+    return _load(path)[1]
+
+
+def _load(path: Path) -> tuple[dict[str, HoldingLimits], PortfolioLimits]:
     if not path.exists():
-        return {}
+        return {}, PortfolioLimits()
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         rows = raw.get("holdings") or {}
-        return {_ticker(ticker): _limits(row) for ticker, row in rows.items()}
+        whole = _percents(raw.get("portfolio") or {}, _WHOLE)
+        return {_ticker(ticker): _limits(row) for ticker, row in rows.items()}, PortfolioLimits(
+            **whole
+        )
     except (OSError, UnicodeDecodeError, yaml.YAMLError, AttributeError, AlertError) as exc:
         raise AlertError(f"{path.name} cannot be read. Fix it or move it away.") from exc
 
 
-def save_limits(path: Path, changes: Mapping[str, HoldingLimits]) -> None:
-    """Change the limits of the given tickers. The others stay as they are."""
+def save_limits(
+    path: Path,
+    changes: Mapping[str, HoldingLimits],
+    portfolio: PortfolioLimits | None = None,
+) -> None:
+    """Change the limits of the given tickers. The others stay as they are.
 
-    limits = {**load_limits(path), **{_ticker(key): row for key, row in changes.items()}}
+    The limits of the whole portfolio stay too when ``portfolio`` is None.
+    """
+
+    saved_limits, saved_whole = _load(path)
+    limits = {**saved_limits, **{_ticker(key): row for key, row in changes.items()}}
+    whole = portfolio if portfolio is not None else saved_whole
     rows = {}
     for ticker, row in sorted(limits.items()):
         percents = {WEIGHT: row.weight, DROP: row.drop}
         saved = {name: float(value) for name, value in percents.items() if value is not None}
         if saved:
             rows[ticker] = saved
-    text = yaml.safe_dump({"holdings": rows}, sort_keys=False, allow_unicode=True)
-    _write(path, "# Alert limits of the holdings, in percent.\n" + text)
+    body: dict[str, object] = {"holdings": rows}
+    if whole.any:
+        percents = {name: getattr(whole, name) for name in _WHOLE}
+        body["portfolio"] = {
+            name: float(value) for name, value in percents.items() if value is not None
+        }
+    text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
+    _write(path, "# Limits of the holdings and of the whole portfolio, in percent.\n" + text)
 
 
 def move_limits(path: Path, old: str, new: str) -> None:
@@ -228,15 +273,20 @@ def save_memory(path: Path, memory: Memory) -> None:
 
 
 def _limits(row: object) -> HoldingLimits:
+    found = _percents(row, (WEIGHT, DROP))
+    return HoldingLimits(found[WEIGHT], found[DROP])
+
+
+def _percents(row: object, names: Sequence[str]) -> dict[str, Decimal | None]:
     if not isinstance(row, dict):
-        raise AlertError("the limits of a holding must be a map")
-    found = {}
-    for name in (WEIGHT, DROP):
+        raise AlertError("the limits must be a map")
+    found: dict[str, Decimal | None] = {}
+    for name in names:
         value = row.get(name)
         if isinstance(value, bool):
             raise AlertError(_RULE)
         found[name] = None if value is None else read_limit(str(value))
-    return HoldingLimits(found[WEIGHT], found[DROP])
+    return found
 
 
 def _ticker(value: object) -> str:

@@ -20,6 +20,14 @@ The time-weighted return does not depend on when you added money. The money-weig
 
 A holding without a price history is left out and named. When the trades do not lead to the units held, the holding is left out of the euros and the money-weighted return, because a missing purchase would look like a gain.
 
+## Return by month
+
+The time-weighted return of each calendar month, from all saved prices. The months multiply together into the return of the whole time. A star marks a time that is shorter than a full month or year, and an empty cell has no prices. The colour is full at 8 percent up or down.
+
+## World map
+
+The shares of the invested capital by country, without cash. A fund is split into its countries when they are known. The list next to the map has the same shares, and names every place that is too small to draw. `scripts/build_world_map.py` made the outlines from Natural Earth, which is in the public domain.
+
 ## Risk
 
 The risk figures use the 52 latest weeks and today's holdings. The changes are weekly, because exchanges close at different hours and the value of a fund comes days later.
@@ -29,6 +37,8 @@ The risk figures use the 52 latest weeks and today's holdings. The changes are w
 | Movement in a year | Standard deviation of the weekly changes × √52 |
 | Share of the risk | Weight × covariance with the portfolio ÷ variance of the portfolio |
 | Correlation | Pearson correlation of the weekly changes of two holdings |
+
+The table of correlations has the 15 largest holdings. The lists under it have the most and least alike pairs of all holdings.
 
 The shares add up to 100 percent. A holding without a year of prices is left out and named.
 

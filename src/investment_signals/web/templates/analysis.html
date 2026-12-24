@@ -12,6 +12,7 @@
   <ul class="pairs">{% for row in rows %}<li><span>{{ row.left }} and {{ row.right }}</span><strong>{{ row.correlation }}</strong></li>{% endfor %}</ul>
 </div>
 {% endmacro %}
+{% macro heat(cell) %}<td class="{{ cell.sign if cell.text else "none" }}"{% if cell.heat %} style="--heat:{{ cell.heat }}%"{% endif %}>{{ cell.text }}</td>{% endmacro %}
 {% block main %}
   <div class="page-head">
     <div>
@@ -68,6 +69,37 @@
     {% endif %}
   </section>
 
+  {% if view.months %}
+  <section class="panel" id="months">
+    <h2>Return by month</h2>
+    <p class="meta">Time-weighted, in percent. All saved prices, whatever the period above is.</p>
+    <div class="table-wrap">
+      <table class="heat">
+        <thead><tr><th>Year</th>{% for name in view.month_names %}<th>{{ name }}</th>{% endfor %}<th>Together</th></tr></thead>
+        <tbody>{% for row in view.months %}<tr><th scope="row">{{ row.year }}</th>{% for cell in row.months %}{{ heat(cell) }}{% endfor %}<td class="heat-total">{{ row.total }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="note">Blue is a gain and red is a loss. An empty cell has no prices. A star means that the time is shorter than a full month or year.</p>
+    {% for gap in view.month_gaps %}<p class="note">{{ gap }}</p>{% endfor %}
+  </section>
+  {% endif %}
+
+  {% if view.world %}
+  <section class="panel" id="map">
+    <h2>Where the money is invested</h2>
+    <p class="meta">Share of invested capital by country, excluding cash. A fund is split into its countries when they are known.</p>
+    <div class="map-and-list">
+      <div class="map-side">
+        {{ view.world }}
+        <ul class="map-legend" aria-hidden="true">{% for label in ["Under 3%", "3–10%", "10–30%", "Over 30%"] %}<li><span class="land-{{ loop.index }}"></span>{{ label }}</li>{% endfor %}</ul>
+      </div>
+      {{ view.countries }}
+    </div>
+    {% if view.not_drawn %}<p class="note map-note">In the list but not on the map: {{ view.not_drawn | join(", ") }}.</p>{% endif %}
+    <p class="note map-note">The map is drawn on this machine. No map service sees your countries. Outlines: Natural Earth.</p>
+  </section>
+  {% endif %}
+
   <section class="group" id="risk" aria-labelledby="risk-title">
     <div class="group-head"><h2 id="risk-title">Risk</h2></div>
     {% if view.risk_problem %}<p class="empty">{{ view.risk_problem }}</p>{% endif %}
@@ -89,6 +121,15 @@
     <article class="panel" id="correlations">
       <h3>Which holdings move together</h3>
       <p>1.00 means always in step, 0.00 means no connection, and a minus means opposite ways. The average of all pairs is {{ view.average }}.</p>
+      {% if view.correlations %}
+      <div class="table-wrap correlation-map">
+        <table class="heat">
+          <thead><tr><td></td>{% for name in view.correlations.columns %}<th scope="col" title="{{ name }}"><span>{{ name }}</span></th>{% endfor %}</tr></thead>
+          <tbody>{% for row in view.correlations.rows %}<tr><th scope="row" title="{{ row.name }}"><span>{{ row.name }}</span></th>{% for cell in row.cells %}{{ heat(cell) }}{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+        <p class="note">Blue moves together and red moves opposite ways.{% if view.correlations.shown < view.correlations.all %} The {{ view.correlations.shown }} largest of {{ view.correlations.all }} holdings.{% endif %}</p>
+      </div>
+      {% endif %}
       <div class="sides">{{ pairs("Most alike", view.alike) }}{% if view.unlike %}{{ pairs("Least alike", view.unlike) }}{% endif %}</div>
       <p class="note">Correlation of the weekly changes, {{ view.risk_span }}. It can change quickly, and in a crisis holdings often move together more than before.</p>
     </article>

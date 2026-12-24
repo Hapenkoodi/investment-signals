@@ -32,10 +32,12 @@ from investment_signals.plugins.investing.alerts import (
     Check,
     HoldingLimits,
     Memory,
+    PortfolioLimits,
     compare,
     fall_from_high,
     load_limits,
     load_memory,
+    load_portfolio_limits,
     read_limit,
     save_limits,
     save_memory,
@@ -73,6 +75,11 @@ logger = logging.getLogger(__name__)
 MAX_RELEASES = 3
 _NEWS_DAYS = 14
 _MODEL_SECONDS = 120
+WHOLE_LIMITS = (
+    ("holding", "Largest holding"),
+    ("country", "Largest country"),
+    ("sector", "Largest sector"),
+)
 _FILE_ERRORS = (AlertError, PortfolioError, WatchlistError)
 _CROSSED = {
     TARGET: "the target price is reached",
@@ -142,12 +149,22 @@ class PriceRow:
 
 
 @dataclass(frozen=True)
+class WholeRow:
+    """A limit of the whole portfolio. ``value`` is what the field shows."""
+
+    key: str
+    title: str
+    value: str
+
+
+@dataclass(frozen=True)
 class AlertsPage:
     crossed: tuple[str, ...] = ()
     gaps: tuple[str, ...] = ()
     has_limits: bool = False
     holdings: tuple[LimitRow, ...] = ()
     watched: tuple[PriceRow, ...] = ()
+    whole: tuple[WholeRow, ...] = ()
     checked: str = ""
     live: bool = True
     address: str = ""
@@ -284,6 +301,7 @@ def load_alerts_page(
     live = dashboard_market(paths) == "yfinance"
     try:
         checks = run_checks(paths, today=today)
+        whole = load_portfolio_limits(alerts_path(paths))
     except _FILE_ERRORS as exc:
         return AlertsPage(live=live, error=str(exc))
     fields = typed or {}
@@ -310,6 +328,10 @@ def load_alerts_page(
         has_limits=any(check.limit is not None for check in checks.rows),
         holdings=tuple(holdings),
         watched=tuple(_price_row(row, fields) for row in checks.rows if row.kind == TARGET),
+        whole=tuple(
+            WholeRow(key, title, fields.get(("whole", key), _field(_float(getattr(whole, key)))))
+            for key, title in WHOLE_LIMITS
+        ),
         checked=checked,
         live=live,
         address=_address(paths),
@@ -321,11 +343,13 @@ def save_alert_form(
     paths: WebPaths,
     holdings: Sequence[tuple[str, str, str]],
     watched: Sequence[tuple[str, str]],
+    whole: Mapping[str, str] | None = None,
 ) -> None:
     """Save every field of the form, or none of them.
 
     A row of ``holdings`` is a ticker, a weight limit, and a drop limit, and a
-    row of ``watched`` is a ticker and a target price.
+    row of ``watched`` is a ticker and a target price. ``whole`` has the limits of
+    the whole portfolio by the keys of ``WHOLE_LIMITS``. None leaves them as they are.
     """
 
     limits: dict[str, HoldingLimits] = {}
@@ -341,13 +365,20 @@ def save_alert_form(
             prices[ticker] = _read_price(text)
         except ValueError:
             errors.append(f"{ticker}: a target price is a number above zero.")
+    percents: dict[str, Decimal | None] = {}
+    for key, title in WHOLE_LIMITS if whole is not None else ():
+        try:
+            percents[key] = read_limit((whole or {}).get(key, ""))
+        except AlertError as exc:
+            errors.append(f"{title}: {exc}.")
     if errors:
         raise AlertError("Nothing was saved. " + " ".join(errors))
     # Both files are read before either is written.
     load_limits(alerts_path(paths))
     _watched(paths)
-    if limits:
-        save_limits(alerts_path(paths), limits)
+    if limits or whole is not None:
+        portfolio = None if whole is None else PortfolioLimits(**percents)
+        save_limits(alerts_path(paths), limits, portfolio)
     if prices:
         set_target_prices(paths.watchlist_path, prices)
 

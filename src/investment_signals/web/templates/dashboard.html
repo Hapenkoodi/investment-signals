@@ -199,6 +199,27 @@
 
   <section class="group" id="allocation" aria-labelledby="allocation-title">
     <div class="group-head"><h2 id="allocation-title">Allocation</h2></div>
+    {% if gauges is defined %}
+    {% if gauges.items or gauges.problem %}
+    <article class="panel" id="limits">
+      <h3>Close to your limits?</h3>
+      {% if gauges.problem %}<p class="empty">{{ gauges.problem }}</p>{% endif %}
+      <div class="dials">
+        {% for item in gauges.items %}
+        <div class="dial-box">
+          {{ item.dial }}
+          <p class="dial-now">{{ item.now }}</p>
+          <p><strong>{{ item.title }}</strong><br>{{ item.name }}<br><span class="dial-status {{ item.tone }}">{{ {"within": "✓", "over": "▲", "unsure": "?"}[item.tone] }} {{ item.status }}</span></p>
+        </div>
+        {% endfor %}
+      </div>
+      {% if gauges.unpriced %}<p class="note">Without a price: {{ gauges.unpriced | join(", ") }}. The other shares look a little too large until they have one. <a href="/prices">Give a price</a></p>{% endif %}
+      <p class="note">The holding is a share of the whole portfolio with cash. The country and the sector are shares of invested capital. <a href="/alerts#whole">Change the limits</a></p>
+    </article>
+    {% else %}
+    <p class="note"><a href="/alerts#whole">Set a limit</a> for your largest holding, country, or sector to see how close you are.</p>
+    {% endif %}
+    {% endif %}
     <div class="charts">
       <article class="panel tall">
         <h3>Weights</h3>

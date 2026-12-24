@@ -7,6 +7,14 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.5.0] - 2026-12-24
+
+### Added
+
+- Gauges on the Portfolio page for the largest holding, country, and sector, beside limits that you set on the Alerts page. A gauge says when it is not certain, because a price or a country is missing. The phone message does not tell about these limits.
+- On the Analysis page, the return of each month as a heat table, a world map of the country weights, and a heat table of how the 15 largest holdings move together. On a phone, lists replace the map and the second table.
+- The map is drawn from outlines in the package (Natural Earth, public domain), so no map service sees your countries.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added

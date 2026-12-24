@@ -24,6 +24,14 @@
   --chart-5: #79d4e0;
   --chart-6: #ffb088;
   --chart-7: #c5d0a4;
+  --heat-zero: #343c49;
+  --heat-plus: #2a6fc9;
+  --heat-minus: #bf4139;
+  --land: #333b47;
+  --land-1: #24487a;
+  --land-2: #3569b0;
+  --land-3: #5f97e6;
+  --land-4: #a9caff;
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
   --sans: "Segoe UI", "Avenir Next", ui-sans-serif, system-ui, sans-serif;
   --header: 64px;
@@ -54,6 +62,14 @@
   --chart-5: #0f6f7b;
   --chart-6: #b54708;
   --chart-7: #3f6212;
+  --heat-zero: #eceff3;
+  --heat-plus: #7fb0f2;
+  --heat-minus: #f29a90;
+  --land: #dfe4ea;
+  --land-1: #b5cff5;
+  --land-2: #7ba9ea;
+  --land-3: #3f78cf;
+  --land-4: #143f86;
   --shadow: 0 12px 32px rgba(20, 24, 31, 0.06);
 }
 
@@ -83,6 +99,14 @@
     --chart-5: #0f6f7b;
     --chart-6: #b54708;
     --chart-7: #3f6212;
+    --heat-zero: #eceff3;
+    --heat-plus: #7fb0f2;
+    --heat-minus: #f29a90;
+    --land: #dfe4ea;
+    --land-1: #b5cff5;
+    --land-2: #7ba9ea;
+    --land-3: #3f78cf;
+    --land-4: #143f86;
     --shadow: 0 12px 32px rgba(20, 24, 31, 0.06);
   }
 }
@@ -719,6 +743,48 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .dot { animation: none; }
 }
 
+/* Heat tables, the world map, and the gauges. */
+.heat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.heat th, .heat td { border: 0; padding: 8px 4px; text-align: center; white-space: nowrap; }
+.heat tbody th { text-align: left; font-weight: 550; padding-right: 10px; text-transform: none; letter-spacing: 0; vertical-align: middle; }
+.map-and-list + .note, .dials + .note { margin-top: 16px; }
+.correlation-map .note { margin: 8px 6px 16px; }
+.heat tbody td { border-radius: 4px; color: var(--ink); background: var(--heat-zero); min-width: 46px; }
+.heat tbody td.plus { background: color-mix(in srgb, var(--heat-plus) var(--heat, 0%), var(--heat-zero)); }
+.heat tbody td.minus { background: color-mix(in srgb, var(--heat-minus) var(--heat, 0%), var(--heat-zero)); }
+.heat tbody td.none { background: none; outline: 1px dashed var(--line); outline-offset: -1px; }
+.heat tbody td.heat-total { background: none; font-weight: 650; padding-left: 10px; }
+.correlation-map .heat { table-layout: fixed; font-size: 13px; }
+.correlation-map .heat tr > :first-child { width: 170px; }
+.correlation-map .heat th span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.correlation-map .heat thead th { vertical-align: bottom; }
+.correlation-map .heat tbody td { min-width: 0; }
+.map-and-list { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(220px, 1fr); gap: 24px; align-items: center; }
+.map-and-list > * { min-width: 0; }
+.world-map path { fill: var(--land); stroke: var(--surface); stroke-width: 6; }
+.world-map .land-1 { fill: var(--land-1); }
+.world-map .land-2 { fill: var(--land-2); }
+.world-map .land-3 { fill: var(--land-3); }
+.world-map .land-4 { fill: var(--land-4); }
+.map-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 8px 0 0; padding: 0; color: var(--muted); font-size: 13px; }
+.map-legend li { display: flex; align-items: center; gap: 6px; }
+.map-legend span { width: 14px; height: 14px; border-radius: 3px; }
+.map-legend .land-1 { background: var(--land-1); }
+.map-legend .land-2 { background: var(--land-2); }
+.map-legend .land-3 { background: var(--land-3); }
+.map-legend .land-4 { background: var(--land-4); }
+#limits { margin-bottom: 16px; }
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px 32px; }
+.dial-box { max-width: 260px; width: 100%; margin: 0 auto; text-align: center; }
+.dial-box p { margin: 0; overflow-wrap: anywhere; }
+.dial-box .dial-now { margin: -44px 0 14px; font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dial-track, .dial-fill { fill: none; stroke: var(--line); stroke-width: 16; }
+.dial-fill.within { stroke: var(--accent); }
+.dial-fill.over { stroke: var(--warn); }
+.dial-fill.unsure { stroke: var(--muted); }
+.dial-limit { stroke: var(--ink); stroke-width: 3; }
+.dial-status.over { color: var(--warn); font-weight: 600; }
+
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li {
   display: grid;
@@ -876,6 +942,9 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
 }
 
 @media (max-width: 720px) {
+  /* On a phone the lists say the same. */
+  .correlation-map, .map-side, .map-note { display: none; }
+  .map-and-list { grid-template-columns: 1fr; }
   .shell { padding: 16px 16px 48px; }
   /* The name scrolls away and the navigation row stays. */
   .top { top: -52px; }

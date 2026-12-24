@@ -62,6 +62,17 @@
       </div>
     </section>
     {% endif %}
+    {% if view.whole %}
+    <section class="panel" id="whole">
+      <h2>Limits of the whole portfolio</h2>
+      <p class="meta">In percent. Each one becomes a gauge on the Portfolio page. The phone message does not tell about these. An empty field means no limit.</p>
+      <div class="grid-form">
+        {% for row in view.whole %}
+        <label>{{ row.title }}, %<input name="whole_{{ row.key }}" value="{{ row.value }}" inputmode="decimal" autocomplete="off"></label>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
     {% if view.watched %}
     <section class="panel">
       <h2>Target prices of the watchlist</h2>
