@@ -4,7 +4,9 @@ Private portfolio files live under ``data/private/`` and are gitignored.
 The command copies the fictional examples there on first start.
 """
 
+import os
 import shutil
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -155,13 +157,42 @@ def password_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "password-hash"
 
 
+def lock_private_folder(folder: Path) -> bool:
+    """Let only the owner open the folder and the files in it. False when that did not work.
+
+    The rights of the owner stay as they are, and links are not followed. The
+    folder is closed first, so nobody gets in while the files are gone through.
+    """
+
+    folder = folder.resolve()
+    try:
+        _only_owner(folder)
+    except OSError:
+        return False
+    for place, folders, names in os.walk(folder):
+        for name in (*folders, *names):
+            try:
+                _only_owner(Path(place, name))
+            except OSError:
+                # SQLite removes its journal, and the folder is closed in any case.
+                continue
+    return not folder.stat().st_mode & 0o077
+
+
+def _only_owner(path: Path) -> None:
+    mode = path.lstat().st_mode
+    if not stat.S_ISLNK(mode) and mode & 0o077:
+        path.chmod(stat.S_IMODE(mode) & 0o700)
+
+
 def ensure_demo_files(paths: WebPaths) -> None:
     """Copy the fictional examples into the private folder when it is empty."""
 
-    paths.portfolio_path.parent.mkdir(parents=True, exist_ok=True)
+    paths.portfolio_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not paths.portfolio_path.exists():
         shutil.copyfile(paths.example_portfolio, paths.portfolio_path)
     if not paths.transactions_path.exists():
         shutil.copyfile(paths.example_transactions, paths.transactions_path)
     if not paths.watchlist_path.exists() and paths.example_watchlist.exists():
         shutil.copyfile(paths.example_watchlist, paths.watchlist_path)
+    lock_private_folder(paths.portfolio_path.parent)

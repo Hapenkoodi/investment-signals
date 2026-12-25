@@ -25,6 +25,7 @@ from investment_signals.plugins.investing.price_store import (
     DiskMarket,
     PriceStore,
     refresh_store,
+    release_download_files,
     yfinance_bars,
     yfinance_info,
 )
@@ -238,6 +239,7 @@ def _schedule(paths: WebPaths, day: date) -> tuple[bool, str]:
         except Exception as exc:  # the page shows the failure, whatever the client raised
             problem = f"The suggestions could not be built ({exc.__class__.__name__})."
         finally:
+            release_download_files()
             with _lock:
                 _running.discard(path)
                 if problem:
@@ -277,9 +279,11 @@ def _fill_profiles(path: Path, days: list[SuggestionDay]) -> None:
 
     def job() -> None:
         left = _read_profiles(path, wanted)
+        release_download_files()
         if left:
             time.sleep(_SECOND_TRY_SECONDS)
             _read_profiles(path, left)
+            release_download_files()
 
     threading.Thread(target=job, name="suggestion-profiles", daemon=True).start()
 
