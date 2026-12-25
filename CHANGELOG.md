@@ -13,6 +13,10 @@ Tags and GitHub releases are not published by this file. The commit named under 
 
 - Only the owner can open `data/private/` and the files in it. Before, the holdings, the transactions, the briefs, and the saved prices got the usual rights of new files, so another user of the same machine could read them when the folders above were open. Each command and the dashboard now correct the rights, also of old files, and tell when that does not work.
 
+### Fixed
+
+- The dashboard no longer stops answering with "Internal Server Error" after heavy use. Each read of the saved prices left a file open, and the price downloads left more, until the system allowed no new ones. The files are now closed at once, and those of a download when it ends.
+
 ## [1.8.0] - 2026-12-25
 
 ### Added

@@ -8,11 +8,13 @@ to the other private data and is not committed.
 
 from __future__ import annotations
 
+import gc
 import json
 import sqlite3
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -461,10 +463,20 @@ class PriceStore:
             return None
         return date.fromisoformat(row["day"])
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        """One transaction, and a closed file after it.
+
+        The ``with`` of sqlite3 ends the transaction but leaves the file open.
+        """
+
         db = sqlite3.connect(self.path)
-        db.row_factory = sqlite3.Row
-        return db
+        try:
+            db.row_factory = sqlite3.Row
+            with db:
+                yield db
+        finally:
+            db.close()
 
 
 def _json_map(raw: object) -> dict[str, float] | None:
@@ -666,6 +678,17 @@ def refresh_store(
     return RefreshResult(tuple(saved), tuple(skipped), tuple(failed))
 
 
+def release_download_files() -> None:
+    """Close the files that finished yfinance threads left open.
+
+    yfinance opens its own cache files in each thread and does not close them.
+    They stay open until Python collects the garbage, which can be too late for
+    a dashboard that runs for days.
+    """
+
+    gc.collect()
+
+
 def yfinance_bars(symbol: str, start: date, end: date) -> list[tuple[date, float]]:
     """One yfinance close series. An ISIN raises before the download."""
 
@@ -730,6 +753,7 @@ def schedule_price_refresh(
                 fetch_history=history_fn,
             )
         finally:
+            release_download_files()
             with _lock:
                 _running = False
 
