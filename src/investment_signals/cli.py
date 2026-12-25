@@ -63,8 +63,22 @@ def main(
 ) -> None:
     """Research briefs for a personal portfolio. With no command, open the local dashboard."""
 
+    _lock_private_files()
     if ctx.invoked_subcommand is None:
         serve_local(host=host, port=port, open_browser=not no_browser)
+
+
+def _lock_private_files() -> None:
+    """Every command closes the private folder from other users, when there is one."""
+
+    from investment_signals.web.paths import default_paths, lock_private_folder
+
+    try:
+        folder = default_paths().portfolio_path.parent
+    except FileNotFoundError:
+        return
+    if folder.is_dir() and not lock_private_folder(folder):
+        typer.echo(f"Other users of this machine may be able to read {folder}.", err=True)
 
 
 @app.command()

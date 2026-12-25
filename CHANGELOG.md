@@ -7,6 +7,12 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.8.1] - 2026-12-25
+
+### Security
+
+- Only the owner can open `data/private/` and the files in it. Before, the holdings, the transactions, the briefs, and the saved prices got the usual rights of new files, so another user of the same machine could read them when the folders above were open. Each command and the dashboard now correct the rights, also of old files, and tell when that does not work.
+
 ## [1.8.0] - 2026-12-25
 
 ### Added
