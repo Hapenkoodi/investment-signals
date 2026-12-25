@@ -47,11 +47,21 @@
   {% if not static_mode %}
   <section class="panel" id="add">
     <h2>Add a listing</h2>
+    <h3>From a link</h3>
+    <form class="stack" method="post" action="/forest/link">
+      {% include "csrf.html" %}
+      <label>Link to a listing at Metsätilat.fi
+        <input name="link" type="url" required maxlength="500" placeholder="https://www.metsatilat.fi/osta/…" value="{{ form.link }}">
+      </label>
+      <button type="submit">Read the listing</button>
+    </form>
+    <p class="note">Reads that one page now, as your browser would. Name, municipality, area, price, timber, and description are filled in. The seller's contact details are not saved. A link that is already on the list is brought up to date.</p>
+    <h3>By hand</h3>
     <form class="grid-form" method="post" action="/forest">
       {% include "forest_fields.html" %}
       <button type="submit">Add listing</button>
     </form>
-    <p class="note">You can leave the area, price, and timber empty when the pasted text has them. Nothing is fetched from the link.</p>
+    <p class="note">You can leave the area, price, and timber empty when the pasted text has them. Nothing is fetched when you add by hand.</p>
   </section>
   {% endif %}
   <section class="panel" id="statistics">

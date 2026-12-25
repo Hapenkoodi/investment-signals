@@ -7,6 +7,17 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.8.0] - 2026-12-25
+
+### Added
+
+- A forest listing at Metsätilat.fi can be added from its link, on the Forest page or with `investment-signals forest link`. Code fills in the name, municipality, area, price, timber, and description. The seller's contact details are not saved.
+- "Read the page again" brings a listing up to date and keeps the old price in the history.
+
+### Changed
+
+- One listing page is read when you ask for it. Before, nothing was fetched from a listing site ([ADR 0013](docs/adr/0013-one-listing-page-on-request.md)).
+
 ## [1.7.0] - 2026-12-24
 
 ### Added

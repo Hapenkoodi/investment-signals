@@ -42,11 +42,11 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **856** tests: **846** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **881** tests: **871** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 856 (846 in `tests/`, 10 in `evals/`) |
+| Tests collected by `uv run pytest` | 881 (871 in `tests/`, 10 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 91%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -72,6 +72,7 @@ The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/
 - [0010. The analytics layer is a separate dbt project](docs/adr/0010-analytics-layer.md)
 - [0011. Checked sources and an evaluation without a judge model](docs/adr/0011-sources-and-evaluation.md)
 - [0012. Forest listings without scraping](docs/adr/0012-forest-listings-without-scraping.md)
+- [0013. One listing page on request](docs/adr/0013-one-listing-page-on-request.md)
 
 ## Architecture
 
@@ -502,6 +503,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.5. Done.** Visualisations: gauges, heat tables, and a world map.
 - **v1.6. Done.** Evaluation of the AI output, and links from the commentary to its sources.
 - **v1.7. Done.** A forest-property plugin: listings, brochure retrieval, euros per hectare compared with past sales, and a monitoring note.
+- **v1.8. Done.** A forest listing at Metsätilat.fi is added from its link.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
 ## Broker CSV import

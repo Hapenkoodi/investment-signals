@@ -12,6 +12,7 @@ from typing import Annotated
 import typer
 
 from investment_signals.plugins.forest.brochures import add_brochure
+from investment_signals.plugins.forest.listing_page import add_from_link
 from investment_signals.plugins.forest.listings import (
     ForestError,
     load_listings,
@@ -86,6 +87,17 @@ def add(
             add_brochure(files.brochures(listing.id), brochure.name, brochure.read_bytes())
         put_listing(files.listings, listing)
     typer.echo(f"added {listing.id}")
+
+
+@forest_app.command("link")
+def link_(
+    link: Annotated[str, typer.Argument(help="https://www.metsatilat.fi/osta/123456789")],
+) -> None:
+    """Read a listing at Metsätilat.fi. A listing on the list is brought up to date."""
+
+    with _told():
+        listing = add_from_link(forest_files(default_paths()).listings, link, today=date.today())
+    typer.echo(f"saved {listing.id}  {listing.name}")
 
 
 @forest_app.command("statistics")

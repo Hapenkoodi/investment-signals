@@ -5,4 +5,4 @@ Finnish forest-property listings. Both use the same orchestrator, tool registry,
 and guardrails.
 """
 
-__version__ = "1.7.0"
+__version__ = "1.8.0"
