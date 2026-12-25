@@ -1,7 +1,8 @@
 """Listings the owner follows, in ``forest/listings.yaml`` among the private files.
 
-Nothing is fetched from a listing site. The owner types a listing or pastes its
-text, and code reads the area, price, and volume of timber from the text.
+The owner types a listing, pastes its text, or gives a link that
+``listing_page.py`` reads. Code reads the area, price, and volume of timber
+from a pasted text.
 """
 
 from __future__ import annotations

@@ -18,6 +18,14 @@
   <section class="panel">
     <h2>Asking price</h2>
     <ul>{% for day, price in prices %}<li>{{ day }}: {{ price }}</li>{% endfor %}</ul>
+    {% if can_be_read %}
+    <form method="post" action="/forest/link">
+      {% include "csrf.html" %}
+      <input type="hidden" name="link" value="{{ listing.link }}">
+      <button class="secondary" type="submit">Read the page again</button>
+    </form>
+    <p class="note">Brings the area, price, timber, and text up to date. Your name, municipality, and limit stay.</p>
+    {% endif %}
     <p class="note">When you save a new price on a later day, the old one stays here. A change on the same day is a correction.</p>
   </section>
   <section class="panel">

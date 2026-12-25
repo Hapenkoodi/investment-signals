@@ -26,6 +26,7 @@ from investment_signals.plugins.forest.brochures import (
     brochures,
     remove_brochures,
 )
+from investment_signals.plugins.forest.listing_page import add_from_link, can_be_read
 from investment_signals.plugins.forest.listings import (
     ForestError,
     Listing,
@@ -59,6 +60,7 @@ logger = logging.getLogger(__name__)
 FIELDS = ("name", "municipality", "area", "price", "timber", "limit", "link", "text")
 _DONE = {
     "saved": "Saved.",
+    "read": "Read from the link. Check the values below.",
     "removed": "Removed.",
     "statistics": "The prices of past sales are up to date.",
     "note": "The note is ready.",
@@ -292,6 +294,7 @@ def add_forest_routes(
             title=listing.name,
             nav="forest",
             listing=listing,
+            can_be_read=can_be_read(listing.link),
             form=form or fields_of(listing),
             brochures=[item.name for item in brochures(files.brochures(listing.id))],
             prices=[(p.day.isoformat(), f"{whole(p.eur)} €") for p in reversed(listing.prices)],
@@ -317,6 +320,20 @@ def add_forest_routes(
         except ForestError as exc:
             return show(request, str(exc), 400, form)
         return RedirectResponse("/forest?done=saved", status_code=303)
+
+    @app.post("/forest/link")
+    async def add_link(request: Request) -> Response:
+        posted = await request.form()
+        if not matches(request, posted):
+            return expired(request)
+        link = str(posted.get("link", ""))
+        try:
+            listing = await run_in_threadpool(
+                add_from_link, files.listings, link, today=date.today()
+            )
+        except ForestError as exc:
+            return show(request, str(exc), 400, {"link": link})
+        return RedirectResponse(f"/forest/{listing.id}?done=read", status_code=303)
 
     @app.post("/forest/statistics")
     async def update_statistics(request: Request) -> Response:

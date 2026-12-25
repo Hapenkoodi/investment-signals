@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 24 December 2026.
+Accepted, 24 December 2026. Since version 1.8.0, the owner can have one listing page read ([ADR 0013](0013-one-listing-page-on-request.md)).
 
 ## Context
 

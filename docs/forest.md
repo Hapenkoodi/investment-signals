@@ -5,7 +5,7 @@ The Forest page follows forest properties for sale in Finland and compares the a
 ## Start
 
 1. Open **Forest** and press **Update the prices** under Past sales. Do this again when you want newer statistics.
-2. Add a listing. Paste its text, and code reads the area, price, and volume of timber from it. If the text has two areas or prices, type the right one.
+2. Add a listing. For one at Metsätilat.fi, paste its link under **From a link** and press **Read the listing**. For others, paste the text, and code reads the area, price, and volume of timber from it. If the text has two areas or prices, type the right one.
 3. Open the listing to change its price or to add a brochure (PDF, `.md`, or `.txt`). A new price on a later day goes to the price history.
 
 The same from a terminal:
@@ -16,6 +16,12 @@ investment-signals forest add "Honkakorpi" "Kuhmo" --area 24,5 --price 88000 --t
 investment-signals forest list
 investment-signals forest note
 ```
+
+## From a link
+
+`investment-signals forest link https://www.metsatilat.fi/osta/123456789` does the same as the button. It reads that one page and fills in the name, municipality, area, price, timber, and description. The last day for offers is in the text. The seller's contact details are not saved, and the brochures are not downloaded.
+
+**Read the page again** on the listing brings it up to date. A new price goes to the price history, and your own name, municipality, and limit stay. Nothing is read by itself, so press it when you want to know. Only Metsätilat.fi is supported ([ADR 0013](adr/0013-one-listing-page-on-request.md)).
 
 ## The figures
 
