@@ -3,7 +3,7 @@
 [![CI](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml/badge.svg)](https://github.com/Hapenkoodi/investment-signals/actions/workflows/ci.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![version](https://img.shields.io/badge/version-0.6.12-informational)](https://github.com/Hapenkoodi/investment-signals)
+[![Latest release](https://img.shields.io/github/v/release/Hapenkoodi/investment-signals?label=version)](https://github.com/Hapenkoodi/investment-signals/releases/latest)
 
 A small multi-agent research platform for a weekly portfolio brief. The core is domain-agnostic. Agents write the prose. Every figure, including tax and the per-stock indicators, comes from code. A second plugin follows Finnish forest-property listings on the same core.
 
@@ -17,7 +17,7 @@ A small multi-agent research platform for a weekly portfolio brief. The core is 
 - **The run is visible.** Named stages, tool calls, a blocked injection, and cost are traced. CI runs the tests and the evals.
 - **Private data stays local.** `data/private/` is gitignored. The dashboard binds to `127.0.0.1` unless you pass `--host`, and then it does not start without a password. The public demo is fiction.
 
-The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, v0.2, v0.3, v0.4, and v0.6. There is no v0.5.
+The version history is [CHANGELOG.md](CHANGELOG.md). Each version from 1.0.0 on is also a [release](https://github.com/Hapenkoodi/investment-signals/releases). There is no v0.5.
 
 ## What this project demonstrates
 
@@ -39,15 +39,15 @@ The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, 
 
 AI coding agents developed this repository from written specifications. Each version was delivered as a pull request, and CI ran lint, types, tests, and evals on that pull request. The repository owner acted as product owner and architect: requirements, review, and the decisions in [`docs/adr/`](docs/adr/). Agents also wrote tests and evals, and were used in review.
 
-Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 are on `main`. The pull requests are listed in [CHANGELOG.md](CHANGELOG.md).
+Each version was merged to `main` after CI passed. The pull requests are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **914** tests: **904** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **930** tests: **920** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 914 (904 in `tests/`, 10 in `evals/`) |
+| Tests collected by `uv run pytest` | 930 (920 in `tests/`, 10 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 91%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -333,6 +333,10 @@ The address is plain `http`, so someone on the same network could read the traff
 
 ![The login page at 390 pixels wide](docs/screenshots/login-390.png)
 
+### Keep it running
+
+On a machine that is on all the time, systemd can start the dashboard and restart it when it ends or stops answering. `investment-signals health` prints a message when the dashboard does not answer or a scheduled job, such as a backup, has failed. A scheduler you already have sends it to your phone. [docs/running.md](docs/running.md) has the service file and the job.
+
 ### Send data from another system
 
 For one file by hand, the import on the Transactions page is easier. A system that sends trades or prices again and again can use the import API. It is off until you make a key:
@@ -517,6 +521,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.7. Done.** A forest-property plugin: listings, brochure retrieval, euros per hectare compared with past sales, and a monitoring note.
 - **v1.8. Done.** A forest listing at Metsätilat.fi is added from its link.
 - **v1.9. Done.** An import API: another system sends trades and prices with a key of its own.
+- **v1.10. Done.** Reliability: a stuck dashboard is restarted, a failure is told to the phone, and releases are published by GitHub Actions.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
 ## Broker CSV import

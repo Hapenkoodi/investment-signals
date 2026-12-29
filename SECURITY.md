@@ -42,6 +42,8 @@ What leaves the machine:
 - Documents, news, and other retrieved text are untrusted. A document that tries to override the instructions is dropped and named in the brief, and the injection evals cover this.
 - A feed address must be `https` and lead to a public web site. The app checks the address of the host and every redirect before it connects, so a feed cannot reach this machine or another device in the home network. An answer has a size and a time limit, and XML with a document type declaration is refused.
 - The weekly message is plain text for one chat. A sentence of the model with a link, a file reference, or an instruction is left out of it, so a brief cannot make the scheduler attach a file. The bot token stays with the scheduler.
+- The release workflow runs only after a merge to `main`. Its token can write to this repository and ends with the run.
+- The health message has no data of the portfolio. It names the systemd units that you chose.
 - A monthly Poe point cap (`POE_MONTHLY_POINT_LIMIT`) stops runs before they start once the month's use reaches it.
 
 ## If a secret leaks
