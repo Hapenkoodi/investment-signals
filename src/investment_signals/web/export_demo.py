@@ -10,6 +10,7 @@ and :func:`export_demo` says so.
 """
 
 import asyncio
+import json
 import shutil
 import tempfile
 from datetime import date, timedelta
@@ -26,6 +27,7 @@ from investment_signals.web import periods
 from investment_signals.web.app import templates
 from investment_signals.web.charts import load_charts
 from investment_signals.web.forest_page import ForestFiles, load_forest_page
+from investment_signals.web.import_api import create_import_api, describe
 from investment_signals.web.links import stock_href
 from investment_signals.web.paths import WebPaths, demo_root, ensure_demo_files
 from investment_signals.web.performance import load_performance
@@ -160,6 +162,7 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
             )
         )
 
+        api_schema = create_import_api(paths).openapi()
         written = {
             "forest.html": render(
                 "forest.html",
@@ -221,6 +224,16 @@ def export_demo(out: Path, recorded: Path | None = None) -> str:
                 theme_default="dark",
                 csrf="",
             ),
+            "api.html": render(
+                "api.html",
+                title="Import API",
+                nav="settings",
+                calls=describe(api_schema),
+                keys=[],
+                error="",
+                deliveries=[],
+            ),
+            "openapi.json": json.dumps(api_schema, indent=1) + "\n",
             **stock_pages,
             **period_pages,
         }

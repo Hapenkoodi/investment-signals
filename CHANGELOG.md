@@ -7,6 +7,15 @@ There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used 
 
 Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
 
+## [1.9.0] - 2026-12-29
+
+### Added
+
+- An import API, so another system can send trades, dividends, and euro prices without a file ([docs/api.md](docs/api.md)). It is off until you make a key with `investment-signals api add`. Each system has a key of its own, which can be limited to trades or prices and removed.
+- A trade is saved only once for each id of the sender, and the Transactions page shows which system sent it. If one row is wrong, nothing is saved, and the answer lists every wrong row. `dry_run=true` only checks.
+- A page about the API, linked from Settings, with its fields, your keys, and what has arrived. The fields come from the code, and the same description is in OpenAPI format.
+- An example program that sends a CSV file, in `examples/api/`.
+
 ## [1.8.1] - 2026-12-25
 
 ### Security

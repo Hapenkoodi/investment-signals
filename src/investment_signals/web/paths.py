@@ -157,6 +157,18 @@ def password_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "password-hash"
 
 
+def api_keys_path(paths: WebPaths) -> Path:
+    """The hashes of the import API keys, next to the other private files."""
+
+    return paths.settings_path.parent / "api-keys.json"
+
+
+def api_log_path(paths: WebPaths) -> Path:
+    """What the import API has saved, next to the other private files."""
+
+    return paths.settings_path.parent / "api-log.jsonl"
+
+
 def lock_private_folder(folder: Path) -> bool:
     """Let only the owner open the folder and the files in it. False when that did not work.
 

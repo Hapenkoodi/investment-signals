@@ -120,6 +120,11 @@ def test_layout_at_desktop_and_phone_follows_the_system_theme(app_url: str, tmp_
             scroll = page.evaluate("() => document.documentElement.scrollWidth")
             client = page.evaluate("() => document.documentElement.clientWidth")
             assert scroll <= client + 1
+            page.goto(app_url + "/settings/api")
+            page.wait_for_selector("text=Send euro prices")
+            scroll = page.evaluate("() => document.documentElement.scrollWidth")
+            client = page.evaluate("() => document.documentElement.clientWidth")
+            assert scroll <= client + 1
             page.close()
         browser.close()
 

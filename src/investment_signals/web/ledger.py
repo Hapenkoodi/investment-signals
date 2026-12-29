@@ -191,7 +191,7 @@ def append_trade(path: Path, form: TradeForm, *, notes: str = "") -> Transaction
         writer = csv.DictWriter(handle, fieldnames=COLUMNS)
         if write_header:
             writer.writeheader()
-        writer.writerow(_csv_row(trade))
+        writer.writerow(csv_row(trade))
     return trade
 
 
@@ -226,7 +226,7 @@ def _with(portfolio: Portfolio, holdings: list[Holding], cash_eur: float | None)
     )
 
 
-def _csv_row(trade: Transaction) -> dict[str, str]:
+def csv_row(trade: Transaction) -> dict[str, str]:
     def decimal(value: Decimal | None) -> str:
         if value is None:
             return ""

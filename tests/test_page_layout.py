@@ -33,6 +33,7 @@ PAGES = (
     "/forest",
     "/runs",
     "/settings",
+    "/settings/api",
     "/stocks/PTEL.EX",
 )
 
