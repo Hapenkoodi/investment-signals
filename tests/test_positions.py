@@ -18,7 +18,7 @@ from investment_signals.plugins.investing.positions import (
     reconcile,
 )
 from investment_signals.web.app import create_app
-from investment_signals.web.ledger import _csv_row
+from investment_signals.web.ledger import csv_row
 from investment_signals.web.paths import WebPaths, ensure_demo_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,7 +131,7 @@ def _write_trades(path: Path, trades: list[Transaction]) -> None:
         writer = csv.DictWriter(handle, fieldnames=COLUMNS)
         writer.writeheader()
         for trade in trades:
-            writer.writerow(_csv_row(trade))
+            writer.writerow(csv_row(trade))
 
 
 def test_holdings_page_lists_differences_and_the_setting_switches_the_source(

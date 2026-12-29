@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block main %}
+  <div class="page-head">
+    <div>
+      <h1>Import API</h1>
+      <p class="lede">Another system can send trades and prices to this app. For one file by hand, the import on the Transactions page is easier.</p>
+    </div>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+  <section class="panel" id="start">
+    <h2>Start</h2>
+    <p>The API is off until you make a key. Give each system a key of its own:</p>
+    <pre><code>investment-signals api add bookkeeping --trades --prices</code></pre>
+    <p>The key is shown once. Send it in the header <code>Authorization: Bearer</code>, and the rows as JSON:</p>
+    <pre><code>curl "http://127.0.0.1:8000/api/v1/trades?dry_run=true" \
+  -H "Authorization: Bearer $INVESTMENT_SIGNALS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"trades": [{"id": "2026-0001", "date": "2026-01-15", "ticker": "AURA.EX",
+       "action": "buy", "quantity": "10", "unit_price": "12.50"}]}'</code></pre>
+    <ul>
+      <li>With <code>dry_run=true</code> the rows are only checked. Leave it out to save them.</li>
+      <li>If one row is wrong, nothing is saved. The answer tells the row, the field, and the reason.</li>
+      <li>A trade with the same <code>id</code> is saved only once, so you can send the same rows again.</li>
+      <li>Trades do not change your holdings. Correct those on the Holdings page.</li>
+    </ul>
+  </section>
+
+  {% for call in calls %}
+  <section class="panel">
+    <h2>{{ call.summary }}</h2>
+    <p><code>{{ call.method }} {{ call.path }}</code></p>
+    {% if call.fields %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Field</th><th>Value</th><th>Needed</th><th>More</th></tr></thead>
+        <tbody>
+          {% for field in call.fields %}
+          <tr><td data-label=""><code>{{ field.name }}</code></td><td data-label="Value">{{ field.kind }}</td><td data-label="Needed">{{ "yes" if field.needed else "no" }}</td><td data-label="More">{{ field.text or "—" }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+  <p class="meta">The full description for programs is in <a href="{{ 'openapi.json' if static_mode else '/settings/api/openapi.json' }}">OpenAPI format</a>.</p>
+
+  {% if not static_mode %}
+  <section class="panel" id="keys">
+    <h2>Keys</h2>
+    {% if keys %}
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>System</th><th>May send</th><th>Made</th></tr></thead>
+        <tbody>
+          {% for key in keys %}
+          <tr><td data-label=""><strong>{{ key.name }}</strong></td><td data-label="May send">{{ key.scopes | join(", ") }}</td><td data-label="Made">{{ key.created }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">To remove a key, run <code>investment-signals api remove</code> and its name.</p>
+    {% elif not error %}
+    <p class="empty">No keys, so the API is off.</p>
+    {% endif %}
+  </section>
+  {% if deliveries %}
+  <section class="panel" id="deliveries">
+    <h2>What has arrived</h2>
+    <div class="table-wrap">
+      <table class="cards-on-narrow">
+        <thead><tr><th>Time</th><th>System</th><th>Sent</th><th class="num">Saved</th><th class="num">Unchanged</th></tr></thead>
+        <tbody>
+          {% for item in deliveries %}
+          <tr><td data-label="Time">{{ item.at }}</td><td data-label="System">{{ item.source }}</td><td data-label="Sent">{{ item.kind }}{% if item.kind == "prices" and item.tickers %}: {{ item.tickers | join(", ") }}{% endif %}</td><td class="num" data-label="Saved">{{ item.saved }}</td><td class="num" data-label="Unchanged">{{ item.unchanged }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
+{% endblock %}

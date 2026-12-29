@@ -25,7 +25,7 @@ Change all of these together:
 ## Other rules
 
 - The model never computes a figure. Numbers come from code ([ADR 0001](docs/adr/0001-llm-never-computes-numbers.md)).
-- Every route of the dashboard is behind the login gate in `web/login.py`. Do not add an open path to it.
+- Every route of the dashboard is behind the login gate in `web/login.py`. Do not add an open path to it. The gate asks for a key instead of a login under `/api/v1/`, and only the import API is there.
 - Private data stays in `data/private/`, which is ignored by Git. Tests and the public demo use the fictional files in `examples/`.
 - **Nothing from the owner's own setup goes into this public repository**: not in code, comments, tests, docs, the changelog, commit messages, or pull request text. That covers portfolio values, returns, holdings, tickers, ISINs, fund codes, account numbers, trade counts or dates, and the names of personal assistants, machines, or chat accounts. Use the fictional examples, or a made-up value such as `IE0000000001` or `0P0000ABCD.F`. A measurement on a real portfolio is described without its numbers or names.
 - Keys stay in the environment or `.env`. Never commit one. CI runs gitleaks.

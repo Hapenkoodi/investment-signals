@@ -1040,6 +1040,8 @@ footer.site { margin-top: 28px; color: var(--muted); font-size: 13px; }
   .link-form { max-width: none; }
 }
 
+pre { overflow-x: auto; }
+
 /* Ten columns: let the headings wrap so that dates and amounts do not. */
 @media (min-width: 721px) {
   .sale-lots th { white-space: normal; vertical-align: bottom; }

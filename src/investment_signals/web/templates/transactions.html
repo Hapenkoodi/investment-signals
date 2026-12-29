@@ -13,7 +13,7 @@
       {% for trade in rows %}
       <tr>
         <td class="when" data-label="Date">{{ trade.trade_date.isoformat() }}</td>
-        <td data-label="Ticker">{{ stock_link(trade.ticker) }}</td>
+        <td data-label="Ticker">{{ stock_link(trade.ticker) }}{% if trade.notes|sent_by %} <small>from {{ trade.notes|sent_by }}</small>{% endif %}</td>
         <td data-label="Type">{{ action_label(trade.action) }}</td>
         <td class="num" data-label="Quantity">{{ "{:,f}".format(trade.quantity) if trade.quantity else "—" }}</td>
         <td class="num" data-label="{{ 'Price' if trade.unit_price is not none else 'Gross' }}">{{ "{:,f}".format(trade.unit_price if trade.unit_price is not none else trade.gross_amount) }} {{ trade.currency }}</td>

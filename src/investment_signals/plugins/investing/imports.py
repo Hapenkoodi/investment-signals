@@ -395,7 +395,7 @@ def import_nordnet_export(
 
     from fi_tax.io import COLUMNS
     from investment_signals.plugins.investing.nordnet_export import security_names
-    from investment_signals.web.ledger import _csv_row
+    from investment_signals.web.ledger import csv_row
 
     if transactions_have_rows(transactions_path) and not replace:
         raise BrokerImportError(
@@ -410,7 +410,7 @@ def import_nordnet_export(
         writer = csv.DictWriter(handle, fieldnames=COLUMNS)
         writer.writeheader()
         for trade in result.transactions:
-            writer.writerow(_csv_row(trade))
+            writer.writerow(csv_row(trade))
     remember_broker_names(
         portfolio_path,
         "nordnet",

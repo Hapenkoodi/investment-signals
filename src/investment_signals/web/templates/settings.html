@@ -243,4 +243,8 @@
     {% endif %}
   </section>
   {% endif %}
+  <section class="panel" id="api">
+    <h2>Import API</h2>
+    <p>Another system can send trades and prices to this app. It is off until you make a key. <a href="{{ 'api.html' if static_mode else '/settings/api' }}">See how it works</a>.</p>
+  </section>
 {% endblock %}

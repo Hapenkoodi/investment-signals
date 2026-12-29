@@ -8,6 +8,9 @@ or logging out ends it for real.
 The gate refuses by default: a new route is behind it without anyone remembering
 to add it. Without a password the dashboard answers only at this machine's own
 address, and a page on another site cannot reach it under a name of its own.
+
+The import API is for programs, so a session does not open it. The gate asks for
+a key there instead, also when no password is set.
 """
 
 from __future__ import annotations
@@ -31,6 +34,8 @@ from starlette.datastructures import MutableHeaders
 from starlette.requests import HTTPConnection, Request
 from starlette.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from investment_signals.web.api_keys import API_PREFIX, ApiGuard, ApiKey
 
 COOKIE = "is_session"
 SHORTEST = 12
@@ -244,27 +249,34 @@ def safe_next(target: str) -> str:
 
 
 class LoginGate:
-    """Middleware that lets a request through only with a session."""
+    """Middleware that lets a request through only with a session, or to the API with a key."""
 
-    def __init__(self, app: ASGIApp, login: Login) -> None:
+    def __init__(self, app: ASGIApp, login: Login, api: ApiGuard) -> None:
         self.app = app
         self.login = login
+        self.api = api
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] not in {"http", "websocket"}:
             await self.app(scope, receive, send)
             return
         connection = HTTPConnection(scope)
-        if not self.login.is_on():
-            if self.login.host_allowed(connection.url.hostname or ""):
-                await self.app(scope, receive, send)
-                return
-            refusal: Response = PlainTextResponse(
+        refusal: Response
+        login_on = self.login.is_on()
+        if not login_on and not self.login.host_allowed(connection.url.hostname or ""):
+            refusal = PlainTextResponse(
                 "Without a password the dashboard answers only at 127.0.0.1. "
                 "Set one with: investment-signals password\n",
                 status_code=403,
             )
-        elif scope["path"] == LOGIN_PATH or scope["path"].startswith(_OPEN_PATHS):
+        elif scope["path"].startswith(API_PREFIX):
+            answer = self.api.check(connection)
+            if isinstance(answer, ApiKey):
+                scope.setdefault("state", {})["api_key"] = answer
+                await self.app(scope, receive, _not_stored(send))
+                return
+            refusal = answer
+        elif not login_on or scope["path"] == LOGIN_PATH or scope["path"].startswith(_OPEN_PATHS):
             await self.app(scope, receive, send)
             return
         elif self.login.is_valid(connection.cookies.get(COOKIE, "")):

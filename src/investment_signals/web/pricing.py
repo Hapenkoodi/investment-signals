@@ -53,6 +53,14 @@ class PriceEntry:
     day: str
 
 
+class PriceErrors(FormError):
+    """Prices that cannot be saved. ``rows`` has the key and the reason of each."""
+
+    def __init__(self, rows: list[tuple[str, str]]) -> None:
+        super().__init__("Nothing was saved. " + " ".join(f"{key}: {text}" for key, text in rows))
+        self.rows = rows
+
+
 def link_ticker(
     portfolio_path: Path,
     transactions_path: Path,
@@ -131,15 +139,16 @@ def save_manual_prices(
     entries: Sequence[PriceEntry],
     *,
     today: date | None = None,
+    dry_run: bool = False,
 ) -> int:
-    """Save the changed prices, all or none. Returns how many were changed."""
+    """Save the changed prices, all or none. Returns how many were changed, or would be."""
 
     limit = today or date.today()
     portfolio = load_portfolio(portfolio_path)
     book = load_manual_prices(manual_prices_path(portfolio_path))
     holdings = list(portfolio.holdings)
     trades: list[Transaction] | None = None
-    errors: list[str] = []
+    errors: list[tuple[str, str]] = []
     changed = 0
     for entry in entries:
         key = entry.key.strip().upper()
@@ -166,10 +175,10 @@ def save_manual_prices(
                 holdings.append(_changed(made, price_date=quote[0], price_eur=quote[1]))
             changed += 1
         except FormError as exc:
-            errors.append(f"{key}: {exc}")
+            errors.append((key, str(exc)))
     if errors:
-        raise FormError("Nothing was saved. " + " ".join(errors))
-    if changed:
+        raise PriceErrors(errors)
+    if changed and not dry_run:
         _save(portfolio_path, _with_holdings(portfolio, holdings))
     return changed
 

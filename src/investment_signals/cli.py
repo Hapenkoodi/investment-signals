@@ -19,6 +19,7 @@ import typer
 from fi_tax import calculate_taxes, load_transactions, render_tax_report
 from fi_tax.errors import TaxInputError
 from investment_signals import __version__
+from investment_signals.api_cli import api_app
 from investment_signals.core.llm import ProviderError
 from investment_signals.forest_cli import forest_app
 from investment_signals.plugins.investing.market import MarketDataError
@@ -41,6 +42,7 @@ app.add_typer(watch_app, name="watchlist")
 app.add_typer(forest_app, name="forest")
 security_app = typer.Typer(help="Add LEI and FIGI codes to the security register.")
 app.add_typer(security_app, name="securities")
+app.add_typer(api_app, name="api")
 
 
 LOCALHOST = "127.0.0.1"

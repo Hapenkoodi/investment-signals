@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -68,6 +68,7 @@ from investment_signals.web.alerts import (
     save_alert_form,
 )
 from investment_signals.web.analysis_page import load_analysis
+from investment_signals.web.api_keys import API_PREFIX, ApiGuard, ApiKeyError, load_keys
 from investment_signals.web.calendar_page import (
     load_calendar_page,
     refresh_company_feeds,
@@ -87,6 +88,8 @@ from investment_signals.web.format import (
     share_count,
 )
 from investment_signals.web.gauges import load_gauges
+from investment_signals.web.import_api import create_import_api, describe
+from investment_signals.web.import_trades import load_deliveries, sent_by
 from investment_signals.web.jobs import JobBook
 from investment_signals.web.ledger import (
     FormError,
@@ -103,7 +106,14 @@ from investment_signals.web.links import StockPages, stock_href, stock_link
 from investment_signals.web.login import COOKIE as SESSION_COOKIE
 from investment_signals.web.login import Login, LoginGate, TooManyTries, safe_next, set_session
 from investment_signals.web.mentions import cached_marks, load_mention
-from investment_signals.web.paths import WebPaths, alerts_path, password_path, targets_path
+from investment_signals.web.paths import (
+    WebPaths,
+    alerts_path,
+    api_keys_path,
+    api_log_path,
+    password_path,
+    targets_path,
+)
 from investment_signals.web.performance import load_performance
 from investment_signals.web.periods import DEFAULT as DEFAULT_PERIOD
 from investment_signals.web.periods import PERIODS
@@ -236,6 +246,7 @@ templates.env.filters["whole"] = _whole
 templates.env.filters["when"] = _when
 templates.env.filters["share_count"] = share_count
 templates.env.filters["indicator_table"] = _indicator_table
+templates.env.filters["sent_by"] = sent_by
 templates.env.globals["stock_link"] = stock_link
 templates.env.globals["stock_href"] = stock_href
 
@@ -248,8 +259,10 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
 
     app = FastAPI(title="Investment Signals", version=__version__, openapi_url=None)
     login = Login(password_path(paths), host=host)
-    app.add_middleware(LoginGate, login=login)
+    app.add_middleware(LoginGate, login=login, api=ApiGuard(api_keys_path(paths)))
     app.mount("/static", StaticFiles(directory=str(_ROOT / "static")), name="static")
+    import_api = create_import_api(paths)
+    app.mount(API_PREFIX.rstrip("/"), import_api, name="api")
     app.state.pending_imports = {}
     jobs = JobBook(paths)
     app.state.jobs = jobs
@@ -1159,6 +1172,28 @@ def create_app(paths: WebPaths, *, host: str | None = None) -> FastAPI:
                 **context,
             )
         return RedirectResponse("/settings?saved=1", status_code=303)
+
+    @app.get("/settings/api", response_class=HTMLResponse)
+    def api_page(request: Request) -> HTMLResponse:
+        keys, error = [], ""
+        try:
+            keys = load_keys(api_keys_path(paths))
+        except ApiKeyError as exc:
+            error = str(exc)
+        return page(
+            request,
+            "api.html",
+            title="Import API",
+            nav="settings",
+            calls=describe(import_api.openapi()),
+            keys=keys,
+            error=error,
+            deliveries=load_deliveries(api_log_path(paths))[:20],
+        )
+
+    @app.get("/settings/api/openapi.json")
+    def api_schema() -> JSONResponse:
+        return JSONResponse(import_api.openapi())
 
     @app.get("/runs", response_class=HTMLResponse)
     def runs(request: Request) -> HTMLResponse:

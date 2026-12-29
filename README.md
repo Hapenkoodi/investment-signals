@@ -31,6 +31,7 @@ The version history is [CHANGELOG.md](CHANGELOG.md). Shipped releases are v0.1, 
 | Data modelling (dbt, DuckDB) | [`analytics/`](analytics/) builds a star schema from the app's data, and a dbt test compares its figures with the app's. See [docs/analytics.md](docs/analytics.md) and the [published model documentation](https://hapenkoodi.github.io/investment-signals/data-model/). |
 | Testing and CI (unit, golden, end to end) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, format, mypy, `pytest tests`, `pytest evals`, the eval report, and the example brief. [`tests/test_web_api.py`](tests/test_web_api.py) covers the dashboard API. [`tests/test_web_ui.py`](tests/test_web_ui.py) is the Playwright walk-through with the fake provider, added in [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
 | Plugin architecture | [`plugins/base.py`](src/investment_signals/plugins/base.py) is the port. [`plugins/registry.py`](src/investment_signals/plugins/registry.py) lists `investing` and `forest`. The CLI command `investment-signals plugins` prints that list. |
+| API design | [`web/import_api.py`](src/investment_signals/web/import_api.py) takes trades and prices from other systems: a key for each, a dry run, all or nothing, and no duplicates when a request is sent again. See [docs/api.md](docs/api.md) and the [published reference](https://hapenkoodi.github.io/investment-signals/api.html). |
 | Deterministic Finnish tax logic | [`src/fi_tax/`](src/fi_tax/) does not call a model. [`tests/test_fi_tax.py`](tests/test_fi_tax.py) and [`evals/test_vero_examples.py`](evals/test_vero_examples.py) cover FIFO, the deemed acquisition cost, the paired 1,000 euro rule, dividends, and equity-savings closure. Wired into the brief in [PR #2](https://github.com/Hapenkoodi/investment-signals/pull/2). |
 | Local-first privacy | `data/private/` is gitignored. The example files are fiction. `investment-signals web` binds to `127.0.0.1` by default, and any other address needs a password. See [ADR 0004](docs/adr/0004-local-data-and-localhost-dashboard.md) and [PR #3](https://github.com/Hapenkoodi/investment-signals/pull/3). |
 
@@ -42,11 +43,11 @@ Each version was merged to `main` after CI passed. v0.1 through v0.4 and v0.6 ar
 
 ## Metrics
 
-Counts below are from this tree. `uv run pytest --collect-only` collects **888** tests: **878** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Counts below are from this tree. `uv run pytest --collect-only` collects **914** tests: **904** under `tests/` and **10** under `evals/`. CI runs those two directories as separate steps, then prints coverage. The badge at the top of this file is the GitHub Actions status for [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 | Metric | Status |
 | --- | --- |
-| Tests collected by `uv run pytest` | 888 (878 in `tests/`, 10 in `evals/`) |
+| Tests collected by `uv run pytest` | 914 (904 in `tests/`, 10 in `evals/`) |
 | Line coverage of `investment_signals` and `fi_tax` | 91%, from `pytest tests --cov` then `pytest evals --cov-append` |
 | CI | The badge above |
 | Cost per brief with a live model | About 0.002 USD (about 63 Poe points) with Claude-Haiku-5.5, 14 s. See [docs/metrics/live-2026-12-15.md](docs/metrics/live-2026-12-15.md). |
@@ -73,6 +74,7 @@ The public demo shows a brief recorded with Claude-Haiku-5.5 in [`examples/live/
 - [0011. Checked sources and an evaluation without a judge model](docs/adr/0011-sources-and-evaluation.md)
 - [0012. Forest listings without scraping](docs/adr/0012-forest-listings-without-scraping.md)
 - [0013. One listing page on request](docs/adr/0013-one-listing-page-on-request.md)
+- [0014. An import API that takes one format](docs/adr/0014-import-api.md)
 
 ## Architecture
 
@@ -331,6 +333,16 @@ The address is plain `http`, so someone on the same network could read the traff
 
 ![The login page at 390 pixels wide](docs/screenshots/login-390.png)
 
+### Send data from another system
+
+For one file by hand, the import on the Transactions page is easier. A system that sends trades or prices again and again can use the import API. It is off until you make a key:
+
+```bash
+uv run investment-signals api add bookkeeping --trades --prices
+```
+
+[docs/api.md](docs/api.md) shows the calls, and [`examples/api/send_trades.py`](examples/api/send_trades.py) sends a CSV file with plain Python.
+
 ### Back up and restore
 
 Everything of your own is in `data/private/`: the portfolio, trades, settings, saved prices, and runs. Stop the dashboard first, so that no file is half written. The archive has your holdings, so keep it encrypted. This asks for a passphrase:
@@ -504,6 +516,7 @@ There is no v0.5 release. That number was skipped when the owner renamed the seq
 - **v1.6. Done.** Evaluation of the AI output, and links from the commentary to its sources.
 - **v1.7. Done.** A forest-property plugin: listings, brochure retrieval, euros per hectare compared with past sales, and a monitoring note.
 - **v1.8. Done.** A forest listing at Metsätilat.fi is added from its link.
+- **v1.9. Done.** An import API: another system sends trades and prices with a key of its own.
 - **Later.** Cloud and extensions: AWS CDK, hosted observability, and the other items that are not listed above.
 
 ## Broker CSV import
