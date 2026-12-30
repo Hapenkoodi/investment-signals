@@ -5,7 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 There is no 0.5.0 release. The owner renamed the sequence, so 0.5 is never used as a release number. Scheduled weekly use, which had been sketched as 0.5, is 0.7.
 
-Tags and GitHub releases are not published by this file. The commit named under each version is the commit that version includes through.
+From 1.1.0 on, GitHub Actions makes the tag and the release of each version from this file after a merge. The commit named under an older version is the commit that version includes through.
+
+## [1.10.0] - 2026-12-29
+
+### Added
+
+- A dashboard that runs but no longer answers is restarted, when it is a systemd service with a watchdog ([docs/running.md](docs/running.md)). The dashboard makes a request to itself, and tells systemd only when it gets an answer.
+- `investment-signals health` prints a message when the dashboard does not answer, a scheduled job has failed, or systemd had to restart something. Each trouble is told once, and once more when it is over. A scheduler sends it, as with the weekly message.
+- A release on GitHub for each version, made by GitHub Actions from this file after a merge.
+
+### Fixed
+
+- The version badge in the README showed 0.6.12. It now follows the newest release.
 
 ## [1.9.0] - 2026-12-29
 

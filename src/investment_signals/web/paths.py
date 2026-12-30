@@ -169,6 +169,12 @@ def api_log_path(paths: WebPaths) -> Path:
     return paths.settings_path.parent / "api-log.jsonl"
 
 
+def health_path(paths: WebPaths) -> Path:
+    """What the health messages have already told, next to the other private files."""
+
+    return paths.settings_path.parent / "health-told.json"
+
+
 def lock_private_folder(folder: Path) -> bool:
     """Let only the owner open the folder and the files in it. False when that did not work.
 

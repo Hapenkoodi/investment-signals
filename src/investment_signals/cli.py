@@ -534,6 +534,7 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
     from investment_signals.web.login import is_local, saved_hash
     from investment_signals.web.paths import default_paths, ensure_demo_files, password_path
     from investment_signals.web.start_brief import start_daily_brief
+    from investment_signals.web.watchdog import start_watchdog
 
     _load_env_file()
     try:
@@ -568,7 +569,12 @@ def serve_local(*, port: int, open_browser: bool, host: str = LOCALHOST) -> None
         line = start_daily_brief(web.state.jobs, paths)
         if line:
             typer.echo(line)
-        server.run(sockets=sockets)
+        watching = start_watchdog(port)
+        try:
+            server.run(sockets=sockets)
+        finally:
+            if watching is not None:
+                watching.set()
     if not server.started:
         raise typer.Exit(code=3)
 
@@ -848,6 +854,42 @@ def alerts(
         typer.echo(f"The forest listings were not checked: {exc}", err=True)
         raise typer.Exit(code=1) from exc
     if not run.done:
+        raise typer.Exit(code=1)
+
+
+@app.command("health")
+def health(
+    unit: Annotated[
+        list[str] | None,
+        typer.Option(help="A systemd unit of yours to check too. Can be given many times."),
+    ] = None,
+    port: Annotated[int, typer.Option(help="Port of the dashboard.")] = 8000,
+    everything: Annotated[
+        bool, typer.Option("--all", help="Print the state in any case and remember nothing.")
+    ] = False,
+) -> None:
+    """Check that the dashboard answers, and print only what is new, for a scheduler to send."""
+
+    from investment_signals.web.health import HealthMemory, check_health, load_health, save_health
+    from investment_signals.web.paths import default_paths, health_path
+
+    try:
+        path = health_path(default_paths())
+    except FileNotFoundError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
+    memory = HealthMemory() if everything else load_health(path)
+    run = check_health(port, unit or [], memory, everything=everything)
+    if run.text:
+        typer.echo(run.text)
+    if not everything:
+        # Remembered only after it is printed: a crash repeats a message and does not lose it.
+        try:
+            save_health(path, run.memory)
+        except OSError as exc:
+            typer.echo(f"The message could not be remembered: {exc}", err=True)
+            raise typer.Exit(code=1) from exc
+    if not run.well:
         raise typer.Exit(code=1)
 
 
